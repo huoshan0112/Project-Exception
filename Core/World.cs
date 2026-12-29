@@ -166,13 +166,20 @@ namespace ProjectException
                     e.Health=0; e.Shielded=false;
                     Trace(t,t.State.ToString());
                 }
-                foreach(var t in events.Where(t=>t.Pending && t.Kind==Kind.Contact
-                    && (!Human(Get(t.Target)) || !Live(Get(t.Carrier)))))
-                {
-                    t.State=Phase.Cancelled;
-                    Trace(t,"cancelled missing participant");
-                }
+                CancelInvalidContacts();
                 Contacts(due.Where(t=>t.Pending && t.Kind==Kind.Contact).ToArray());
+                // Simultaneous hits can also invalidate a later promise in this tick.
+                CancelInvalidContacts();
+            }
+        }
+
+        void CancelInvalidContacts()
+        {
+            foreach(var t in events.Where(t=>t.Pending && t.Kind==Kind.Contact
+                && (!Human(Get(t.Target)) || !Live(Get(t.Carrier)))))
+            {
+                t.State=Phase.Cancelled;
+                Trace(t,"cancelled missing participant");
             }
         }
     }

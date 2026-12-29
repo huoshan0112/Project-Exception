@@ -92,6 +92,14 @@ static class BoundaryTests
         w.Shield("b",false);
         w.Advance(1);
         check("interrupt lock",x.State==Phase.Hit && !w.Log.Any(s=>s.Contains("anomaly")));
+        w=Lane(-1);
+        w.Throw("a","x","b",1);
+        w.Advance(1);
+        x=w.Throw("a","x","b",1);
+        y=w.Throw("a","y","b",1);
+        w.Delay("c",y,2);
+        w.Advance(1);
+        check("death releases later contact within tick",x.State==Phase.Hit && y.State==Phase.Cancelled);
         Sweep(check);
     }
 

@@ -36,12 +36,6 @@ namespace ProjectException
             foreach(var t in due)
             {
                 var target=Get(t.Target);
-                if (!Human(target) || !Live(Get(t.Carrier)))
-                {
-                    t.State=Phase.Cancelled;
-                    Trace(t,"cancelled missing participant");
-                    continue;
-                }
                 DecideContact(t,target);
                 if (t.State==Phase.Hit) hits.Add(target);
             }
@@ -65,6 +59,9 @@ namespace ProjectException
             var point=new Claim(t.Source,t.Target,Method.Throw,true);
             var verdict=Resolver.Resolve(claims.Where(c=>c.Covers(point)).ToArray(),
                 (a,b)=>b.Covers(a) && !a.Covers(b), c=>c.Require);
+            if (Now==t.Due || Now==t.Deadline)
+                Trace(t,"natural="+natural+" reachDue="+(reach && Now>=t.Deadline)
+                    +" reject="+target.Shielded+" ban="+(Now<banUntil)+" verdict="+verdict);
             if (verdict==Verdict.Standoff)
             {
                 if (t.State!=Phase.Locked)
