@@ -59,6 +59,7 @@ namespace ProjectException
             bool natural=Get(t.Carrier).Position==target.Position;
             bool reach=Get(t.Source).Ability==Power.Reach;
             var claims=new List<Claim>();
+            if (Now<banUntil) claims.Add(new Claim(null,null,Method.Flying,false));
             if (target.Shielded) claims.Add(new Claim(null,t.Target,Method.Flying,false));
             if (reach && Now>=t.Deadline) claims.Add(new Claim(t.Source,null,Method.Throw,true));
             var point=new Claim(t.Source,t.Target,Method.Throw,true);
@@ -75,6 +76,7 @@ namespace ProjectException
                 int age=Now-t.LockAt;
                 if (age==3) Trace(t,"crack");
                 if (age<6) return;
+                witnesses.Add(t.Target);
                 Trace(t,"anomaly: natural result");
                 verdict=Verdict.NoOverride;
             }

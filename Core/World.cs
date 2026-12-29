@@ -6,6 +6,8 @@ namespace ProjectException
 {
     public sealed partial class World
     {
+        readonly HashSet<string> witnesses = new HashSet<string>(StringComparer.Ordinal);
+        int banUntil;
         readonly Entity[] initial;
         readonly int length;
         readonly List<Ticket> events = new List<Ticket>();
@@ -41,6 +43,8 @@ namespace ProjectException
             foreach (var t in events.Where(x=>x.Pending)) t.State=Phase.Cancelled;
             events.Clear();
             actors=initial.ToDictionary(x=>x.Id,x=>x.Copy(),StringComparer.Ordinal);
+            foreach(var id in witnesses) actors[id].Remembers=true;
+            banUntil=0;
             Round++;
             Now=0;
             Trace(null,"round start");
@@ -118,6 +122,14 @@ namespace ProjectException
             return true;
         }
 
+        public bool BanFlights(int until)
+        {
+            if (until<=Now+1 || until>length || banUntil>Now) return false;
+            banUntil=until;
+            Trace(null,"flight ban until "+until+" exclusive");
+            return true;
+        }
+
         // One census in a round. Membership is sampled once, not at execution.
         public bool Proclaim(int at, int grace)
         {
@@ -154,7 +166,13 @@ namespace ProjectException
                     e.Health=0; e.Shielded=false;
                     Trace(t,t.State.ToString());
                 }
-                Contacts(due.Where(t=>t.Kind==Kind.Contact).ToArray());
+                foreach(var t in events.Where(t=>t.Pending && t.Kind==Kind.Contact
+                    && (!Human(Get(t.Target)) || !Live(Get(t.Carrier)))))
+                {
+                    t.State=Phase.Cancelled;
+                    Trace(t,"cancelled missing participant");
+                }
+                Contacts(due.Where(t=>t.Pending && t.Kind==Kind.Contact).ToArray());
             }
         }
     }

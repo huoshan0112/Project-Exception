@@ -16,6 +16,7 @@ namespace ProjectException
         public int Health { get; internal set; }
         public int Fuel { get; internal set; }
         public string Faction { get; internal set; }
+        public bool Remembers { get; internal set; }
         public bool Shielded { get; internal set; }
         public bool Alive { get { return Health > 0; } }
         public Entity(string id, Power power, int position, int fuel = 0, bool item = false)
