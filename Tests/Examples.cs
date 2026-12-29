@@ -43,6 +43,7 @@ class Tests
         SimulationTests.Run(Check);
         BoundaryTests.Run(Check);
         BridgeTests.Run(Check);
+        SessionTests.Run(Check);
         ScopeOracle.Run(Check);
         TowerTests.Run(Check);
         Console.WriteLine(count + " checks passed");

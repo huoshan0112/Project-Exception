@@ -1,0 +1,5 @@
+{
+    "name": "ProjectException.BridgeView",
+    "references": ["ProjectException.Simulation"],
+    "noEngineReferences": true
+}
