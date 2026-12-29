@@ -56,22 +56,6 @@ namespace NightBridge
             return go.transform;
         }
 
-        Transform Person(string id,string coat)
-        {
-            var body=new GameObject(id).transform;
-            body.SetParent(transform,false);
-            foreach(int side in new[]{-1,1})
-            {
-                Shape("Leg",PrimitiveType.Capsule,new Vector3(.15f*side,.41f,0),new Vector3(.22f,.36f,.24f),"1A2B40",false,body);
-                Shape("Boot",PrimitiveType.Cube,new Vector3(.15f*side,.10f,.04f),new Vector3(.23f,.18f,.37f),"142132",false,body);
-                Shape("Sleeve",PrimitiveType.Capsule,new Vector3(.34f*side,1.03f,0),new Vector3(.17f,.34f,.2f),coat,false,body);
-            }
-            Shape("Coat",PrimitiveType.Cube,new Vector3(0,1.05f,0),new Vector3(.56f,.8f,.4f),coat,false,body);
-            Shape("Reflector",PrimitiveType.Cube,new Vector3(0,1.22f,0),new Vector3(.58f,.075f,.42f),"FFE4A6",false,body);
-            Shape("Head",PrimitiveType.Sphere,new Vector3(0,1.66f,0),Vector3.one*.49f,"EDB68A",false,body);
-            Shape("Cap",PrimitiveType.Cube,new Vector3(0,1.85f,.05f),new Vector3(.53f,.12f,.6f),"152636",false,body);
-            return body;
-        }
         void LightStreet()
         {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
@@ -149,6 +133,8 @@ namespace NightBridge
             Shape("Edge",PrimitiveType.Cube,new Vector3(0,2,0),new Vector3(1.34f,.06f,.06f),"91FFF9",false,shield);
             for(int i=0;i<2;i++)
                 balls[i]=Shape(i==0?"Red":"Blue",PrimitiveType.Sphere,Vector3.zero,Vector3.one*.36f,i==0?"FF2338":"008CFF");
+            AssembleCrew();
+            MakeEffects();
             Paint();
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-nightBridgeCheck")>=0)
             {
@@ -187,48 +173,12 @@ namespace NightBridge
             catch(System.IO.IOException) { exportStatus="无法写入回放，请检查空间。"; }
             catch(System.UnauthorizedAccessException) { exportStatus="无法写入回放，请检查权限。"; }
         }
-        void Confirm()
-        {
-            if(view.Index>=0) view.Commit(view.Index==1 ? Inspect() : Clearance.Safe);
-        }
-        void Update()
-        {
-            if(checking) return;
-#if ENABLE_INPUT_SYSTEM
-            var kb=Keyboard.current;
-            if(kb!=null)
-            {
-                view.Move(kb.dKey.ReadValue()-kb.aKey.ReadValue(),kb.wKey.ReadValue()-kb.sKey.ReadValue(),
-                    kb.eKey.ReadValue()-kb.qKey.ReadValue(),Time.unscaledDeltaTime);
-                if(kb.rKey.wasPressedThisFrame) view.Reset();
-                else if(kb.escapeKey.wasPressedThisFrame) view.Cancel();
-                else if(kb.enterKey.wasPressedThisFrame) Confirm();
-                else if(kb.tabKey.wasPressedThisFrame) view.Debug=!view.Debug;
-                else for(int i=0;i<7;i++) if(kb[Digits[i]].wasPressedThisFrame) view.Pick(i);
-            }
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            view.Move(Axis(KeyCode.D,KeyCode.A),Axis(KeyCode.W,KeyCode.S),Axis(KeyCode.E,KeyCode.Q),Time.unscaledDeltaTime);
-            if(Input.GetKeyDown(KeyCode.R)) view.Reset();
-            else if(Input.GetKeyDown(KeyCode.Escape)) view.Cancel();
-            else if(Input.GetKeyDown(KeyCode.Return)) Confirm();
-            else if(Input.GetKeyDown(KeyCode.Tab)) view.Debug=!view.Debug;
-            else for(int i=0;i<7;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) view.Pick(i);
-#endif
-            Paint();
-        }
-#if ENABLE_LEGACY_INPUT_MANAGER
-        int Axis(KeyCode positive,KeyCode negative)
-        {
-            return (Input.GetKey(positive)?1:0)-(Input.GetKey(negative)?1:0);
-        }
-#endif
         void Paint()
         {
             var s=view.Session;
             observer.position=new Vector3((float)view.X,0,(float)view.Z);
             observer.rotation=Quaternion.Euler(0,(float)view.Yaw*Mathf.Rad2Deg,0);
-            eye.transform.position=observer.position-observer.forward*4.7f+Vector3.up*3.85f;
-            eye.transform.rotation=observer.rotation*Quaternion.Euler(18,0,0);
+            PositionCamera();
             guard.position=Vector3.right*(float)BridgeView.Post(s.Guard.Position);
             guard.gameObject.SetActive(s.Guard.Alive);
             shield.gameObject.SetActive(s.Guard.Shielded);
@@ -236,9 +186,12 @@ namespace NightBridge
             int i=0;
             foreach(var ball in s.Balls)
             {
+                contacts[i]=ball;
                 balls[i].position=new Vector3(i==0?-2.4f:-1.7f,2.55f,Mathf.Min(0,s.Step-ball.Due)*.6f);
                 balls[i++].gameObject.SetActive(ball.State==Phase.Waiting || ball.State==Phase.Locked);
             }
+            PreviewAction();
+            ShowEffects(Time.unscaledTime-castTime);
         }
         void OnGUI()
         {
@@ -262,7 +215,8 @@ namespace NightBridge
                 GUI.DrawTexture(new Rect(16+107*i,489,103,5),Texture2D.whiteTexture);
             }
             GUI.color=saved;
-            GUI.Box(new Rect(14,502,1070,36),"  "+view.Hint,style);
+            GUI.Box(new Rect(14,502,1070,36),"  "+(forecast==null?view.Hint:prediction),style);
+            if(aiming) GUI.Label(new Rect(542,325,25,34),"+",style);
             GUI.Box(new Rect(14,540,1070,40),"  "+view.Prompt,style);
             var button=new GUIStyle(GUI.skin.button){font=font,fontSize=16};
             for(int i=0;i<7;i++)
@@ -273,8 +227,8 @@ namespace NightBridge
             GUI.color=saved;
             if(GUI.Button(new Rect(820,585,80,40),"确认",button)) Confirm();
             if(GUI.Button(new Rect(905,585,80,40),"取消",button)) view.Cancel();
-            if(GUI.Button(new Rect(990,585,94,40),"重开",button)) view.Reset();
-            GUI.Box(new Rect(14,632,1070,36),"  WASD 移动    Q / E 转向    Enter 确认    Esc 取消    Tab 记录    R 重开",style);
+            if(GUI.Button(new Rect(990,585,94,40),"重开",button)) RestartLab();
+            GUI.Box(new Rect(14,632,1070,36),"  WASD 移动   右键转向   左键选取    Enter 确认    Esc 取消    Tab 记录    R 重开",style);
         }
         void OnDestroy()
         {
