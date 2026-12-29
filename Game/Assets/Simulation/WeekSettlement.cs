@@ -32,6 +32,7 @@ namespace ProjectException
         {
             int prior=Trust(creditor,debtor);
             creditor.Mind.Observe("reliability/"+debtor.Id,ok,Day,8);
+            Learn(creditor,debtor,ok);
             Log(ok ? "守约" : "背约",debtor.Name+" → "+creditor.Name+" · "+why,creditor,debtor);
             Log("信用",creditor.Name+"对"+debtor.Name+"的信任 "+prior+" → "+Trust(creditor,debtor),creditor);
         }
@@ -64,7 +65,7 @@ namespace ProjectException
                 {
                     Log("受阻",j.Worker.Name+"未能支援"+j.Host.Name+
                         (j.Host.Id==revoke ? "，对方撤回许可" : "，现场发现封路")+"，改办自己的事",j.Host,j.Worker);
-                    j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Return=false; j.Gift=false; j.Sync=false;
+                    j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Aware=false; j.Return=false; j.Gift=false; j.Sync=false;
                 }
             }
             foreach(var h in cast.Where(x=>x.Left>0 && (!closed || x.Need!=Skill.Transit)))
@@ -92,6 +93,8 @@ namespace ProjectException
                         (w==h ? "自办" : "支援"+h.Name)+"「"+h.Task+"」")+" · "+j.Why,w);
                     if(stop || h.Left==0) continue;
                     units+=Units(w,h);
+                    if(j.Aware) Log("援手",w.Name+"明知承诺有问题，仍把今天唯一的班次给"+h.Name+
+                        "，只为「"+h.Task+"」。不记还班，保留不信任",w);
                     if(w!=h && !j.Owed)
                     {
                         h.Mind.Observe("reliability/"+w.Id,true,Day,8);
