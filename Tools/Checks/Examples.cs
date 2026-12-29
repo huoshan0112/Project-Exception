@@ -53,6 +53,7 @@ class Tests
         TowerTests.Run(Check);
         FerryMindTests.Run(Check);
         MemoryTests.Run(Check);
+        VoiceTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }
