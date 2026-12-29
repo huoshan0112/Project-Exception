@@ -23,6 +23,9 @@ static class SessionTests
             check("reject invalid replay row "+invalid,rejected);
         }
         var view=new NightBridge.BridgeView();
+        var debt=new NightBridge.BridgeView();
+        for(int j=0;j<10;j++) { debt.Pick(j==0?4:0); debt.Commit(debt.Probe()); }
+        check("debt at bell explained",debt.Session.Won && debt.Hint.Contains("危险"));
         view.Pick(1);
         for(int i=0;i<11;i++) view.Move(-1,0,0,.05);
         for(int i=0;i<21;i++) view.Move(0,1,0,.05);
