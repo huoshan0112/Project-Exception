@@ -9,7 +9,7 @@ namespace ProjectException
         sealed class Shift
         {
             internal Citizen Worker, Host;
-            internal bool Return, Owed, Sync;
+            internal bool Return, Owed, Sync, Gift, Favor;
             internal int Score, Due;
             internal string Why;
         }
@@ -24,8 +24,21 @@ namespace ProjectException
             return worker.Goal.Specialty==host.Need ? 2 : 1;
         }
         // Minimum remaining shifts with one's own skills, respecting the stage gate.
-        static int Horizon(Citizen c,int progress)
+        int Horizon(Citizen c,int progress)
         {
+            if(personal)
+            {
+                int count=0;
+                bool ready=progress==c.Done && c.Mind.Confidence("setup/"+c.Task,true,Day)>0;
+                while(progress<c.Goal.Total)
+                {
+                    int gate=progress<c.Goal.Gate ? c.Goal.Gate : c.Goal.Total;
+                    progress=Math.Min(gate,Step(c,progress,c)+(ready ? 1 : 0));
+                    ready=!ready && progress<gate;
+                    count++;
+                }
+                return count;
+            }
             int first=Math.Max(0,c.Goal.Gate-progress);
             int last=c.Goal.Total-Math.Max(c.Goal.Gate,progress);
             return (c.Goal.Specialty==c.Goal.First ? (first+1)/2 : first)
@@ -45,8 +58,23 @@ namespace ProjectException
         int Forecast(Citizen c,Shift offer)
         {
             int n=c.Done;
+            bool prepared=personal && c.Mind.Confidence("setup/"+c.Task,true,Day)>0;
             for(int day=Day;day<=7;day++)
             {
+                if(personal)
+                {
+                    int gate=n<c.Goal.Gate ? c.Goal.Gate : c.Goal.Total;
+                    bool self=!(offer!=null && day==Day) && !debts.Any(x=>x.Worker==c && x.Due==day && x.Host.Left>0);
+                    var helpers=debts.Where(x=>x.Host==c && x.Due==day).Select(x=>x.Worker).ToList();
+                    if(offer!=null && offer.Return && day==offer.Due) helpers.Add(offer.Host);
+                    if(self) helpers.Add(c);
+                    int gain=helpers.Sum(w=>Step(c,n,w)-n);
+                    if(helpers.Count>1) gain--;
+                    if(gain>0 && prepared) gain++;
+                    n=Math.Min(gate,n+Math.Max(0,gain));
+                    prepared=!prepared && gain>0 && n<gate;
+                    continue;
+                }
                 if(offer!=null && day==Day) continue;
                 if(!debts.Any(x=>x.Worker==c && x.Due==day && x.Host.Left>0))
                     n=Step(c,n,c);
@@ -86,7 +114,7 @@ namespace ProjectException
             bool refused=host.Mind.Confidence("refused/"+c.Id,true,Day)>0;
             int introduction=host.Mind.Confidence("reference/"+c.Id,true,Day);
             int future=host.Preparing && Capacity(host)<=2 && c.Goal.Specialty==host.Goal.Last ? 13 : 0;
-            return (Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
+            return Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
                 +(c.Left==0 ? 16 : 0)-(refused ? 48 : 0)+introduction/3;
         }
         readonly List<List<Citizen>> circles=new List<List<Citizen>>();
@@ -105,7 +133,7 @@ namespace ProjectException
             foreach(var host in cast)
             {
                 var g=circles.FirstOrDefault(x=>x.Contains(host)) ?? new List<Citizen>{host};
-                if(g.Count>=3) continue;
+                if(g.Count>=(personal ? 7 : 3)) continue;
                 var next=cast.Where(c=>c!=host && !circles.Any(x=>x.Contains(c))
                     && Trust(c,host)>=71 && Trust(host,c)>=71
                     && g.All(m=>Trust(m,c)>=50 && Trust(c,m)>=50))
@@ -137,12 +165,12 @@ namespace ProjectException
             foreach(var c in cast)
             {
                 contacted[c]=new HashSet<Citizen>();
-                int score=Own(c);
+                int score=c.Left==0 ? 0 : Own(c)+Impulse(c,c,false);
                 var best=new Shift { Worker=c,Host=c,Score=score,Why=c.Left==0 ? "留作候补" :
                     "自办还需 "+Horizon(c,c.Done)+" 班，剩 "+(8-Day)+" 班"};
                 foreach(var d in debts.Where(x=>x.Due==Day && x.Worker==c && x.Host.Left>0 && !Avoid(c,x.Host)))
                 {
-                    d.Score=Affinity(c,d.Host)+c.Temper.Candor/2+22;
+                    d.Score=Affinity(c,d.Host)+c.Temper.Candor/2+22+Impulse(c,d.Host,true);
                     d.Why="兑现此前答应的班次";
                     Log("抉择",c.Name+" · 还班给"+d.Host.Name+" "+d.Score+" / 自办 "+score+
                         " · "+c.Task+"尚需 "+Horizon(c,c.Done)+" 班，余 "+(8-Day)+" 班",c);
@@ -150,6 +178,7 @@ namespace ProjectException
                 }
                 jobs[c]=best;
             }
+            if(personal) { Reconsider(); Invest(); }
             // Two private rounds. Each host makes at most one bid per round.
             // All candidates in a round decide on the same snapshot.
             for(int wave=0;wave<2;wave++)
@@ -157,19 +186,22 @@ namespace ProjectException
                 var bids=new List<Shift>();
                 foreach(var host in cast.Where(x=>x.Left>0))
                 {
-                    int enlisted=jobs.Values.Count(j=>j.Host==host && j.Worker!=host && !j.Owed);
+                    int enlisted=jobs.Values.Count(j=>j.Host==host && j.Worker!=host && !j.Owed && !j.Gift);
+                    bool recall=cast.Any(x=>Calling(host,x));
+                    if(personal && !recall && wave>0 && (enlisted>0 || Pressure(host)<=0)) continue;
                     if(enlisted>0 && (Pressure(host)<0 || host.Left<=2)) continue;
                     if(Avoid(host,host)) continue;
-                    if(Pressure(host)<0 && jobs[host].Host==host && host.Temper.Solidarity>60) continue;
+                    if(!recall && Pressure(host)<0 && jobs[host].Host==host && host.Temper.Solidarity>60) continue;
                     var target=cast.Where(c=>c!=host && !contacted[host].Contains(c)
                         && !debts.Any(d=>d.Due==Day && d.Worker==c && d.Host==host))
-                        .OrderByDescending(c=>Prospect(host,c)).FirstOrDefault();
+                        .OrderByDescending(c=>Calling(host,c) ? 1000 : Prospect(host,c)).FirstOrDefault();
                     if(target==null) continue;
                     contacted[host].Add(target);
                     int due=Day+1;
                     bool taken=debts.Any(x=>x.Worker==host && x.Due==due)
                         || jobs.Values.Any(x=>x.Host==host && x.Return && x.Due==due);
-                    bool lie=taken && Day<7 && target.Left>0 &&
+                    bool favor=Calling(host,target);
+                    bool lie=!Has(host,Reflex.Consent) && !favor && taken && Day<7 && target.Left>0 &&
                         host.Goal.Drive+Pressure(host)*8>host.Temper.Candor+40;
                     // Reserve tomorrow for a reachable milestone, or honour a prior booking.
                     if(!lie && Day<6 && (taken || (host.Preparing && Capacity(host)<=Units(host,host)+1
@@ -177,9 +209,9 @@ namespace ProjectException
                     bool occupied=debts.Any(x=>x.Worker==host && x.Due==due)
                         || jobs.Values.Any(x=>x.Host==host && x.Return && x.Due==due);
                     if(debts.Any(x=>x.Worker==host && x.Host==target && x.Due==due)) { lie=false; due=8; }
-                    bool trade=due<=7 && target.Left>0 && (!occupied || lie);
+                    bool trade=!favor && due<=7 && target.Left>0 && (!occupied || lie);
                     if(lie) Log("隐情",host.Name+"已把明天的班许给别人，仍向"+target.Name+"保证优先还班",host);
-                    bids.Add(new Shift { Host=host,Worker=target,Return=trade,Due=due });
+                    bids.Add(new Shift { Host=host,Worker=target,Favor=favor,Return=trade,Due=due });
                 }
                 foreach(var group in bids.GroupBy(x=>x.Worker))
                 {
@@ -188,6 +220,7 @@ namespace ProjectException
                     foreach(var bid in group)
                     {
                         var h=bid.Host;
+                        int favor=bid.Favor ? RecallFavor(h,c) : 0;
                         int trust=Trust(c,h);
                         int baseline=Forecast(c,null), projected=Forecast(c,bid);
                         bool nextStage=c.Preparing && Capacity(c)<=bid.Due-Day && h.Goal.Specialty==c.Goal.Last;
@@ -203,13 +236,14 @@ namespace ProjectException
                         }
                         int stakes=(projected-baseline)*c.Goal.Drive/7;
                         if(baseline==c.Goal.Total && projected<baseline) stakes-=c.Goal.Drive/2;
-                        bid.Score=Affinity(c,h)+value+stakes-(bid.Return ? c.Temper.Caution/6 : 0);
-                        bid.Why=bid.Return ? "换第 "+bid.Due+" 天一班" : "自愿支援";
-                        if(Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
+                        bid.Score=Affinity(c,h)+value+stakes+Impulse(c,h,false)+favor-(bid.Return ? c.Temper.Caution/6 : 0);
+                        bid.Why=bid.Favor ? "回报先前的帮助" : bid.Return ? "换第 "+bid.Due+" 天一班" : "自愿支援";
+                        if(Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+histories[c.Id].Need,c);
+                        if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
                             bid.Score=-1;
                         Log("邀约",h.Name+" → "+c.Name+" · "+h.Task+(bid.Return ? "，承诺第 "+bid.Due+" 天优先回班" : "，请求无偿支援"),h,c);
                         Log("权衡",c.Name+"考虑"+h.Name+" · 信任 "+trust+" · "+(bid.Score<0 ? "婉拒，已有安排、存疑或路阻" :
-                            "评估 "+bid.Score+" / 原计划 "+old.Score+" · 独办与换班预计终点 "+baseline+" / "+projected),c);
+                            "评估 "+bid.Score+(personal ? "（经历影响 "+Impulse(c,h,false)+"）" : "")+" / 原计划 "+old.Score+" · 独办与换班预计终点 "+baseline+" / "+projected),c);
                     }
                     var top=group.OrderByDescending(x=>x.Score).First();
                     if(top.Score>old.Score && group.Count(x=>x.Score==top.Score)==1)

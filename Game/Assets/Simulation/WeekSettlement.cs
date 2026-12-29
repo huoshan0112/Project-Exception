@@ -64,7 +64,7 @@ namespace ProjectException
                 {
                     Log("受阻",j.Worker.Name+"未能支援"+j.Host.Name+
                         (j.Host.Id==revoke ? "，对方撤回许可" : "，现场发现封路")+"，改办自己的事",j.Host,j.Worker);
-                    j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Return=false; j.Sync=false;
+                    j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Return=false; j.Gift=false; j.Sync=false;
                 }
             }
             foreach(var h in cast.Where(x=>x.Left>0 && (!closed || x.Need!=Skill.Transit)))
@@ -97,10 +97,19 @@ namespace ProjectException
                         h.Mind.Observe("reliability/"+w.Id,true,Day,8);
                         Log("互助",h.Name+"记下"+w.Name+"到场帮忙，信任 "+Trust(h,w),h);
                     }
+                    if(j.Gift)
+                    {
+                        aims[w].Served=true; aims[w].Start=Day;
+                        h.Mind.Observe("gift/"+w.Id,aims[w].Concealed,Day,8);
+                    }
                     if(j.Return) debts.Add(new Shift { Worker=h,Host=w,Owed=true,Due=j.Due });
                 }
                 if(units==0) continue;
-                int gain=Math.Min(Capacity(h),units-(handoff ? 1 : 0));
+                // A second consecutive shift at the same desk reuses yesterday's setup.
+                bool ready=personal && h.Mind.Confidence("setup/"+h.Task,true,Day)>0;
+                int gain=Math.Min(Capacity(h),units+(ready ? 1 : 0)-(handoff ? 1 : 0));
+                if(personal && !ready) h.Mind.Observe("setup/"+h.Task,true,Day,Day+2);
+                if(ready) Log("衔接",h.Name+"沿用昨天的准备，当前阶段最多多推进一点",h);
                 h.Done+=gain;
                 Log("推进",h.Name+"获得 "+gain+" 点进展"+(handoff ? "，交接花掉 1 点" : "")+
                     (h.Left==0 ? "，达成「"+h.Goal.Finish+"」" : h.Done==h.Goal.Gate ? "，下一班进入「"+h.Task+"」" : ""),
