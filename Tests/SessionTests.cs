@@ -6,6 +6,33 @@ static class SessionTests
 {
     public static void Run(Action<string,bool> check)
     {
+        var preview=new BridgeSession();
+        var selected=preview.Select("swap");
+        var start=preview.Log.ToArray();
+        var blocked=preview.Preview(Clearance.Occupied);
+        check("blocked preview",blocked.Step==0 && blocked.Notice.Contains("占用"));
+        var moved=preview.Preview(Clearance.Safe);
+        check("preview isolated",moved.Guard.Position==5 && preview.Guard.Position==3 &&
+            preview.Step==0 && preview.Pending==selected && preview.Log.SequenceEqual(start) && preview.Trace.Count==0);
+        check("preview not a reservation",!preview.Confirm(selected,Clearance.Hidden) && preview.Step==0);
+        preview.Select("blue");
+        check("delay preview",preview.Preview(Clearance.Safe).Balls.Last().Due==4 && preview.Balls.Last().Due==1);
+        preview.Confirm(preview.Pending,Clearance.Safe);
+        preview.Select("red");
+        check("preview retains debt",preview.Preview(Clearance.Safe).Step==1);
+        preview.Cancel();
+        check("cancel clears preview",preview.Preview(Clearance.Safe)==null);
+        preview.Restart();
+        preview.Select("swap");
+        check("reset clears preview history",preview.Preview(Clearance.Safe).Step==1);
+        var walk=new NightBridge.BridgeView();
+        walk.Look(Math.PI/2);
+        walk.Move(0,1,0,.05);
+        check("camera relative motion",walk.X>.19 && Math.Abs(walk.Z+5)<.001);
+        walk.Reset();
+        for(int k=0;k<17;k++) walk.Move(-1,0,0,.05);
+        for(int k=0;k<45;k++) walk.Move(0,1,0,.05);
+        check("crew volume",walk.Z<=1 && walk.Z>.7);
         var run=new BridgeSession();
         run.Confirm(run.Select("swap"),Clearance.Occupied);
         run.Confirm(run.Select("blue"),Clearance.Safe);

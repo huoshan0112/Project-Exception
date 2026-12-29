@@ -20,16 +20,23 @@ namespace NightBridge
         {
             Session.Restart(); X=0; Z=-5; Yaw=0; Index=-1; Debug=false;
         }
+        public void Look(double radians)
+        {
+            if(!Session.End) Yaw=(Yaw+radians)%(2*Math.PI);
+        }
+
         public void Move(double right,double forward,double turn,double seconds)
         {
             if(Session.End || seconds<=0) return;
             double dt=Math.Min(.05,seconds);
-            Yaw+=turn*dt*1.7;
+            Look(turn*dt*1.7);
             double d=dt*4/Math.Max(1,Math.Sqrt(right*right+forward*forward));
             double x=X+d*(right*Math.Cos(Yaw)+forward*Math.Sin(Yaw));
             double z=Z+d*(forward*Math.Cos(Yaw)-right*Math.Sin(Yaw));
             if(Math.Abs(x)>4.5 || z< -7 || z>8 || (Math.Abs(x)<.85 && Math.Abs(z-5)<.85)) return;
             if(Math.Abs(Math.Abs(x)-2.2)<.70 && Math.Abs(z)<.70) return;
+            // The two crew stations are on the rear shoulder of the road.
+            if(Math.Abs(Math.Abs(x)-3.45)<.65 && Math.Abs(z-1.65)<.65) return;
             X=x; Z=z;
         }
         public Clearance Probe()

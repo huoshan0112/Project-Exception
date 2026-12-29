@@ -32,7 +32,7 @@ namespace ProjectException
         public BridgeSession() { Restart(); }
         public void Restart()
         {
-            world=Bridge.Start(); trace.Clear(); Pending=null;
+            world=Bridge.Start(); trace.Clear(); committed.Clear(); Pending=null;
             Notice="交班前保住两人，让守卫回到 3 号岗。";
         }
         public Selection Select(string command)
@@ -41,6 +41,20 @@ namespace ProjectException
             return Pending;
         }
         public void Cancel() { Pending=null; }
+
+        // Only accepted commands change this encounter. At most ten are needed to
+        // reconstruct a private preview, even after arbitrarily many failed attempts.
+        readonly List<string> committed=new List<string>();
+        public BridgeSession Preview(Clearance observation)
+        {
+            if(Pending==null) return null;
+            var future=new BridgeSession();
+            foreach(string command in committed)
+                if(!future.Confirm(future.Select(command),Clearance.Safe))
+                    throw new InvalidOperationException("Bridge history diverged");
+            future.Confirm(future.Select(Pending.Command),observation);
+            return future;
+        }
 
         public bool Confirm(Selection selection, Clearance observation)
         {
@@ -64,6 +78,7 @@ namespace ProjectException
                 trace.Add(attempt+" rejected");
                 return false;
             }
+            committed.Add(cmd);
             world.Advance(1);
             trace.Add(attempt+" accepted");
             var lines=world.Log.Skip(before).ToArray();
