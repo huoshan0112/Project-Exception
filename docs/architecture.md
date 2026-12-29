@@ -28,6 +28,10 @@ FerryScene 包装 Transfer 作为实验边界。玩家短句只写入收件人�
 
 Concourse 与 FerryScene 共用周目日志容器，站内知识通过 PersonalKnowledge 保存，旧渡口保留具名票务事件。StationPlanner 只接收人物偏好、个人证据、位置和公开时刻。Concourse 按相同时间快照收集七份计划，再执行和投递。VoiceBook 通过文本注入读取表演格，不能写入世界。当前不从夜桥自动启动，见[专项交接](npc.md)。
 
+## 二阶推测与个人转折
+
+`CivicWeek.InnerLife()` 启用这一层。`InnerLife.cs` 分方向保存感激、依赖、受伤、内疚、尊重、畏惧，并用本人经历估计对方如何解释自己。对方实际印象仅供事后对读。`SecondThoughts.cs` 让个人进度、补偿意愿和名誉风险共同影响当班安排。公开补班可拒绝，匿名材料消耗出工机会且收件方无从归功。跨轮记忆不继承他人许可。
+
 ## 个人视角实验
 
 `CivicWeek.Perspectives()` 复用社交模式。[MotiveView](../Game/Assets/Simulation/MotiveView.cs) 只接收可见行为、来源、轮次、发生日、获知日、可信度和个人初始偏向。没有访问隐秘计划的引用。按轮次、发生日、对象、见证人和行为类型去重。直接证据权重大，转述折减，已核实的去向替换缺席猜测。支持分不代表概率。

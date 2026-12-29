@@ -100,6 +100,12 @@ namespace ProjectException
         // party can check with a willing first-hand witness, never a global oracle.
         int References(Citizen speaker,Citizen listener)
         {
+            if(inner)
+            {
+                // In this mode selective evidence is offered only through Frame.
+                if(!stage || !mirror || !listener.Mind.Now.Any(e=>e.Topic=="sample/"+speaker.Id && e.Observed==Day)) return 0;
+                return Recall(listener,"exploited/"+speaker.Id,true)>0 ? -12 : 5;
+            }
             var receipts=speaker.Mind.Now.Where(e=>e.Topic.StartsWith("receipt/") && e.Observed<Day).ToArray();
             var good=receipts.FirstOrDefault(e=>e.Value);
             var bad=receipts.FirstOrDefault(e=>!e.Value);

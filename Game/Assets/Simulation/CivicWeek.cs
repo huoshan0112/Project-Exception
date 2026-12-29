@@ -90,7 +90,7 @@ namespace ProjectException
                 (notify!=null && !plans.ContainsKey(notify))) throw new InvalidOperationException();
             Day++;
             if(Day==1) foreach(var c in cast) Log("目标",c.Name+" · "+c.Goal.Prepare+" → "+c.Goal.Finish,c);
-            if(inner && Day==1) foreach(var c in cast) Log("隐愿",c.Name+" · "+needs[Motif(c)],c);
+            if(inner && Day==1) foreach(var c in cast) Log("隐愿",c.Name+" · "+(Changed(c) ? "记得上一轮的选择，"+releases[Motif(c)] : needs[Motif(c)]),c);
             if(notify!=null) Notify(Find(notify),closePier);
             if(personal && Day==1) Prepare();
             if(social && reserves && Day==1) SoundOut();

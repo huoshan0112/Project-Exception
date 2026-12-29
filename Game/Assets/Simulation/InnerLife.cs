@@ -21,6 +21,17 @@ namespace ProjectException
             internal int Gratitude, Reliance, Hurt, Guilt, Respect, Fear;
             internal int Accepted, Refused, Failed, Delivered, Revealed, LastFailure;
             internal bool Helped, Presented;
+            internal Reading Expected
+            {
+                get
+                {
+                    if(Revealed>0 || Reputation< -10) return Reading.Leverage;
+                    if(Failed>Delivered) return Reading.Deadline;
+                    if(Delivered>0 && Reputation>10) return Reading.Care;
+                    if(Accepted>Refused && Reputation>=0) return Reading.Trade;
+                    return Reading.Undecided;
+                }
+            }
             internal int Reputation
             {
                 get { return Math.Max(-80,Math.Min(80,Accepted*6-Refused*5-Failed*36+
@@ -88,6 +99,11 @@ namespace ProjectException
             loss.Hurt+=22+loss.Reliance/2; loss.Fear+=9;
             Feel(a,b,"没能兑现"); Feel(b,a,"等了一场空");
         }
+        static string Describe(Reading x)
+        {
+            return x==Reading.Care ? "真心帮忙" : x==Reading.Leverage ? "想让人欠情" :
+                x==Reading.Trade ? "互换所需" : x==Reading.Deadline ? "先保自己的事" : "暂时看不清";
+        }
         void Reflect()
         {
             foreach(var a in cast)
@@ -96,10 +112,13 @@ namespace ProjectException
                 foreach(var b in cast.Where(x=>x!=a))
                 {
                     var t=Link(a,b);
-                    if(mirror && (t.LastFailure==Day || t.Refused>0 || t.Revealed>0))
+                    if(mirror && (t.Failed+t.Accepted+t.Delivered+t.Refused+t.Revealed>0))
                     {
-                        string guess=t.Reputation< -10 ? "可能觉得我在利用他" :
-                            t.Reputation>10 ? "大概还愿意把事交给我" : "拿不准他是否还相信我";
+                        string guess=Describe(t.Expected);
+                        // Diagnostics only, never copied to either participant's diary.
+                        var actual=views[b].Read(a.Id,Day);
+                        trace.Add("镜像|"+Day+"|"+a.Name+" · "+b.Name+" · "+guess+" · "+
+                            (actual.Count==0 ? "没有线索" : actual.Label));
                         Log("揣摩",a.Name+"猜"+b.Name+"怎么看自己 · "+guess+" · 自己曾失约 "+t.Failed+
                             " 次，对方拒绝过 "+t.Refused+" 次，估计 "+t.Reputation,a);
                     }
@@ -122,6 +141,14 @@ namespace ProjectException
             if(Changed(a))
             {
                 if(lives[a].Repair && owed) affection+=18;
+                // The same event has different lasting consequences. A former
+                // negotiator protects signed commitments; a conductor stops
+                // automatically volunteering to rescue a familiar partner.
+                if(Has(a,Reflex.Consent) && owed) affection+=12;
+                if(Has(a,Reflex.Include) && !owed && t.Reliance>0) affection-=9;
+                if(Has(a,Reflex.Handoff) && owed && t.Gratitude>0) affection+=9;
+                if(Has(a,Reflex.Recount) && !owed && t.Hurt>0) affection-=9;
+                if(Has(a,Reflex.Witness) && !owed && !Allied(a,b)) affection-=9;
                 if(!lives[a].Repair && !owed && t.Hurt>0) affection-=30;
             }
             return Math.Min(35,Math.Max(-45,affection+image));

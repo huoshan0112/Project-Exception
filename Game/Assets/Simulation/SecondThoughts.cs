@@ -61,7 +61,7 @@ namespace ProjectException
         {
             if(!inner || !mirror || !stage || a.Temper.Candor>=70) return;
             var t=Link(a,b);
-            if(t.Presented || t.Reputation>=0 || (Changed(a) && Has(a,Reflex.Edit))) return;
+            if(t.Presented || (t.Expected!=Reading.Leverage && t.Reputation>=0) || (Changed(a) && Has(a,Reflex.Edit))) return;
             var success=a.Mind.Now.FirstOrDefault(e=>e.Topic.StartsWith("receipt/") && e.Value && e.Observed<Day);
             var failure=a.Mind.Now.FirstOrDefault(e=>e.Topic.StartsWith("receipt/") && !e.Value && e.Observed<Day);
             if(success==null || failure==null) return;
@@ -71,6 +71,12 @@ namespace ProjectException
             b.Mind.Observe("sample/"+a.Id,true,Day,8);
             Log("展示",a.Name+"向"+b.Name+"出示第 "+success.Observed+" 天的履约凭据",a,b);
             Notice(b,a,Sign.Receipt);
+            // A memory of personally being let down can make the same display backfire.
+            if(Recall(b,"exploited/"+a.Id,true)>0)
+            {
+                Link(b,a).Fear+=6;
+                Log("反感",b.Name+"还记得自己那次落空，怀疑"+a.Name+"在刻意挑选证据",b);
+            }
         }
         bool CanSync(Citizen host,Shift[] team)
         {

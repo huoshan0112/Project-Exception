@@ -212,6 +212,11 @@ namespace ProjectException
                     bool lie=!Has(host,Reflex.Consent) && !favor && taken && Day<7 && target.Left>0 &&
                         host.Goal.Drive+Pressure(host)*8>host.Temper.Candor+40;
                     // Reserve tomorrow for a reachable milestone, or honour a prior booking.
+                    if(Changed(host) && lives[host].Repair && lie)
+                    {
+                        Log("克制",host.Name+"放弃把已经许出去的班次再许一次",host);
+                        lie=false;
+                    }
                     if(!lie && Day<6 && (taken || (host.Preparing && Capacity(host)<=Units(host,host)+1
                         && host.Goal.Drive>75))) due++;
                     bool occupied=debts.Any(x=>x.Worker==host && x.Due==due)
