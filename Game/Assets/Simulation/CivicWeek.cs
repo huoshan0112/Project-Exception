@@ -65,13 +65,14 @@ namespace ProjectException
         public CivicWeek Next(params string[] anchors)
         {
             if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
-            var next=perspectives ? Perspectives(hearsay,revise,apply,priors,verify) : social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
+            var next=inner ? InnerLife(mirror,feelings,change,adapt,stage) : perspectives ? Perspectives(hearsay,revise,apply,priors,verify) : social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
             foreach(var c in next.cast)
             {
                 var was=Find(c.Id);
                 bool keep=anchors.Contains(c.Id);
                 c.Mind=was.Mind.Next(keep);
                 if(perspectives) next.views[c]=views[was].Next(keep);
+                if(inner && keep) next.lives[c]=lives[was].Carry();
                 if(keep) c.Previous.AddRange(was.Diary);
             }
             return next;
@@ -89,6 +90,7 @@ namespace ProjectException
                 (notify!=null && !plans.ContainsKey(notify))) throw new InvalidOperationException();
             Day++;
             if(Day==1) foreach(var c in cast) Log("目标",c.Name+" · "+c.Goal.Prepare+" → "+c.Goal.Finish,c);
+            if(inner && Day==1) foreach(var c in cast) Log("隐愿",c.Name+" · "+needs[Motif(c)],c);
             if(notify!=null) Notify(Find(notify),closePier);
             if(personal && Day==1) Prepare();
             if(social && reserves && Day==1) SoundOut();
@@ -96,6 +98,7 @@ namespace ProjectException
             Negotiate();
             if(perspectives) attendance.Add(Day,new Dictionary<string,bool>());
             Work(closePier,revoke);
+            if(inner) Reflect();
             if(perspectives) EndDay();
             if(perspectives && Day==7) CheckRemaining();
             foreach(var c in cast)
