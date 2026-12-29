@@ -106,8 +106,7 @@ namespace ProjectException
                 var plan=batch[pair.Key];
                 var step=plan.First;
                 string note="";
-                bool succeeded=!(coordinating && interrupted.Contains(pair.Key) &&
-                    (step==TaskStep.Count || step==TaskStep.Rehearse));
+                bool succeeded=true;
                 switch(step)
                 {
                     case TaskStep.ToHall:
@@ -154,7 +153,11 @@ namespace ProjectException
                         break;
                 }
                 // The actor keeps only its own action and outcome, never the omniscient trace.
-                mind.Observe("action/"+step,succeeded,Minute,10);
+                if(step!=TaskStep.Count && step!=TaskStep.Rehearse)
+                {
+                    held.Remove(pair.Key);
+                    mind.Observe("action/"+step,succeeded,Minute,10);
+                }
                 trace.Add(Minute+" "+pair.Key+" "+step+" "+note+" | "+plan.Summary);
             }
             if(coordinating) ApplyCoordination(batch);

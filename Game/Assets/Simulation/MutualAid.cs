@@ -139,6 +139,11 @@ namespace ProjectException
             bool potential=lead==Belief.Likely || lead==Belief.Yes || lead==Belief.Contested ||
                 (lead==Belief.Unknown && (warning || mind.Read("shortfall",Minute)==Belief.Yes));
             bool urgent=appointments[id]<=Minute+3 && mind.Read(StationPlanner.Personal,Minute)!=Belief.Yes;
+            StationPlan pending;
+            if(!committed && !urgent && held.TryGetValue(id,out pending) &&
+                ((pending.First==TaskStep.Count && !specific) ||
+                 (pending.First==TaskStep.Rehearse && lead==Belief.Likely &&
+                  Minute+1+pending.Route.Length<=StationPlanner.LastMeet))) return pending;
             if(!committed && !urgent && Minute==0 && a.At==Zone.Hall &&
                 traits.Ability==Talent.Count && !specific)
                 return new StationPlan(TaskStep.Count,"人数未知，留在候车区比较两次观察");

@@ -87,12 +87,9 @@ namespace ProjectException
                         break;
                     case TaskStep.Count:
                     case TaskStep.Rehearse:
-                        if(interrupted.Contains(id))
-                        {
-                            actor.Memory.Observe("interrupted/"+plan.First,true,Minute,10);
-                            trace.Add(Minute+" "+id+" 施术受阻，未产生结果");
-                            break;
-                        }
+                        bool valid=ObserveReady(actor,plan);
+                        actor.Memory.Observe("action/"+plan.First,valid,Minute,10);
+                        if(!valid) break;
                         if(plan.First==TaskStep.Count)
                         {
                             Net=crowd-initialCrowd;

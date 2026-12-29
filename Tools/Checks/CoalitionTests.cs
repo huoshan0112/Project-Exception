@@ -69,6 +69,38 @@ static class CoalitionTests
         blocked.Run(9);
         check("failed forecast replans",blocked.Helped && blocked.Trace.Any(x=>x.Contains("遇阻")));
 
+        var byPlace=new ObservationOrder(Zone.Hall,null,false);
+        var byAbility=new ObservationOrder(null,TaskStep.Count,true);
+        var exact=new ObservationOrder(Zone.Hall,TaskStep.Count,true);
+        foreach(bool reversed in new[]{true,false})
+        {
+            var held=Open();
+            held.Crowd(5);
+            held.Orders(reversed ? new[]{byPlace,byAbility} : new[]{byAbility,byPlace});
+            held.Tick();
+            check("incomparable scopes suspend without leaking",!held.Net.HasValue &&
+                held.Knows("liang")==Belief.Unknown && !held.Deals.Any());
+            held.Orders(byPlace,byAbility,exact);
+            held.Tick();
+            check("precise scope releases pending count",held.Net==-1 &&
+                held.Recall("liang",false).Count(x=>x.Topic=="shortfall")==1);
+        }
+        var forever=Open();
+        forever.Orders(byAbility,byPlace);
+        forever.Run(9);
+        check("ability standoff has bounded retry",forever.Attended==7 && !forever.Net.HasValue &&
+            forever.Recall("liang",false).Count(x=>x.Topic=="action/Count")==2);
+        var forbidden=Open();
+        forbidden.Orders(byPlace);
+        forbidden.Message("lu",true,Bond.Close);
+        forbidden.Tick();
+        check("denied forecast has no result",forbidden.Prediction==null &&
+            !forbidden.Recall("lu",false).Any(x=>x.Topic=="forecast/errand"));
+        var plain=Open();
+        plain.Promise("lu");
+        plain.Message("lu",true,Bond.Close);
+        plain.Tick();
+        check("concrete duty skips rehearsal",plain.Prediction==null && plain.Location("lu")==Zone.Side);
         var lie=Trade(0,true,false);
         lie.Tick();
         var first=lie.Deals.Single();
