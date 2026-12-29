@@ -1,6 +1,6 @@
 # M1 · 规则模拟验收
 
-环境为 Windows x64、.NET Framework csc、PowerShell。仓库根目录运行 .\test.ps1。当前共 77 项顶层检查，包含两组循环验证，未把循环次数重复计入总数。
+环境为 Windows x64、.NET Framework csc、PowerShell。仓库根目录运行 .\test.ps1。当前共 107 项顶层检查，包含两组循环验证，未把循环次数重复计入总数。
 
 | 证据 | 覆盖 |
 |---|---|
@@ -9,6 +9,10 @@
 | [SimulationTests](../Tests/SimulationTests.cs) | 权限、交换、延期、清算、悖论、重置、演示 |
 | [BoundaryTests](../Tests/BoundaryTests.cs) | 同步伤害、单次扣费、过期、记忆、律令、死亡撤单。9 种消耗配置 × 5 个截止 × 4 种延期 × 2 种换位，共 360 组。比较连续推进与逐步推进的日志及预期结果 |
 | [BridgeTests](../Tests/BridgeTests.cs) | 两种失败、三种成功、交接后的债务 |
+
+## 白塔七日
+
+[30 项新增检查](../Tests/TowerTests.cs)覆盖提前登顶、三轮保护、最后时段异议、同行与迷失、履约和解约、虚假情报纠正、跨轮回行为改变，以及连续重置后的独立路线。复现与边界见 [白塔实验](tower.md)。
 
 ## 夜桥复现（含解法）
 
