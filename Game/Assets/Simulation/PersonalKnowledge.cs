@@ -88,6 +88,30 @@ namespace ProjectException
             book.Entries.Add(entry);
             return entry;
         }
+        // A later observation retires all older copies from this original witness.
+        public int Confidence(string topic,bool value,int minute)
+        {
+            var visible=book.Entries.Where(x=>x.Topic==topic && x.Heard<=minute);
+            int best=0;
+            foreach(var origin in visible.GroupBy(x=>x.Origin,StringComparer.Ordinal))
+            {
+                int latest=origin.Max(e=>e.Observed);
+                foreach(var e in origin.Where(e=>e.Observed==latest && e.Expires>minute && e.Value==value))
+                    best=Math.Max(best,e.Strength);
+            }
+            return best;
+        }
+
+        // Only firsthand dealings change trust. A bad voucher proves nonpayment, not intent.
+        public int TrustFor(string other,int minute)
+        {
+            string topic="reliability/"+other;
+            int score=55;
+            foreach(var e in Past.Concat(Now.Where(x=>x.Heard<=minute)))
+                if(e.Parent==null && e.Topic==topic) score+=e.Value ? 16 : -35;
+            return Math.Min(95,Math.Max(5,score));
+        }
+
         public Belief Read(string topic,int minute)
         {
             // Latest observation per original source supersedes older reports, even after expiry.

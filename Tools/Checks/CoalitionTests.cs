@@ -1,0 +1,127 @@
+using System;
+using System.Linq;
+using ProjectException;
+
+static class CoalitionTests
+{
+    static Concourse Open()
+    {
+        var s=new Concourse();
+        s.Organize(6);
+        return s;
+    }
+
+    static Concourse Trade(int paper,bool rush,bool helperBusy)
+    {
+        var scene=Open();
+        if(rush) scene.Appointment("ji",3);
+        if(helperBusy) scene.Appointment("shen",3);
+        if(paper!=0) scene.IssuePass("ji",paper>0);
+        scene.Message("ji",true,Bond.Close);
+        return scene;
+    }
+
+    public static void Report()
+    {
+        var missed=Open();
+        missed.Crowd(5);
+        foreach(var scene in new[]{missed,Trade(0,true,false),Trade(-1,true,true),
+            Trade(1,true,true),Trade(0,false,true)})
+        {
+            scene.Run(9);
+            foreach(string line in scene.Trace.Where(l=>l.Contains("请求接应") || l.Contains(" + ") ||
+                l.Contains("接到人") || l.Contains("清点净变化") || l.Contains("排演")))
+                Console.WriteLine(line);
+            Console.WriteLine("Helped="+scene.Helped+" Attended="+scene.Attended+" Trust="+scene.Trust("shen","ji"));
+        }
+    }
+
+    public static void Run(Action<string,bool> check)
+    {
+        var scene=Open();
+        scene.Crowd(5);
+        scene.Run(9);
+        check("no player: count prompts an offer and a real rescue",scene.Helped && scene.Net==-1 &&
+            scene.Deals.Any(x=>x.State==DealState.Kept));
+        var zero=Open();
+        zero.Crowd(6);
+        zero.Tick();
+        check("zero net reveals no identity",zero.Net==0 && zero.Knows("liang")==Belief.Unknown);
+        var absent=Open();
+        absent.Crowd(5);
+        absent.Interrupt("liang");
+        absent.Tick();
+        check("broken boundary leaves no count",!absent.Net.HasValue && !absent.Deals.Any());
+        var tipped=Open();
+        tipped.Message("liang",true,Bond.Close);
+        tipped.Tick();
+        check("specific name takes precedence over count",!tipped.Net.HasValue);
+        var play=Open();
+        play.Message("lu",true,Bond.Close);
+        play.Tick();
+        check("rehearsal spends one turn without learning reality",play.Location("lu")==Zone.Hall &&
+            play.Knows("lu")==Belief.Likely && play.Prediction!=null);
+        var blocked=Open();
+        blocked.Message("lu",true,Bond.Close);
+        blocked.BlockPassage();
+        blocked.Tick();
+        check("unseen blockage cannot change forecast",play.Prediction==blocked.Prediction);
+        blocked.Run(9);
+        check("failed forecast replans",blocked.Helped && blocked.Trace.Any(x=>x.Contains("遇阻")));
+
+        var lie=Trade(0,true,false);
+        lie.Tick();
+        var first=lie.Deals.Single();
+        check("bluff under deadline without mind reading",first.Audit==Disclosure.Bluff &&
+            first.State==DealState.Offered && lie.Trust("shen","ji")==55);
+        lie.Tick();
+        check("late settlement can induce actual work",first.State==DealState.Active && lie.Trust("shen","ji")==55);
+        lie.Run(9);
+        check("work and payment settle independently",lie.Helped && lie.Trust("ji","shen")>55);
+        check("unpaid promise damages local trust only",first.State==DealState.Broken &&
+            lie.Trust("shen","ji")==20 && lie.Trust("xu","ji")==55);
+        var error=Trade(-1,true,false);
+        error.Run(9);
+        check("bad paper is an honest mistake",error.Deals.Single().Audit==Disclosure.Mistake &&
+            error.Trust("shen","ji")==lie.Trust("shen","ji"));
+        check("recipient cannot know private intent",error.Recall("shen",false).Select(e=>e.Topic)
+            .SequenceEqual(lie.Recall("shen",false).Select(e=>e.Topic)));
+        var low=Trade(0,false,true);
+        low.Run(2);
+        check("honest request declined for competing errand",low.Deals.Single().Audit==Disclosure.Ask &&
+            low.Deals.Single().State==DealState.Declined);
+        low.Run(9);
+        check("refusal leaves independent fallback",low.Helped);
+        var good=Trade(1,true,true);
+        good.Run(2);
+        check("real pass extends appointment after bilateral acceptance",good.Deals.Single().Paid &&
+            good.Deals.Single().State==DealState.Active);
+        good.Run(9);
+        check("alliance honors both interests",good.Helped && good.Deals.Single().State==DealState.Kept &&
+            good.Trust("ji","shen")>55 && good.Attended==7 && good.Recall("shen",false).Any(e=>e.Topic=="self/attended"));
+        var checkedFirst=Trade(-1,true,true);
+        checkedFirst.Run(2);
+        check("stakes prompt verification before commitment",checkedFirst.Deals.Single().State==DealState.Declined &&
+            !checkedFirst.Deals.Single().Paid);
+        var cancel=Trade(1,false,true);
+        cancel.Run(2);
+        cancel.Withdraw("shen");
+        cancel.Run(9);
+        check("withdrawal releases duty without a second charge",cancel.Deals.Single().State==DealState.Cancelled &&
+            cancel.Trust("ji","shen")==20 && cancel.Recall("shen",false).Count(x=>x.Topic=="pass/redeemed")==1);
+        lie.Run(9);
+        var next=lie.Next("shen");
+        check("retained distrust is one sided not an inherited alliance",next.Trust("shen","ji")==20 &&
+            next.Trust("ji","shen")==55 && !next.Deals.Any());
+        next.Appointment("ji",3);
+        next.Message("ji",true,Bond.Close);
+        next.Run(2);
+        check("remembered default changes willingness",next.Deals.Any(x=>x.Sender=="ji" &&
+            x.State==DealState.Declined));
+        var closing=Open();
+        closing.Crowd(5);
+        closing.BlockPassage();
+        closing.Run(9);
+        check("last minute detour can break schedule",closing.Deals.Any(x=>x.State==DealState.Expired));
+    }
+}

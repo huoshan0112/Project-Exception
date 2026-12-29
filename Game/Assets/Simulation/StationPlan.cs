@@ -5,15 +5,17 @@ using System.Linq;
 namespace ProjectException
 {
     public enum Zone { Hall, Desk, Side, Pier }
-    public enum TaskStep { Wait, ToDesk, ToHall, ToSide, ToPier, Verify, Meet, Call, Attend }
+    public enum TaskStep { Wait, ToDesk, ToHall, ToSide, ToPier, Verify, Meet, Call, Attend, Count, Rehearse, Propose, Answer, Reserve }
 
     public sealed class StationPlan
     {
         public readonly TaskStep First;
         public readonly string Summary;
 
-        internal StationPlan(TaskStep first,string summary)
+        public readonly TaskStep[] Route;
+        internal StationPlan(TaskStep first,string summary,TaskStep[] route=null)
         {
+            Route=route ?? new[]{first};
             First=first;
             Summary=summary;
         }
@@ -67,6 +69,7 @@ namespace ProjectException
 
         sealed class Option
         {
+            internal TaskStep[] Route;
             internal int Score;
             internal string Description;
             internal TaskStep First;
@@ -93,23 +96,26 @@ namespace ProjectException
             int score=value-end.Cost;
             Option old;
             if(best.TryGetValue(verb,out old) && old.Score>=score) return;
-            best[verb]=new Option {First=end.Steps[0],Score=score,
+            best[verb]=new Option {Route=end.Steps.ToArray(), First=end.Steps[0],Score=score,
                 Description=String.Join("→",end.Steps.Select(s=>s.ToString()))+" ("+score+")"};
         }
 
-        internal static StationPlan Choose(Agenda who,PersonalKnowledge ledger,Zone here,int now)
+        internal static StationPlan Choose(Agenda who,PersonalKnowledge ledger,Zone here,int now,int appointment=9,bool delegated=false,bool prioritizeErrand=false)
         {
             var status=ledger.Read(Need,now);
             var pact=ledger.Read(Pact,now);
             if(ledger.Read("shift/revoked",now)==Belief.Yes) pact=Belief.No;
+            if(ledger.Read("aid/duty",now)==Belief.Yes && ledger.Read("aid/released",now)!=Belief.Yes) pact=Belief.Yes;
             bool risk=ledger.Past.Any(e=>e.Topic==Miss && e.Value);
             // A low-trust lead has a higher opportunity cost. Personal verification removes it.
             int doubt=status==Belief.Contested ? 18 : 0;
             // Familiar speakers can change priorities, never the obligation to verify.
-            if(status==Belief.Likely && ledger.Now.Any(x=>x.Topic==Need && x.Value &&
-                x.Origin=="player" && x.Expires>now && x.Strength>=90)) doubt=-5;
-            if(status==Belief.Likely && !ledger.Now.Any(x=>x.Topic==Need && x.Value &&
-                x.Expires>now && x.Strength>=50)) doubt=32;
+            if(status==Belief.Likely)
+            {
+                int confidence=ledger.Confidence(Need,true,now);
+                if(confidence>=90) doubt=-5;
+                if(confidence<50) doubt=32;
+            }
             bool concern=status==Belief.Yes || status==Belief.Likely || status==Belief.Contested ||
                 ((status==Belief.Unknown && risk) || (status!=Belief.No && pact==Belief.Yes));
             bool blocked=ledger.Read(Block,now)==Belief.Yes;
@@ -118,6 +124,8 @@ namespace ProjectException
             var excluded=new List<string>();
             if(doubt<0) excluded.Add("信任加权 +"+(-doubt));
             if(doubt>0) excluded.Add("核实前存疑 -"+doubt);
+            if(delegated) excluded.Add("盟友已接手");
+            if(prioritizeErrand) excluded.Add("优先赴约");
             if(blocked) excluded.Add("直道受阻");
             if(pact==Belief.No) excluded.Add("承诺撤回");
             if(!concern) excluded.Add(status==Belief.No?"现场无人":"没有可靠线索");
@@ -134,8 +142,8 @@ namespace ProjectException
                 int key=(p.Steps.Count*8)+(int)p.At*2+(p.Checked?1:0);
                 if(!seen.Add(key)) continue;
                 if(!done && p.At==who.Destination)
-                    Offer(best,p,TaskStep.Attend,who.Duty,9,now,late);
-                if(concern && p.Checked && (!sent || pact==Belief.Yes))
+                    Offer(best,p,TaskStep.Attend,who.Duty+(prioritizeErrand ? 100 : 0),appointment,now,late);
+                if(concern && !delegated && p.Checked && (!sent || pact==Belief.Yes))
                 {
                     if(p.At==Zone.Side)
                         Offer(best,p,TaskStep.Meet,who.Meet+(pact==Belief.Yes?100:-doubt),LastMeet,now,late);
@@ -150,7 +158,8 @@ namespace ProjectException
             string detail=String.Join(" / ",choices.Select(x=>x.Description));
             if(choices.Count==0) detail="Wait";
             return new StationPlan(choices.Count==0?TaskStep.Wait:choices[0].First,
-                who.Errand+" ["+status+(risk?"，记得漏接":"")+"] "+detail+" | "+String.Join("，",excluded));
+                who.Errand+" ["+status+(risk?"，记得漏接":"")+"] "+detail+" | "+String.Join("，",excluded),
+                choices.Count==0 ? null : choices[0].Route);
         }
     }
 }
