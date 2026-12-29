@@ -169,9 +169,11 @@ namespace ProjectException
             {
                 c.Mind.Observe("reliability/"+h.Id,false,Day,8);
                 Learn(c,h,false);
+                Notice(c,h,Sign.Reversal);
                 Log("识破",c.Name+"记得"+h.Name+"说过不会来讨人情，信任降至 "+Trust(c,h),c);
                 return 55-c.Temper.Caution;
             }
+            Notice(c,h,Sign.CalledIn);
             return c.Temper.Solidarity/2+15;
         }
     }

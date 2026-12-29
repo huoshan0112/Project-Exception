@@ -34,6 +34,7 @@ namespace ProjectException
             creditor.Mind.Observe("reliability/"+debtor.Id,ok,Day,8);
             if(social) debtor.Mind.Observe("receipt/"+creditor.Id,ok,Day,8);
             Learn(creditor,debtor,ok);
+            Notice(creditor,debtor,ok ? Sign.Paid : Sign.Missed);
             Log(ok ? "守约" : "背约",debtor.Name+" → "+creditor.Name+" · "+why,creditor,debtor);
             Log("信用",creditor.Name+"对"+debtor.Name+"的信任 "+prior+" → "+Trust(creditor,debtor),creditor);
         }
@@ -66,6 +67,7 @@ namespace ProjectException
                 {
                     Log("受阻",j.Worker.Name+"未能支援"+j.Host.Name+
                         (j.Host.Id==revoke ? "，对方撤回许可" : "，现场发现封路")+"，改办自己的事",j.Host,j.Worker);
+                    Notice(j.Host,j.Worker,Sign.Blocked);
                     j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Aware=false; j.Return=false; j.Gift=false; j.Sync=false;
                 }
             }
@@ -101,8 +103,11 @@ namespace ProjectException
                         h.Mind.Observe("reliability/"+w.Id,true,Day,8);
                         Log("互助",h.Name+"记下"+w.Name+"到场帮忙，信任 "+Trust(h,w),h);
                     }
+                    if(w!=h && !j.Owed && !j.Gift) Notice(h,w,j.Return ? Sign.Barter : Sign.NoPay);
                     if(j.Gift)
                     {
+                        Notice(h,w,aims[w].Concealed ? Sign.NoStrings : Sign.OpenOffer);
+                        if(perspectives) trace.Add("核对|"+Day+"|"+h.Name+"看"+w.Name+" · 实际已计划回访 · 此时猜测 "+views[h].Read(w.Id,Day).Label);
                         aims[w].Served=true; aims[w].Start=Day;
                         h.Mind.Observe("gift/"+w.Id,aims[w].Concealed,Day,8);
                     }

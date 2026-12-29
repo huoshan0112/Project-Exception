@@ -105,6 +105,7 @@ namespace ProjectException
             var bad=receipts.FirstOrDefault(e=>!e.Value);
             if(good==null || bad==null || speaker.Temper.Candor>=70) return 0;
             if(Recall(listener,"sample/"+speaker.Id,true)>0) return 0;
+            Notice(listener,speaker,Sign.Receipt);
             listener.Mind.Observe("sample/"+speaker.Id,true,Day,8);
             Log("取样",speaker.Name+"向"+listener.Name+"只展示第 "+good.Observed+" 天兑现的记录，略过第 "+bad.Observed+" 天的失约",speaker);
             Log("举证",speaker.Name+"给"+listener.Name+"看过一张履约回执",speaker,listener);
@@ -138,6 +139,7 @@ namespace ProjectException
                 Log("对单",witness.Name+"向"+w.Name+"出示"+bid.Host.Name+"给自己的第 "+bid.Due+" 天优先约定，两份承诺冲突",witness,w);
                 w.Mind.Observe("reliability/"+bid.Host.Id,false,Day,8);
                 Learn(w,bid.Host,false);
+                Notice(w,bid.Host,Sign.Conflict);
                 return true;
             }
             return false;

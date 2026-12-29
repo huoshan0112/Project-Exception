@@ -114,7 +114,7 @@ namespace ProjectException
             bool refused=host.Mind.Confidence("refused/"+c.Id,true,Day)>0;
             int introduction=host.Mind.Confidence("reference/"+c.Id,true,Day);
             int future=host.Preparing && Capacity(host)<=2 && c.Goal.Specialty==host.Goal.Last ? 13 : 0;
-            return (social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
+            return Regard(host,c)+(social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
                 +(c.Left==0 ? 16 : 0)-(refused ? 48 : 0)+introduction/3;
         }
         readonly List<List<Citizen>> circles=new List<List<Citizen>>();
@@ -251,6 +251,7 @@ namespace ProjectException
                         if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
                             bid.Score=-1;
                         if(social) Conscience(bid,old,contradiction);
+                        ReadOffer(c,bid);
                         if(contradiction) projected=Forecast(c,bid);
                         Log("邀约",h.Name+" → "+c.Name+" · "+h.Task+(requestedReturn ? "，承诺第 "+bid.Due+" 天优先回班" : "，请求无偿支援"),h,c);
                         Log("权衡",c.Name+"考虑"+h.Name+" · 信任 "+trust+" · "+(bid.Score<0 ? "婉拒，已有安排、存疑或路阻" :
