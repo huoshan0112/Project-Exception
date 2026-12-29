@@ -8,7 +8,6 @@ namespace NightBridge
     public sealed class BridgeView
     {
         public readonly BridgeSession Session=new BridgeSession();
-        static readonly string[] Commands={"wait","swap","share","red","blue","off","on"};
         public static readonly string[] Labels={"等待","换位","交换生命","延红球","延蓝球","关屏障","开屏障"};
         public double X { get; private set; }
         public double Z { get; private set; }
@@ -48,8 +47,8 @@ namespace NightBridge
         }
         public void Pick(int i)
         {
-            if(i<0 || i>=Commands.Length || Session.End) return;
-            Session.Select(Commands[i]); Index=i;
+            if(i<0 || i>=Bridge.CommandCount || Session.End) return;
+            Session.Select(Bridge.CommandAt(i)); Index=i;
         }
         public void Cancel() { Session.Cancel(); Index=-1; }
         public bool Commit(Clearance fresh)

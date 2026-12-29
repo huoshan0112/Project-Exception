@@ -37,7 +37,7 @@ namespace ProjectException
         }
         public Selection Select(string command)
         {
-            Pending=End ? null : new Selection(command);
+            Pending=End || !Bridge.IsCommand(command) ? null : new Selection(command);
             return Pending;
         }
         public void Cancel() { Pending=null; }
@@ -74,6 +74,31 @@ namespace ProjectException
                 cmd=="swap" ? "换位成功，球的落点保留在 3 号岗。" :
                 cmd=="blue" || cmd=="red" ? "接触和截止同时延期三步。" : "已推进一步。";
             return true;
+        }
+
+        // Export the geometry observations as inputs. No machine paths or wall clock.
+        public string[] Export()
+        {
+            return new[]{"bridge/1"}.Concat(trace).ToArray();
+        }
+        public static BridgeSession Replay(IEnumerable<string> rows)
+        {
+            var result=new BridgeSession();
+            using(var e=rows.GetEnumerator())
+            {
+                if(!e.MoveNext() || e.Current!="bridge/1") throw new FormatException("Unknown replay version");
+                while(e.MoveNext())
+                {
+                    var fields=(e.Current ?? "").Split(' ');
+                    Clearance observation;
+                    if(fields.Length!=4 || fields[0]!=result.Step.ToString() || result.End ||
+                        !Enum.TryParse(fields[2],out observation) || !Enum.IsDefined(typeof(Clearance),observation)
+                        || !Bridge.IsCommand(fields[1])) throw new FormatException("Invalid bridge input");
+                    result.Confirm(result.Select(fields[1]),observation);
+                    if(result.trace.Last()!=e.Current) throw new FormatException("Replay mismatch");
+                }
+            }
+            return result;
         }
 
         public string Describe(Ticket t)

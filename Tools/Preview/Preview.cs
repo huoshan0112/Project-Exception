@@ -73,7 +73,7 @@ namespace NightBridge
                 b.Click+=delegate { v.Pick(j); RefreshHud(); };
                 buttons[i]=b; row.Children.Add(b);
             }
-            Label(bottom,14,"B7CBD9","  WASD  移动      Q E  转向      1–7  选择      Enter  确认      Esc  取消      Tab  记录      R  重开");
+            Label(bottom,14,"B7CBD9","  WASD  移动      Q E  转向      1–7  选择      Enter  确认      Esc  取消      Tab  记录      R  重开      F5  保存回放");
             PreviewKeyDown+=Handle;
             var watch=Stopwatch.StartNew();
             var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(16)};
@@ -95,6 +95,16 @@ namespace NightBridge
             if(e.Key>=Key.D1 && e.Key<=Key.D7) v.Pick(e.Key-Key.D1);
             else if(e.Key==Key.Enter) v.Commit(v.Probe());
             else if(e.Key==Key.R) v.Reset();
+            else if(e.Key==Key.F5)
+            {
+                var picker=new Microsoft.Win32.SaveFileDialog{FileName="NightBridge.txt",Filter="Replay|*.txt"};
+                if(picker.ShowDialog(this)==true)
+                {
+                    try { File.WriteAllLines(picker.FileName,v.Session.Export()); }
+                    catch(IOException ex) { MessageBox.Show(ex.Message); }
+                    catch(UnauthorizedAccessException ex) { MessageBox.Show(ex.Message); }
+                }
+            }
             else if(e.Key==Key.Tab) v.Debug=!v.Debug;
             else if(e.Key==Key.Escape) v.Cancel();
             else { e.Handled=false; return; }
@@ -152,6 +162,7 @@ namespace NightBridge
             }
             if(!w.v.Session.Won) throw new InvalidOperationException();
             w.Capture(args[0]+".win.png");
+            File.WriteAllLines(args[0]+".replay.txt",w.v.Session.Export());
         }
     }
 }

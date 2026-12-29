@@ -6,6 +6,22 @@ static class SessionTests
 {
     public static void Run(Action<string,bool> check)
     {
+        var run=new BridgeSession();
+        run.Confirm(run.Select("swap"),Clearance.Occupied);
+        run.Confirm(run.Select("blue"),Clearance.Safe);
+        run.Confirm(run.Select("red"),Clearance.Safe);
+        for(int i=1;i<10;i++) run.Confirm(run.Select("wait"),Clearance.Safe);
+        var data=run.Export();
+        var copy=BridgeSession.Replay(data);
+        check("replay mixed attempts",copy.Log.SequenceEqual(run.Log) && copy.Won && copy.Export().SequenceEqual(data));
+        check("empty replay",BridgeSession.Replay(new BridgeSession().Export()).Step==0);
+        foreach(string invalid in new[]{"","bridge/2","0 swap Safe rejected","1 wait Safe accepted","0 swap 8 rejected","0 other Safe accepted"})
+        {
+            bool rejected=false;
+            try { BridgeSession.Replay(new[]{"bridge/1",invalid}); }
+            catch(FormatException) { rejected=true; }
+            check("reject invalid replay row "+invalid,rejected);
+        }
         var view=new NightBridge.BridgeView();
         view.Pick(1);
         for(int i=0;i<11;i++) view.Move(-1,0,0,.05);

@@ -13,6 +13,13 @@ class Tests
     }
     static void Main(string[] args)
     {
+        if (args.Length==2 && args[0]=="replay")
+        {
+            var s=BridgeSession.Replay(System.IO.File.ReadLines(args[1]));
+            foreach(string line in s.Log) Console.WriteLine(line);
+            Console.WriteLine("t={0} {1}",s.Step,s.Notice);
+            return;
+        }
         if (args.Length > 0 && args[0] == "transfer") { TransferGame.Play(args.Skip(1).ToArray()); return; }
         if (args.Length > 0 && args[0] == "demo") { SimulationTests.Demo(); return; }
         if (args.Length > 0 && args[0] == "play") { BridgeConsole.Play(args.Skip(1).ToArray()); return; }

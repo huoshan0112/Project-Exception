@@ -4,6 +4,11 @@ namespace ProjectException
 {
     public static class Bridge
     {
+        static readonly string[] Commands={"wait","swap","share","red","blue","off","on"};
+        public static bool IsCommand(string name) { return Commands.Contains(name); }
+        public static string CommandAt(int index) { return Commands[index]; }
+        public static int CommandCount { get { return Commands.Length; } }
+
         public static World Start()
         {
             var w=new World(20,
