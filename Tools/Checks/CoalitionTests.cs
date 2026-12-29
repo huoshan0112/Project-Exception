@@ -21,19 +21,49 @@ static class CoalitionTests
         return scene;
     }
 
+    static void Show(string title,Concourse scene,string a,string b)
+    {
+        scene.Run(9);
+        Console.WriteLine("# "+title);
+        foreach(string line in scene.Trace)
+        {
+            var parts=line.Split(' ');
+            if(parts.Length>2 && ((parts[1]==a || parts[1]==b) && parts[2]!="Wait" ||
+               parts[1]=="接到人" || parts[2]=="+" || parts[2]=="→"))
+                Console.WriteLine(line);
+        }
+        Console.WriteLine("= "+scene.Helped+" "+scene.Attended+" "+b+" "+a+" "+scene.Trust(b,a)+" "+scene.Trust(a,b));
+    }
+
     public static void Report()
     {
         var missed=Open();
         missed.Crowd(5);
-        foreach(var scene in new[]{missed,Trade(0,true,false),Trade(-1,true,true),
-            Trade(1,true,true),Trade(0,false,true)})
+        Show("无人干预",missed,"liang","luo");
+        var lie=Trade(0,true,false);
+        Show("先接人，后兑付",lie,"ji","shen");
+        var kept=lie.Next("shen");
+        kept.Appointment("ji",3);
+        kept.Message("ji",true,Bond.Close);
+        Show("只有沈听澜记得",kept,"ji","shen");
+        Show("拿着失效凭条",Trade(-1,true,true),"ji","shen");
+        Show("按约兑付",Trade(1,true,true),"ji","shen");
+        Show("没有报酬的请求",Trade(0,false,true),"ji","shen");
+        foreach(int pressure in new[]{5,95})
         {
-            scene.Run(9);
-            foreach(string line in scene.Trace.Where(l=>l.Contains("请求接应") || l.Contains(" + ") ||
-                l.Contains("接到人") || l.Contains("清点净变化") || l.Contains("排演")))
-                Console.WriteLine(line);
-            Console.WriteLine("Helped="+scene.Helped+" Attended="+scene.Attended+" Trust="+scene.Trust("shen","ji"));
+            var demand=Trade(0,false,false);
+            demand.Run(2);
+            demand.Demand("shen",4,pressure);
+            Show(pressure==5?"轻微催促":"私事紧急",demand,"ji","shen");
         }
+        var route=Open();
+        route.Message("lu",true,Bond.Close);
+        route.BlockPassage();
+        Show("排演遇到未知封路",route,"lu","shen");
+        var delay=Open();
+        delay.Crowd(5);
+        delay.BlockPassage();
+        Show("来不及绕路",delay,"liang","luo");
     }
 
     public static void Run(Action<string,bool> check)

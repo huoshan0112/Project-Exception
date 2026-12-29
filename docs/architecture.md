@@ -28,6 +28,16 @@ FerryScene 包装 Transfer 作为实验边界。玩家短句只写入收件人�
 
 Concourse 与 FerryScene 共用周目日志容器，站内知识通过 PersonalKnowledge 保存，旧渡口保留具名票务事件。StationPlanner 只接收人物偏好、个人证据、位置和公开时刻。Concourse 按相同时间快照收集七份计划，再执行和投递。VoiceBook 通过文本注入读取表演格，不能写入世界。当前不从夜桥自动启动，见[专项交接](npc.md)。
 
+## 站内协作模式
+
+`Concourse.Organize(6)` 启用站内实验，参数为初始人数样本。后续人数、私事变化、凭条和观察限制均来自场景。原模式保留。以下文件位于 Game/Assets/Simulation。
+
+- PersonalKnowledge 按角色隔离证据与信任。StationPlan 比较可达路径和截止时间。
+- MutualAid 选择提议与答复。AidSettlement 在行动后记录约定结果。事后兑付失败保留已经完成的接应。发起者的意图标签只进入审计记录。
+- ObservationOrder 按区域与动作的原始范围调用 Resolver。只有严格子集取得优先，相持只留一次复判机会。
+
+接入表现层时只转交可见事件，禁止把开发报告直接提供给其他角色或玩家。
+
 ## 正篇数据流 · 待实现
 
 ~~~text
