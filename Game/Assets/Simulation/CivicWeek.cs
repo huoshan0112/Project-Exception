@@ -1,0 +1,96 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+namespace ProjectException
+{
+    // Seven-day planning fixture. Project boards and specialties are public.
+    // Promises, conversations and evaluations belong to the participants.
+    public sealed partial class CivicWeek
+    {
+        enum Skill { Transit, Records, Witness, Timing }
+        sealed class Project
+        {
+            internal readonly string Name, Prepare, Finish;
+            internal readonly Skill Specialty, First, Last;
+            internal readonly int Gate, Total, Drive;
+            internal Project(string name,Skill specialty,int drive,string prepare,Skill first,int gate,string finish,Skill last,int total)
+            {
+                Name=name; Specialty=specialty; Drive=drive; Prepare=prepare; First=first;
+                Gate=gate; Finish=finish; Last=last; Total=total;
+            }
+        }
+        static readonly Dictionary<string,Project> plans=new Dictionary<string,Project> {
+            {"luo",new Project("罗建国",Skill.Transit,61,"找到接班司机",Skill.Timing,3,"开通末班折返车",Skill.Transit,9)},
+            {"liang",new Project("梁素琴",Skill.Records,74,"复核漏登人数",Skill.Records,4,"逐户核对遗漏名单",Skill.Witness,10)},
+            {"ji",new Project("纪衡",Skill.Witness,92,"收齐本人签字",Skill.Witness,4,"落实代理窗口排班",Skill.Timing,12)},
+            {"shen",new Project("沈听澜",Skill.Timing,55,"找到落单乐手",Skill.Transit,3,"排出全员到场的合练",Skill.Timing,9)},
+            {"xu",new Project("许观山",Skill.Witness,77,"找第三方见证",Skill.Witness,3,"公示急诊轮候次序",Skill.Records,10)},
+            {"tang",new Project("唐见微",Skill.Records,86,"找回缺失的原声",Skill.Records,4,"让被剪掉的人作证",Skill.Witness,11)},
+            {"lu",new Project("路遥",Skill.Timing,94,"核清候补席",Skill.Records,4,"为未报名者留出末班车位",Skill.Transit,11)}
+        };
+        sealed class Citizen
+        {
+            internal string Id;
+            internal Project Goal;
+            internal Agenda Habit;
+            internal Disposition Temper;
+            internal PersonalKnowledge Mind;
+            internal int Done;
+            internal int Left { get { return Goal.Total-Done; } }
+            internal bool Preparing { get { return Done<Goal.Gate; } }
+            internal Skill Need { get { return Preparing ? Goal.First : Goal.Last; } }
+            internal string Task { get { return Preparing ? Goal.Prepare : Goal.Finish; } }
+            internal string Name { get { return Goal.Name; } }
+            internal readonly List<string> Diary=new List<string>();
+            internal readonly List<string> Previous=new List<string>();
+        }
+        readonly List<Citizen> cast=new List<Citizen>();
+        readonly List<string> trace=new List<string>();
+        public IEnumerable<string> Trace { get { return trace.AsReadOnly(); } }
+        public int Day { get; private set; }
+        public CivicWeek() : this(VoiceBook.Cast) {}
+        public CivicWeek(IEnumerable<string> roster)
+        {
+            foreach(string id in roster.OrderBy(x=>x,StringComparer.Ordinal))
+                cast.Add(new Citizen { Id=id, Goal=plans[id], Habit=Agenda.Cast.Single(x=>x.Id==id),
+                    Temper=Disposition.Of(id), Mind=new PersonalKnowledge(id) });
+            if(!cast.Select(x=>x.Id).SequenceEqual(plans.Keys.OrderBy(x=>x,StringComparer.Ordinal)))
+                throw new ArgumentException("Expected seven distinct citizens");
+        }
+        Citizen Find(string id) { return cast.Single(x=>x.Id==id); }
+        public IEnumerable<string> Recalled(string id) { return Find(id).Previous.AsReadOnly(); }
+        public int Trust(string owner,string other) { return Find(owner).Mind.TrustFor(other,Day); }
+        public CivicWeek Next(params string[] anchors)
+        {
+            if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
+            var next=new CivicWeek();
+            foreach(var c in next.cast)
+            {
+                var was=Find(c.Id);
+                bool keep=anchors.Contains(c.Id);
+                c.Mind=was.Mind.Next(keep);
+                if(keep) c.Previous.AddRange(was.Diary);
+            }
+            return next;
+        }
+        void Log(string kind,string text,params Citizen[] witnesses)
+        {
+            string line=kind+"|"+Day+"|"+text;
+            trace.Add(line);
+            foreach(var c in witnesses.Distinct()) c.Diary.Add(line);
+        }
+        public void Run() { while(Day<7) Advance(); }
+        public void Advance(bool closePier=false,string revoke=null,string notify=null)
+        {
+            if(Day>=7 || (revoke!=null && !plans.ContainsKey(revoke)) ||
+                (notify!=null && !plans.ContainsKey(notify))) throw new InvalidOperationException();
+            Day++;
+            if(notify!=null) Notify(Find(notify),closePier);
+            Negotiate();
+            Work(closePier,revoke);
+            foreach(var c in cast)
+                Log("进度",c.Name+" · "+(c.Left==0 ? "已完成" : c.Task)+" · "+c.Done+"/"+c.Goal.Total,c);
+        }
+    }
+}
