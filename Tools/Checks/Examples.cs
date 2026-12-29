@@ -52,6 +52,7 @@ class Tests
         ScopeOracle.Run(Check);
         TowerTests.Run(Check);
         FerryMindTests.Run(Check);
+        MemoryTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }

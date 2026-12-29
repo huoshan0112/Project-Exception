@@ -46,14 +46,14 @@ namespace ProjectException
 
     public sealed class FerryMind
     {
-        readonly List<FerryMemory> current = new List<FerryMemory>();
-        readonly FerryMemory[] previous;
+        readonly Journal<FerryMemory> ledger;
+        List<FerryMemory> current { get { return ledger.Entries; } }
         public IEnumerable<FerryMemory> Now { get { return current.AsReadOnly(); } }
-        public IEnumerable<FerryMemory> Past { get { return Array.AsReadOnly(previous); } }
+        public IEnumerable<FerryMemory> Past { get { return ledger.Previous; } }
 
         internal FerryMind(FerryMind retained)
         {
-            previous=retained==null ? new FerryMemory[0] : retained.Now.ToArray();
+            ledger=new Journal<FerryMemory>(retained==null ? null : retained.ledger);
         }
         internal void Remember(FerryMemory entry) { current.Add(entry); }
         internal bool Has(FerryNote kind) { return current.Any(x=>x.Kind==kind); }
@@ -76,7 +76,7 @@ namespace ProjectException
         {
             get { return Evidence!=null && current.Skip(current.IndexOf(Evidence)+1).Any(x=>x.Kind==FerryNote.Sent); }
         }
-        internal bool AnticipatesRisk { get { return previous.Any(x=>x.Kind==FerryNote.Missing); } }
+        internal bool AnticipatesRisk { get { return Past.Any(x=>x.Kind==FerryNote.Missing); } }
         internal bool Pending
         {
             get
