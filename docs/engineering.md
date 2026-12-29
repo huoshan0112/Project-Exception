@@ -1,28 +1,21 @@
-# 技术选型与协作草案
+# 开发环境与协作
 
-| 领域 | 第一阶段建议 | 何时重新评估 |
-|---|---|---|
-| 客户端 | Windows、Unity 6.7 LTS、Universal 3D 模板、C#、GameObject | 全组确认可装同一补丁版本后提交 ProjectVersion.txt 和包锁文件。首个可玩版前不追新版本 |
-| 规则核心 | 无 UnityEngine 依赖的 C#，离散逻辑时钟、事件 ID、快照与单次提交 | 先做即时裁定，再做延期队列。相同规则输入应有相同输出，物理世界不假定跨设备逐帧一致 |
-| 交互 | Input System、射线选择、屏幕显示目标及可操作属性 | 先让玩家不输入文字就能完成所有操作。术式仅组合已验证指令 |
-| NPC | NavMesh 寻路、日程表、少量状态与固定对话选项 | 当冲突目标变多再引入效用评分。模型只可提出候选指令或台词，离线玩法完整 |
-| 数据 | ScriptableObject 编辑静态定义，开局复制到独立运行状态。存档用带版本的 JSON 和稳定 ID | 先验证重置和记忆白名单，再考虑迁移与更多存档槽 |
-| 测试 | 当前 PowerShell 快速检查。接入 Unity 后用 EditMode 测核心，PlayMode 测场景 | 每次新增例外，补正例、反例、交互例和顺序置换 |
-| 联机 | 暂缓。输入先变成意图，由单一模拟器校验与提交 | 若确实要联机，先测试双客户端争抢同一物品和延迟，再选网络库 |
+[首页](../README.md) · [架构书](architecture.md) · [验收](acceptance.md)
 
-Unity 适配这次的 3D 目标和 C# 规则实验。若重心转向高规格写实表现，可再评估 Unreal。若团队更看重轻量编辑器与引擎开源，可评估 Godot。当前没有需要同时维护两套引擎的证据。C++、Python 暂不进运行时，未来可用 Python 批量检查配置和分析测试日志。
+## 第一次打开
 
-## 里程碑
+1. 使用 Windows x64，安装 Unity Editor 6000.7.1f1 和随附的 Windows Mono 支持。无需其他平台模块。先激活符合自身条件的许可证。
+2. 克隆仓库，在 Hub 添加 **Game** 文件夹。版本由 [ProjectVersion](../Game/ProjectSettings/ProjectVersion.txt) 锁定，依赖见 [manifest](../Game/Packages/manifest.json) 和 [包锁](../Game/Packages/packages-lock.json)。请勿为解决单机导入问题擅自升级团队版本。
+3. 等待首次导入，打开 [Bridge.unity](../Game/Assets/NightBridge/Bridge.unity)。点击 Play。场景中的 Night Bridge 对象在运行时生成街道与人物。查看[操作说明](night-bridge.md)。
 
-- M0 已有。纯 C# 二值裁定实验，旧实验已迁至共享模拟目录。
-- M1 已完成首轮原型。时间线、两条律令、四种例外与夜桥实验见 [验收说明](acceptance.md)。
-- M2 3D 实验室。规则已迁入 Game/Assets/Simulation/。Windows 试演与 Unity 源码共享规则和操作，Unity 6000.7.1f1 工程与包锁已纳入版本管理。见[接入步骤](night-bridge.md)。
-- M3 渡口试玩。验收见立项文档。通过后再增加阵营自主决策与术式保存。
+## 依赖
 
-## 团队默认约定
+Unity 自带 Universal 3D 空模板提供初始场景和 PC 管线配置。URP 17.7.0 负责材质与照明，Input System 6.7.0 负责输入。物理、IMGUI、图像编码与音频监听使用内置模块，按 Unity 对应许可管理。夜桥模型由代码生成。Windows 中文文字使用运行机器的系统字体。
 
-main 保持可测试，短分支加合并请求。规则变更先写一组例子和反例，再改实现。AI 生成的改动同样需要作者能解释并演示。玩法假设和正式设定分开记录，未通过试玩的假设允许撤回。
+命令行规则检查使用系统 .NET Framework 编译器，核心保留 C# 5 兼容性。Unity 适配层可使用引擎支持的语法。运行不依赖外部推理服务。
 
-Unity 工程提交 Assets 及其 .meta、Packages、ProjectSettings。按场景或 Prefab 划分编辑责任。引入大体积二进制美术前共同配置 Git LFS 并核对公开分发许可。公开仓库不存密钥、私人素材和未公开剧本。目录与代码不依赖个人仓库地址。
+## 提交约定
 
-[Unity 6.7 LTS 发布说明](https://unity.com/blog/unity-6-7-lts-is-now-available) · [官方版本存档](https://unity.com/releases/editor/archive)
+使用短分支，先同步基线，提交前检查差异与是否误带本机路径。保留 .meta、Packages 与 ProjectSettings。不要提交 Library、Builds、日志、个人账号信息或私有剧本。主场景一次由一人修改。跨角色改动先写一个失败例和要观察的结果。
+
+离开工作前记录项目版本、已跑命令、失败重现和未验证范围。团队和 AI 都从 [AGENTS.md](../AGENTS.md) 开始。

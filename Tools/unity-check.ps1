@@ -3,7 +3,7 @@ param(
     [ValidateSet("Initialize","Build","Smoke")][string]$Task="Build"
 )
 $ErrorActionPreference="Stop"
-$project=Join-Path $PSScriptRoot "Game"
+$project=Join-Path (Split-Path $PSScriptRoot -Parent) "Game"
 $logs=Join-Path $project "Logs"
 $player=Join-Path $project "Builds\Windows\NightBridge.exe"
 New-Item -ItemType Directory -Path $logs -Force | Out-Null

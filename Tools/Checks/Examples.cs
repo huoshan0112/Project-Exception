@@ -20,12 +20,7 @@ class Tests
             Console.WriteLine("t={0} {1}",s.Step,s.Notice);
             return;
         }
-        if (args.Length > 0 && args[0] == "transfer") { TransferGame.Play(args.Skip(1).ToArray()); return; }
-        if (args.Length > 0 && args[0] == "demo") { SimulationTests.Demo(); return; }
-        if (args.Length > 0 && args[0] == "play") { BridgeConsole.Play(args.Skip(1).ToArray()); return; }
-        if (args.Length > 0 && (args[0]=="tower" || args[0]=="trace"))
-        { TowerGame.Play(args.Skip(1).ToArray(),args[0]=="trace"); return; }
-        if (args.Length > 0) throw new ArgumentException("Expected demo, play, transfer, tower or trace");
+        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file>");
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);

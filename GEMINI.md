@@ -1,3 +1,3 @@
-# Gemini 协作入口
+# 《未至之日》协作入口
 
-请先读取仓库根目录的 [AGENTS.md](AGENTS.md) 全文，执行与 Codex 相同的开发、验证和提交准则。设计入口为 [架构书](docs/architecture.md)。当前里程碑及可运行指令见 README。避免复制出另一套互相矛盾的规则。
+先读 [AGENTS.md](AGENTS.md) 和 [README](README.md)。正篇边界见[南洄市](docs/vision.md)，代码边界见[架构书](docs/architecture.md)。夜桥、七日机制与正式人物不要混用。所有协作者共用[验收流程](docs/acceptance.md)，不再维护独立试玩入口或第二份规则。

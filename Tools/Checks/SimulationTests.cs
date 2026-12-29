@@ -15,18 +15,6 @@ static class SimulationTests
             new Entity("box", Power.None, 5, 0, true));
     }
 
-    public static void Demo()
-    {
-        var w = Street(-1);
-        w.Shield("guard",true);
-        w.Throw("sender","ball","guard",2);
-        w.Advance(5);
-        w.Swap("courier","guard","box",Field.Position);
-        w.Advance(8);
-        foreach (string line in w.Log) Console.WriteLine(line);
-        Console.WriteLine("Guard health: " + w.Get("guard").Health);
-    }
-
     public static void Run(Action<string,bool> check)
     {
         var w = Street(-1);
