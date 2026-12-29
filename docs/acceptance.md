@@ -38,3 +38,7 @@
 ## M2 试演
 
 [SessionTests](../Tests/SessionTests.cs) 在基线上增加 35 项检查，覆盖七条终端对照路线、输入有效期和空间检查。Windows 渲染复验与待办见[夜桥](night-bridge.md)。
+
+## M3 机制预研
+
+[旧站调度](transfer.md) 增加 22 项检查，当前合计 164 项。组合枚举不重复计入总数。

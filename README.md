@@ -6,6 +6,10 @@
 
 [试演操作与 Unity 接入](docs/night-bridge.md) · [模拟核心](Game/Assets/Simulation/) · [验证步骤](docs/acceptance.md)
 
+## 旧站调度 · M3 机制预研
+
+运行 `./test.ps1 transfer`，处理一次限时发车。输入 list 查看队伍，check 核票，leave 等到发车。[调度指令与复现](docs/transfer.md)
+
 ## 新实验 · 白塔七日
 
 在仓库根目录运行 `.\test.ps1 tower`。顾言抢证、林秋救人、许遥查证。输入 phone 看手机，help 看行动。前三轮对手不能强制结束游戏。第四轮起的最后一天，你可以抢先登顶、与顾言同行，或见证他登顶后迷失。终局不会把新律令写进下一轮。用 `.\test.ps1 trace` 观察规划过程。
