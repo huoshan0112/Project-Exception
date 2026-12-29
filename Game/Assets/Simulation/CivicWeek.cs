@@ -48,6 +48,7 @@ namespace ProjectException
         readonly List<Citizen> cast=new List<Citizen>();
         readonly List<string> trace=new List<string>();
         public IEnumerable<string> Trace { get { return trace.AsReadOnly(); } }
+        internal int Outstanding { get { return debts.Count; } }
         public int Day { get; private set; }
         public CivicWeek() : this(VoiceBook.Cast) {}
         public CivicWeek(IEnumerable<string> roster)
@@ -86,6 +87,7 @@ namespace ProjectException
             if(Day>=7 || (revoke!=null && !plans.ContainsKey(revoke)) ||
                 (notify!=null && !plans.ContainsKey(notify))) throw new InvalidOperationException();
             Day++;
+            if(Day==1) foreach(var c in cast) Log("目标",c.Name+" · "+c.Goal.Prepare+" → "+c.Goal.Finish,c);
             if(notify!=null) Notify(Find(notify),closePier);
             Negotiate();
             Work(closePier,revoke);

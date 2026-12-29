@@ -12,10 +12,10 @@ namespace ProjectException
             if(team.Length<2) return;
             var members=team.Select(x=>x.Worker).ToArray();
             int total=members.Sum(x=>Units(x,host));
-            bool timing=members.Any(x=>x.Goal.Specialty==Skill.Timing && x.Temper.Ability!=Talent.Rehearse);
+            bool timing=members.Any(x=>x.Temper.Ability==Talent.Ensemble);
             bool consent=members.All(x=>Trust(x,host)>=45 || x==host);
             var planner=members.FirstOrDefault(x=>x.Temper.Ability==Talent.Rehearse);
-            if(planner!=null && team.Length<=3)
+            if(planner!=null && team.Length<=3 && rehearsed.Add(planner))
             {
                 int serial=Math.Min(Capacity(host),total-1);
                 int together=Math.Min(Capacity(host),total);
@@ -32,13 +32,32 @@ namespace ProjectException
         {
             int prior=Trust(creditor,debtor);
             creditor.Mind.Observe("reliability/"+debtor.Id,ok,Day,8);
-            Log(ok ? "守约" : "背约",debtor.Name+" → "+creditor.Name+" · "+why+" · "+creditor.Name+
-                "的信任 "+prior+" → "+Trust(creditor,debtor),creditor,debtor);
+            Log(ok ? "守约" : "背约",debtor.Name+" → "+creditor.Name+" · "+why,creditor,debtor);
+            Log("信用",creditor.Name+"对"+debtor.Name+"的信任 "+prior+" → "+Trust(creditor,debtor),creditor);
+        }
+        // Mutual release requires a strict gain for both on their own public board.
+        // A third worker, interrupted route or unilateral preference blocks release.
+        void Release(bool closed,string revoke)
+        {
+            foreach(var a in cast)
+            {
+                var one=jobs[a];
+                var b=one.Host;
+                var two=jobs[b];
+                if(a==b || two.Host!=a || (!one.Owed && !two.Owed) || a.Left==0 || b.Left==0) continue;
+                if(revoke==a.Id || revoke==b.Id || (closed && (a.Need==Skill.Transit || b.Need==Skill.Transit))) continue;
+                if(jobs.Values.Count(j=>j.Host==a || j.Host==b)!=2) continue;
+                if(Step(a,a.Done,a)<=Step(a,a.Done,b) || Step(b,b.Done,b)<=Step(b,b.Done,a)) continue;
+                Log("协商",a.Name+"和"+b.Name+"各自确认，互换各得 1 点，各做本职各得 2 点，双方同意解约",a,b);
+                debts.RemoveAll(d=>d.Due==Day && ((d.Worker==a && d.Host==b) || (d.Worker==b && d.Host==a)));
+                jobs[a]=new Shift { Host=a,Worker=a,Why="双方同意改为自办" };
+                jobs[b]=new Shift { Host=b,Worker=b,Why="双方同意改为自办" };
+            }
         }
         void Work(bool closed,string revoke)
         {
-            foreach(var h in cast) Review(h,jobs.Values.Where(j=>j.Host==h).ToArray());
-            foreach(var j in jobs.Values)
+            Release(closed,revoke);
+            foreach(var j in jobs.Values.OrderBy(x=>x.Worker.Id,StringComparer.Ordinal))
             {
                 if(j.Worker==j.Host) continue;
                 if(j.Host.Id==revoke || (closed && j.Host.Need==Skill.Transit))
@@ -48,7 +67,9 @@ namespace ProjectException
                     j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Return=false; j.Sync=false;
                 }
             }
-            foreach(var d in debts)
+            foreach(var h in cast.Where(x=>x.Left>0 && (!closed || x.Need!=Skill.Transit)))
+                Review(h,jobs.Values.Where(j=>j.Host==h).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray());
+            foreach(var d in debts.Where(x=>x.Due==Day))
             {
                 var w=d.Worker;
                 if(d.Host.Left==0 || d.Host.Id==revoke || (closed && d.Host.Need==Skill.Transit))
@@ -56,7 +77,7 @@ namespace ProjectException
                 else if(jobs[w].Host==d.Host) Record(d.Host,w,true,"如约还班");
                 else Record(d.Host,w,false,"把班次给了"+(jobs[w].Host==w ? "自己" : jobs[w].Host.Name));
             }
-            debts.Clear();
+            debts.RemoveAll(x=>x.Due==Day);
             foreach(var h in cast)
             {
                 var team=jobs.Values.Where(x=>x.Host==h).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
@@ -71,12 +92,17 @@ namespace ProjectException
                         (w==h ? "自办" : "支援"+h.Name)+"「"+h.Task+"」")+" · "+j.Why,w);
                     if(stop || h.Left==0) continue;
                     units+=Units(w,h);
-                    if(j.Return) debts.Add(new Shift { Worker=h,Host=w,Owed=true });
+                    if(w!=h && !j.Owed)
+                    {
+                        h.Mind.Observe("reliability/"+w.Id,true,Day,8);
+                        Log("互助",h.Name+"记下"+w.Name+"到场帮忙，信任 "+Trust(h,w),h);
+                    }
+                    if(j.Return) debts.Add(new Shift { Worker=h,Host=w,Owed=true,Due=j.Due });
                 }
                 if(units==0) continue;
                 int gain=Math.Min(Capacity(h),units-(handoff ? 1 : 0));
                 h.Done+=gain;
-                Log("施工",h.Name+"获得 "+gain+" 点进展"+(handoff ? "，交接花掉 1 点" : "")+
+                Log("推进",h.Name+"获得 "+gain+" 点进展"+(handoff ? "，交接花掉 1 点" : "")+
                     (h.Left==0 ? "，达成「"+h.Goal.Finish+"」" : h.Done==h.Goal.Gate ? "，下一班进入「"+h.Task+"」" : ""),
                     team.Select(x=>x.Worker).Concat(new[]{h}).ToArray());
             }
