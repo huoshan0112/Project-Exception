@@ -16,6 +16,10 @@
 
 夜桥把一个逻辑步与一帧分开。预览在独立会话中重演已接受的命令，再尝试候选动作。两个落点在确认时重新检查。失败只记录尝试，不能修改世界或消耗回合。重开后旧选择失效。物理观测作为输入留档，回放不假设不同显卡上的帧完全相同。
 
+### 夜桥的场景分工
+
+[BridgeControl](../Game/Assets/NightBridge/BridgeControl.cs) 把鼠标射线映射到现有动作，控制相机回缩与确认时复查。[BridgeCrew](../Game/Assets/NightBridge/BridgeCrew.cs) 根据人物和本次行动更新姿态。[BridgeEffects](../Game/Assets/NightBridge/BridgeEffects.cs) 只读票据和动作结果。[BridgeHud](../Game/Assets/NightBridge/BridgeHud.cs) 呈现当前与预测状态。[NanhuiBridge](../Game/Assets/NightBridge/NanhuiBridge.cs) 放置远景和封路设施。
+
 ## 七日世界的长期约束
 
 - 角色依据自己知道的事行动。制定计划需要动机和可执行动作，谈判需要对方同意。可以离屏执行，但必须保留证据来源与因果。

@@ -19,7 +19,9 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 | 规则 | [检查集](../Tools/Checks/) 验证范围包含、边界、重置、七日协议、渡口、预览和回放。以实际输出计数，枚举的组合不重复计数 |
 | Initialize | 打开已提交场景，检查主相机、夜桥组件和 URP 材质 |
 | Build | 生成 Game/Builds/Windows/NightBridge.exe。保留同目录依赖，勿分发备份文件夹 |
-| Smoke | 运行独立玩家程序检查碰撞、胜负与重置，渲染相机图像。日志位于 Game/Logs。离屏相机不包括 IMGUI，也不证明真实键鼠体验 |
+| Smoke | 运行独立玩家程序检查六个目标的射线选取、镜头避障、落点碰撞、能力反馈、胜负与重置，渲染相机图像。日志位于 Game/Logs。离屏相机不包括 IMGUI，也不证明真实键鼠体验 |
+
+当前检查覆盖 182 项规则断言。Unity 构建检查还会核对退出码、成功标志、脚本异常与资源解析日志。相机画面检查会拦截全灰或大面积品红，仍需人工查看构图。详见 [RuntimeChecks](../Game/Assets/NightBridge/RuntimeChecks.cs)。
 
 ## 复现路线
 
