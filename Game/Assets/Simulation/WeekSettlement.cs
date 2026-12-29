@@ -79,7 +79,7 @@ namespace ProjectException
                 if(d.Host.Left==0 || d.Host.Id==revoke || (closed && d.Host.Need==Skill.Transit))
                     Log("解除",w.Name+"与"+d.Host.Name+"的还班条件已消失，免除约定",w,d.Host);
                 else if(jobs[w].Host==d.Host) Record(d.Host,w,true,"如约还班");
-                else Record(d.Host,w,false,"把班次给了"+(jobs[w].Host==w ? "自己" : jobs[w].Host.Name));
+                else Record(d.Host,w,false,perspectives ? "当班未到，去向待核对" : "把班次给了"+(jobs[w].Host==w ? "自己" : jobs[w].Host.Name));
             }
             debts.RemoveAll(x=>x.Due==Day);
             foreach(var h in cast)
@@ -95,6 +95,7 @@ namespace ProjectException
                     Log("行动",w.Name+" · "+(stop ? "封路等待" : h.Left==0 ? "留守" :
                         (w==h ? "自办" : "支援"+h.Name)+"「"+h.Task+"」")+" · "+j.Why,w);
                     if(stop || h.Left==0) continue;
+                    if(perspectives) attendance[Day].Add(w.Id,w==h);
                     units+=Units(w,h);
                     if(j.Aware) Log("援手",w.Name+"明知承诺有问题，仍把今天唯一的班次给"+h.Name+
                         "，只为「"+h.Task+"」。不记还班，保留不信任",w);
@@ -107,6 +108,7 @@ namespace ProjectException
                     if(j.Gift)
                     {
                         Notice(h,w,aims[w].Concealed ? Sign.NoStrings : Sign.OpenOffer);
+                        PredictReturn(h,w);
                         if(perspectives) trace.Add("核对|"+Day+"|"+h.Name+"看"+w.Name+" · 实际已计划回访 · 此时猜测 "+views[h].Read(w.Id,Day).Label);
                         aims[w].Served=true; aims[w].Start=Day;
                         h.Mind.Observe("gift/"+w.Id,aims[w].Concealed,Day,8);

@@ -6,16 +6,55 @@ namespace ProjectException
 {
     public sealed partial class CivicWeek
     {
+        bool verify;
         bool perspectives, hearsay, apply, revise, priors;
         readonly Dictionary<Citizen,MotiveView> views=new Dictionary<Citizen,MotiveView>();
 
-        public static CivicWeek Perspectives(bool hearsay=true,bool revise=true,bool apply=true,bool priors=true)
+        public static CivicWeek Perspectives(bool hearsay=true,bool revise=true,bool apply=true,bool priors=true,bool verify=true)
         {
             var w=Social();
-            w.perspectives=true; w.hearsay=hearsay; w.revise=revise; w.apply=apply; w.priors=priors;
+            w.perspectives=true; w.verify=verify; w.hearsay=hearsay; w.revise=revise; w.apply=apply; w.priors=priors;
             foreach(var c in w.cast)
                 w.views[c]=new MotiveView(c.Id,1,revise,priors ? Lens(c) : new int[4]);
             return w;
+        }
+
+        // Forecast a falsifiable action, distinct from the private reason.
+        sealed class Expectation
+        {
+            internal Citizen Helper, Recipient;
+            internal int At;
+            internal Reading Initial;
+            internal bool Asked;
+        }
+        readonly List<Expectation> expectations=new List<Expectation>();
+        void PredictReturn(Citizen recipient,Citizen helper)
+        {
+            if(!perspectives) return;
+            var g=views[recipient].Read(helper.Id,Day);
+            expectations.Add(new Expectation { Helper=helper, Recipient=recipient, At=Day, Initial=g.Lead });
+            string prediction=g.Lead==Reading.Undecided ? "还不能判断他会不会来讨人情" :
+                g.Lead==Reading.Care ? "这周不会拿这件事换我的班" :
+                "这周可能会来请我帮忙做「"+helper.Goal.Finish+"」";
+            Log("预判",recipient.Name+"猜"+helper.Name+" · "+prediction,recipient);
+        }
+        void ResolveReturn(Citizen h,Citizen c)
+        {
+            foreach(var e in expectations.Where(x=>x.Helper==h && x.Recipient==c && !x.Asked))
+            {
+                e.Asked=true;
+                Log("应验",c.Name+"在第 "+e.At+" 天对"+h.Name+"的预判 · "+
+                    (e.Initial==Reading.Undecided ? "当时没下判断" :
+                     e.Initial==Reading.Care ? "猜错，对方真的来讨人情" : h.Task==h.Goal.Finish ? "回访和具体事项都猜中" : "只猜中会回访，猜错了具体事项")+
+                    " · 请求是「"+h.Task+"」",c);
+            }
+        }
+        void CheckRemaining()
+        {
+            foreach(var e in expectations.Where(x=>!x.Asked))
+                Log("未回访",e.Recipient.Name+"等到最后也没等到"+e.Helper.Name+"提起旧人情。"+
+                    (e.Initial==Reading.Undecided ? "此前保留了判断" : e.Initial==Reading.Care ? "这次预测没有回访" : "猜错了会回访")+
+                    "。没开口不代表从没打算开口",e.Recipient);
         }
 
         // Priors are an observer's habits, never a lookup by the person being judged.
@@ -40,27 +79,45 @@ namespace ProjectException
         {
             var view=views[c];
             var before=view.Read(f.Subject,Day);
-            if(!view.Add(f,Trust(c,Find(f.Source)))) return;
+            if(!view.Add(f,Trust(c,Find(f.Source)),Day)) return;
             var after=view.Read(f.Subject,Day);
-            string source=f.Source==c.Id ? "亲历" : "听"+Find(f.Source).Name+"转述第 "+f.Day+" 天的事";
+            string source=f.Source==c.Id ? (f.Day==Day ? "亲历" : "核实第 "+f.Day+" 天") : "听"+Find(f.Source).Name+"转述第 "+f.Day+" 天的事";
             string prefix=c.Name+"看"+Find(f.Subject).Name+" · ";
             Log(before.Count==0 ? "初见" : before.Lead==after.Lead ? "补证" : "改观",
                 prefix+source+"「"+f.Text+"」 · "+(before.Count>0 ? before.Label+" → " : "")+
                 after.Label+"（另一个可能是"+after.Second+"）",c);
         }
+        // Access to the attendance desk needs a concrete report and consumes
+        // today's conversation. A shift record can refute a story, not reveal intent.
+        readonly Dictionary<int,Dictionary<string,bool>> attendance=new Dictionary<int,Dictionary<string,bool>>();
+        bool Investigate(Citizen a)
+        {
+            if(!verify || a.Temper.Caution+Guard(a)<45) return false;
+            var clue=views[a].ToCheck().Where(f=>f.Day<Day)
+                .OrderByDescending(f=>f.Source==a.Id).ThenByDescending(f=>f.Day).FirstOrDefault();
+            if(clue==null) return false;
+            var b=Find(clue.Subject);
+            Log("查证",a.Name+"用掉今日打听机会，查"+b.Name+"第 "+clue.Day+" 天的签到。签到只能说明去向",a);
+            bool self;
+            if(attendance[clue.Day].TryGetValue(b.Id,out self))
+                Interpret(a,new Incident(a.Id,b.Id,self ? Sign.SelfDuty : Sign.Reassigned,b.Mind.Round,clue.Day));
+            else Log("无结果",a.Name+"没查到有效签到，不能下结论",a);
+            return true;
+        }
+
         // One conversation per listener per morning. A witness can volunteer
         // only first-hand events; the listener does not receive the speaker's opinion.
         void Consult()
         {
-            if(!hearsay) return;
             foreach(var a in cast)
             {
+                if(Investigate(a) || !hearsay) continue;
                 var contacts=cast.Where(x=>x!=a && (Allied(a,x) || Familiar(a,x)>0) && Trust(a,x)>=40)
                     .OrderByDescending(x=>Trust(a,x));
                 foreach(var b in contacts)
                 {
                     if(Trust(b,a)<40) continue;
-                    var fact=views[b].Witnessed.Where(f=>f.Subject!=a.Id && f.Day<Day &&
+                    var fact=views[b].Witnessed.Where(f=>f.Subject!=a.Id && f.Day<Day && f.Sign!=Sign.SelfDuty && f.Sign!=Sign.Reassigned &&
                         !views[a].Knows(f) && (b.Temper.Candor>=60 || f.Sign!=Sign.Paid))
                         .OrderByDescending(f=>f.Sign==Sign.Missed || f.Sign==Sign.Reversal)
                         .ThenByDescending(f=>f.Day).FirstOrDefault();

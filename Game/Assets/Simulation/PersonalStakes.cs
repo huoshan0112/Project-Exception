@@ -164,6 +164,7 @@ namespace ProjectException
         int RecallFavor(Citizen h,Citizen c)
         {
             var p=aims[h]; p.Called=true;
+            if(perspectives) ResolveReturn(h,c);
             Log("回访",h.Name+"向"+c.Name+"提起第 "+p.Start+" 天垫过的班，请对方今日回帮",h,c);
             if(c.Mind.Confidence("gift/"+h.Id,true,Day)>0)
             {
