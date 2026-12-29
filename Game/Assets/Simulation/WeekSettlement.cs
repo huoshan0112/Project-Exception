@@ -32,6 +32,7 @@ namespace ProjectException
         {
             int prior=Trust(creditor,debtor);
             creditor.Mind.Observe("reliability/"+debtor.Id,ok,Day,8);
+            if(social) debtor.Mind.Observe("receipt/"+creditor.Id,ok,Day,8);
             Learn(creditor,debtor,ok);
             Log(ok ? "守约" : "背约",debtor.Name+" → "+creditor.Name+" · "+why,creditor,debtor);
             Log("信用",creditor.Name+"对"+debtor.Name+"的信任 "+prior+" → "+Trust(creditor,debtor),creditor);

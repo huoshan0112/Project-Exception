@@ -28,6 +28,10 @@ FerryScene 包装 Transfer 作为实验边界。玩家短句只写入收件人�
 
 Concourse 与 FerryScene 共用周目日志容器，站内知识通过 PersonalKnowledge 保存，旧渡口保留具名票务事件。StationPlanner 只接收人物偏好、个人证据、位置和公开时刻。Concourse 按相同时间快照收集七份计划，再执行和投递。VoiceBook 通过文本注入读取表演格，不能写入世界。当前不从夜桥自动启动，见[专项交接](npc.md)。
 
+## 七日社交模式
+
+`CivicWeek.Social()` 复用个人模式。[SocialForesight](../Game/Assets/Simulation/SocialForesight.cs) 在邀约、证据传递、选择与结算之间保存独立状态。证据按个人归属，旧轮信任与经历可保留，预约和可用回执仅限本轮。对手的真实意图、投标分和私人记录不能直接作为决策输入。备用联系只赋予选人优先级，不保留执行权。开发者可关闭知情援助、答复估计、备用联系或配合预判。
+
 ## 七日个人模式
 
 `CivicWeek.Personal()` 复用原排班结算。[PersonalStakes](../Game/Assets/Simulation/PersonalStakes.cs) 按私有记忆、公开进度和自己接触过的人选择投资与回访。每人最多一条主动垫班计划。发起、实际到场、回访分开记录，失败不能收取人情。对方只根据自己听过的话判断矛盾。普通构造器仍运行原实验。

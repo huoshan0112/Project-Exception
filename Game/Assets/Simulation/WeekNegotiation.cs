@@ -233,7 +233,8 @@ namespace ProjectException
                         int baseline=Forecast(c,null), projected=Forecast(c,bid);
                         bool nextStage=c.Preparing && Capacity(c)<=bid.Due-Day && h.Goal.Specialty==c.Goal.Last;
                         int value=bid.Return ? (Units(h,c)*18+15+(nextStage ? 13 : 0))*trust/55-(bid.Due-Day-1)*6 : 0;
-                        if(c.Temper.Ability==Talent.Rehearse && bid.Return && wave==0 && rehearsed.Add(c))
+                        if(c.Temper.Ability==Talent.Rehearse && bid.Return && wave==0 &&
+                            !(social && bids.Any(x=>x.Host==c && JointValue(c,x.Worker)>0)) && rehearsed.Add(c))
                         {
                             int solo=Math.Min(Capacity(c),Units(c,c));
                             int repaid=Math.Min(Capacity(c),Units(h,c));
@@ -250,9 +251,10 @@ namespace ProjectException
                         if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
                             bid.Score=-1;
                         if(social) Conscience(bid,old,contradiction);
+                        if(contradiction) projected=Forecast(c,bid);
                         Log("邀约",h.Name+" → "+c.Name+" · "+h.Task+(requestedReturn ? "，承诺第 "+bid.Due+" 天优先回班" : "，请求无偿支援"),h,c);
                         Log("权衡",c.Name+"考虑"+h.Name+" · 信任 "+trust+" · "+(bid.Score<0 ? "婉拒，已有安排、存疑或路阻" :
-                            "评估 "+bid.Score+(personal ? "（经历影响 "+Impulse(c,h,false)+"）" : "")+" / 原计划 "+old.Score+" · 独办与换班预计终点 "+baseline+" / "+projected),c);
+                            "评估 "+bid.Score+(personal && !contradiction ? "（经历影响 "+Impulse(c,h,false)+"）" : "")+" / 原计划 "+old.Score+" · 独办与换班预计终点 "+baseline+" / "+projected),c);
                     }
                     var top=group.OrderByDescending(x=>x.Score).First();
                     if(top.Score>old.Score && group.Count(x=>x.Score==top.Score)==1)

@@ -6,10 +6,10 @@ namespace ProjectException
 {
     public sealed partial class CivicWeek
     {
-        bool social, allowMercy;
-        public static CivicWeek Social(bool allowCostlyHelp=true)
+        bool social, allowMercy, infer, reserves, anticipate;
+        public static CivicWeek Social(bool allowCostlyHelp=true,bool inferChoices=true,bool prepareBackup=true,bool pairAbilities=true)
         {
-            return new CivicWeek { personal=true, social=true, allowMercy=allowCostlyHelp };
+            return new CivicWeek { personal=true, social=true, allowMercy=allowCostlyHelp, infer=inferChoices, reserves=prepareBackup, anticipate=pairAbilities };
         }
 
         // No reading other agents' scores, promises, or hidden investment motives.
@@ -20,6 +20,7 @@ namespace ProjectException
         }
         int Prediction(Citizen a,Citizen b)
         {
+            if(!infer) return 0;
             int favors=Recall(a,"answered/"+b.Id,true);
             int declines=Recall(a,"answered/"+b.Id,false);
             int scars=Recall(a,"exploited/"+b.Id,true);
@@ -61,7 +62,7 @@ namespace ProjectException
                 Investment p; aims.TryGetValue(a,out p);
                 var b=cast.Where(x=>x!=a && (p==null || x!=p.Contact) && Trust(a,x)>=40)
                     .OrderByDescending(x=>Prediction(a,x)+(x.Goal.Specialty==a.Goal.Last ? 24 : 0)
-                        +(x.Temper.Ability==Talent.Ensemble && a.Temper.Ability==Talent.Rehearse ? 32 : 0)
+                        +(anticipate && x.Temper.Ability==Talent.Ensemble && a.Temper.Ability==Talent.Rehearse ? 32 : 0)
                         +Familiar(a,x)).FirstOrDefault();
                 if(b==null) continue;
                 int day=p==null ? 3 : Math.Min(7,p.Ask+1);
@@ -95,11 +96,40 @@ namespace ProjectException
                     Recall(h,"answered/"+b.Id,true)+" 次，拒绝 "+Recall(h,"answered/"+b.Id,false)+" 次",h);
         }
 
+        // A speaker chooses what to volunteer from their own ledger. The other
+        // party can check with a willing first-hand witness, never a global oracle.
+        int References(Citizen speaker,Citizen listener)
+        {
+            var receipts=speaker.Mind.Now.Where(e=>e.Topic.StartsWith("receipt/") && e.Observed<Day).ToArray();
+            var good=receipts.FirstOrDefault(e=>e.Value);
+            var bad=receipts.FirstOrDefault(e=>!e.Value);
+            if(good==null || bad==null || speaker.Temper.Candor>=70) return 0;
+            if(Recall(listener,"sample/"+speaker.Id,true)>0) return 0;
+            listener.Mind.Observe("sample/"+speaker.Id,true,Day,8);
+            Log("取样",speaker.Name+"向"+listener.Name+"只展示第 "+good.Observed+" 天兑现的记录，略过第 "+bad.Observed+" 天的失约",speaker);
+            Log("举证",speaker.Name+"给"+listener.Name+"看过一张履约回执",speaker,listener);
+            if(Recall(listener,"exploited/"+speaker.Id,true)>0) return 0;
+            if(listener.Temper.Caution+Guard(listener)>=60)
+            {
+                foreach(var friend in cast.Where(x=>x!=speaker && x!=listener &&
+                    (Allied(listener,x) || Familiar(listener,x)>0)))
+                {
+                    var account=friend.Mind.Now.FirstOrDefault(e=>e.Topic=="reliability/"+speaker.Id && !e.Value && e.Observed<Day);
+                    if(account==null || Trust(friend,listener)<45) continue;
+                    var note=listener.Mind.Receive(account,Day,Trust(listener,friend));
+                    Log("旁证",friend.Name+"向"+listener.Name+"说明自己遇到过"+speaker.Name+"失约，只影响这次报价",friend,listener);
+                    return -note.Strength/3;
+                }
+                return 0;
+            }
+            return 7;
+        }
+
         // A creditor may show their own receipt privately. An unshared booking
         // and the issuer's intent are never inputs to the recipient's choice.
         bool CompareReceipts(Shift bid)
         {
-            if(!bid.Return) return false;
+            if(!bid.Return || bid.Worker.Temper.Caution+Guard(bid.Worker)<40) return false;
             var w=bid.Worker;
             foreach(var d in debts.Where(x=>x.Worker==bid.Host && x.Due==bid.Due && x.Host!=w))
             {
@@ -130,11 +160,15 @@ namespace ProjectException
                     "（经历影响 "+Impulse(c,h,false)+"），风险与代价 "+sacrifice+"，原安排 "+old.Score+
                     (allowMercy ? (protect ? "，不能挪用当前班次" : "") : "，对照规则禁止接受"),c);
             }
-            else if(bid.Return && bid.Score>=0) bid.Score-=Guard(c);
+            else if(bid.Return)
+            {
+                int proof=References(h,c);
+                if(bid.Score>=0) bid.Score+=proof-Guard(c);
+            }
         }
         int JointValue(Citizen host,Citizen partner)
         {
-            if(host.Temper.Ability!=Talent.Rehearse || partner.Temper.Ability!=Talent.Ensemble ||
+            if(!anticipate || host.Temper.Ability!=Talent.Rehearse || partner.Temper.Ability!=Talent.Ensemble ||
                 Trust(host,partner)<45 || jobs[host].Host!=host || Capacity(host)<Units(host,host)+Units(partner,host)) return 0;
             return 18;
         }
