@@ -19,12 +19,14 @@ namespace ProjectException
             {
                 int serial=Math.Min(Capacity(host),total-1);
                 int together=Math.Min(Capacity(host),total);
+                Realized(planner,Reflex.Control,"排演","完成分班与合班的推演");
                 Log("排演",planner.Name+"花掉观察时段，为"+host.Name+"推演交接。分开做 "+serial+
                     "，同时到场 "+together+(timing && consent && together>serial ? "，建议合奏" : "，保留分班"),members);
             }
             if(timing && consent && Capacity(host)>=total && CanSync(host,team))
             {
                 foreach(var j in team) j.Sync=true;
+                Realized(members.Single(x=>x.Temper.Ability==Talent.Ensemble),Reflex.Include,"合奏","全员同意并成功同步");
                 Log("合奏",host.Name+"的班组全员自愿，四次对拍后同步开工，省去一次交接",members);
             }
         }
@@ -69,10 +71,11 @@ namespace ProjectException
                     if(j.Quiet) Log("退件",j.Worker.Name+"的材料未投递，改办自己的事",j.Worker);
                     else Log("受阻",j.Worker.Name+"未能支援"+j.Host.Name+
                         (j.Host.Id==revoke ? "，对方撤回许可" : "，现场发现封路")+"，改办自己的事",j.Host,j.Worker);
-                    Notice(j.Host,j.Worker,Sign.Blocked);
+                    if(!j.Quiet) Notice(j.Host,j.Worker,Sign.Blocked);
                     j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Quiet=false; j.Aware=false; j.Return=false; j.Gift=false; j.Sync=false;
                 }
             }
+            if(cycles) ObserveShifts(closed,revoke);
             foreach(var h in cast.Where(x=>x.Left>0 && (!closed || x.Need!=Skill.Transit)))
                 Review(h,jobs.Values.Where(j=>j.Host==h && !j.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray());
             foreach(var d in debts.Where(x=>x.Due==Day))
@@ -89,6 +92,7 @@ namespace ProjectException
                 var parcels=jobs.Values.Where(x=>x.Host==h && x.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
                 var team=jobs.Values.Where(x=>x.Host==h && !x.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
                 if(team.Length==0 && parcels.Length==0) continue;
+                if(cycles) team=Prioritize(team,h,closed);
                 bool stop=closed && h.Need==Skill.Transit;
                 bool handoff=team.Length>1 && !team.All(x=>x.Sync);
                 int units=0;

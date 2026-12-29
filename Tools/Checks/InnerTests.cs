@@ -18,7 +18,7 @@ static class InnerTests
         Print("执念保持不变",CivicWeek.InnerLife(change:false));
         Print("例外沿用旧用法",CivicWeek.InnerLife(adapt:false));
         Print("关闭选择性引导",CivicWeek.InnerLife(stage:false));
-        Print("仅路遥与沈听澜保留记忆",w.Next("lu","shen"));
+        Print("仅路遥与沈听澜保留记忆",w.HistoricalNext("lu","shen"));
     }
     static bool Has(CivicWeek w,string s) { return w.Trace.Any(x=>x.StartsWith(s)); }
     static CivicWeek Finish(CivicWeek w) { w.Run(); return w; }
@@ -31,7 +31,7 @@ static class InnerTests
         check("private amends",Has(w,"匿名|5|路遥") && Has(w,"收件|5|沈听澜取用未署名材料 2"));
         check("coexisting gratitude and hurt",Has(w,"心绪|6|许观山对唐见微 · 主动来帮忙 · 感激 14，依赖 9，受伤 17"));
         check("confession can be accepted",Has(w,"坦白|6|唐见微") && Has(w,"同意|6|许观山"));
-        var anchored=w.Next("lu","shen");
+        var anchored=w.HistoricalNext("lu","shen");
         var shen=anchored.Recalled("shen");
         check("anonymous donor and inner state not disclosed",shen.Any(x=>x.StartsWith("收件|5|")) &&
             !shen.Any(x=>x.StartsWith("镜像|") || x.StartsWith("匿名|") || x.StartsWith("两难|5|路遥") ||

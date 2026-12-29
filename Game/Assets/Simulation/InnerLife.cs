@@ -16,7 +16,7 @@ namespace ProjectException
             return w;
         }
         // No target mind, no observer view and no true trust read in these estimates.
-        internal sealed class Tie
+        internal sealed partial class Tie
         {
             internal int Gratitude, Reliance, Hurt, Guilt, Respect, Fear;
             internal int Accepted, Refused, Failed, Delivered, Revealed, LastFailure;
@@ -48,6 +48,7 @@ namespace ProjectException
         {
             internal readonly Dictionary<string,Tie> Bonds=new Dictionary<string,Tie>();
             internal int TurningDay;
+            internal int Continuity, Changes;
             internal bool Repair;
             internal Tie To(string id)
             {
@@ -56,7 +57,7 @@ namespace ProjectException
             }
             internal Self Carry()
             {
-                var x=new Self { TurningDay=TurningDay==0 ? 0 : -1, Repair=Repair };
+                var x=new Self { TurningDay=TurningDay==0 ? 0 : -1, Repair=Repair, Continuity=Continuity, Changes=Changes };
                 foreach(var kv in Bonds) x.Bonds.Add(kv.Key,kv.Value.Carry());
                 return x;
             }
@@ -88,6 +89,7 @@ namespace ProjectException
             t.Hurt=Math.Max(0,t.Hurt-5);
             var self=Link(a,b);
             self.Delivered++; self.Guilt=Math.Max(0,self.Guilt-8);
+            if(cycles) Encounter(a,b,true);
             Feel(b,a,owed ? "如约出现" : "主动来帮忙");
         }
         void Breach(Citizen a,Citizen b)
@@ -97,6 +99,7 @@ namespace ProjectException
             t.Guilt+=18+t.Gratitude/2+a.Temper.Candor/8;
             t.Fear+=10+t.Reliance/2;
             loss.Hurt+=22+loss.Reliance/2; loss.Fear+=9;
+            if(cycles) Encounter(a,b,false);
             Feel(a,b,"没能兑现"); Feel(b,a,"等了一场空");
         }
         static string Describe(Reading x)
@@ -122,7 +125,7 @@ namespace ProjectException
                         Log("揣摩",a.Name+"猜"+b.Name+"怎么看自己 · "+guess+" · 自己曾失约 "+t.Failed+
                             " 次，对方拒绝过 "+t.Refused+" 次，估计 "+t.Reputation,a);
                     }
-                    if(!change || !feelings || Changed(a)) continue;
+                    if(cycles || !change || !feelings || Changed(a)) continue;
                     bool repair=t.Guilt>=28 && t.Gratitude>=12;
                     bool protect=t.Hurt>=22 && (t.Gratitude+t.Respect>=8 || a.Temper.Solidarity>=70);
                     if(!repair && !protect) continue;
@@ -137,6 +140,7 @@ namespace ProjectException
             if(!inner) return 0;
             var t=Link(a,b);
             int affection=feelings ? (t.Gratitude+t.Respect+t.Reliance+t.Guilt-t.Hurt-t.Fear)/5 : 0;
+            if(cycles) affection+=Pull(t,owed);
             int image=mirror ? (owed ? Math.Max(0,-t.Reputation)/3 : t.Reputation/5) : 0;
             if(Changed(a))
             {

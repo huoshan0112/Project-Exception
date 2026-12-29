@@ -13,7 +13,7 @@ static class MotiveTests
     {
         var w=CivicWeek.Personal();
         Print("无人干预",w);
-        Print("仅许观山和沈听澜记得",w.Next("xu","shen"));
+        Print("仅许观山和沈听澜记得",w.HistoricalNext("xu","shen"));
         foreach(var id in VoiceBook.Cast) Print("移除 "+id+" 的经历偏好",CivicWeek.Personal(id));
     }
     static string[] Choices(CivicWeek w,string name,bool workOnly)
@@ -34,7 +34,7 @@ static class MotiveTests
         check("visible contradiction before loss of confidence",Has(w,"识破|4|罗建国") && Has(w,"底线|4|罗建国"));
         check("two creditors and exactly one shift",Has(w,"隐情|4|路遥") && Has(w,"守约|5|路遥 → 罗建国") && Has(w,"背约|5|路遥 → 沈听澜"));
         check("injured party leaves",Has(w,"退盟|6|沈听澜"));
-        var next=w.Next("shen","xu");
+        var next=w.HistoricalNext("shen","xu");
         check("hidden plan stays private",!next.Recalled("shen").Any(x=>x.StartsWith("隐情|") || x.Contains("路遥准备先帮")));
         next.Run();
         check("hurt changes next loop investment",Has(w,"垫班|1|沈听澜主动支援路遥") && !Has(next,"垫班|1|沈听澜主动支援路遥"));

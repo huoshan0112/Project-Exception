@@ -14,7 +14,7 @@ static class SocialTests
         var w=CivicWeek.Social();
         Print("无人干预",w);
         Print("识破后一律拒绝",CivicWeek.Social(false));
-        Print("只有沈听澜和罗建国记得",w.Next("shen","luo"));
+        Print("只有沈听澜和罗建国记得",w.HistoricalNext("shen","luo"));
         Print("关闭答复预测",CivicWeek.Social(inferChoices:false));
         Print("不预先接洽第二人",CivicWeek.Social(prepareBackup:false));
         Print("不预判能力组合",CivicWeek.Social(pairAbilities:false));
@@ -39,11 +39,11 @@ static class SocialTests
         check("answer history changes actual work",Has(w,"揣测|") && Actions(w)!=Actions(CivicWeek.Social(inferChoices:false)));
         check("ability prediction changes work",Has(w,"联动|2|") && Has(w,"排演|2|") && Has(w,"合奏|2|") &&
             Actions(w)!=Actions(CivicWeek.Social(pairAbilities:false)));
-        check("private omission not shared",Has(w,"取样|5|路遥") && w.Next("lu").Recalled("lu").Any(x=>x.StartsWith("取样|")) &&
+        check("private omission not shared",Has(w,"取样|5|路遥") && w.HistoricalNext("lu").Recalled("lu").Any(x=>x.StartsWith("取样|")) &&
             VoiceBook.Cast.Where(x=>x!="lu").All(id=>!w.Next(id).Recalled(id).Any(x=>x.StartsWith("取样|5|路遥"))));
         var reset=w.Next(); reset.Run();
         check("social reset",w.Trace.SequenceEqual(reset.Trace));
-        var retained=w.Next("shen","luo");
+        var retained=w.HistoricalNext("shen","luo");
         check("memory reshapes actions",Actions(w)!=Actions(retained) && WeekTests.Valid(retained));
         CivicWeek.EvidenceChecks(check);
         int n=0, receipts=0, witnesses=0;
