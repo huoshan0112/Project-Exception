@@ -63,10 +63,15 @@ namespace ProjectException
         {
             if (!point.IsPoint()) throw new ArgumentException("Expected one concrete event");
             var applicable = rules.Where(r => r.Slot == slot && point.Within(r.Scope)).ToArray();
-            var frontier = applicable.Where(r => !applicable.Any(s => s.Scope.NarrowerThan(r.Scope))).ToArray();
+            return Resolve(applicable, (a,b) => a.Scope.NarrowerThan(b.Scope), r => r.Require);
+        }
+
+        public static Verdict Resolve<T>(T[] applicable, Func<T,T,bool> narrower, Func<T,bool> requires)
+        {
+            var frontier = applicable.Where(r => !applicable.Any(s => narrower(s,r))).ToArray();
             if (frontier.Length == 0) return Verdict.NoOverride;
-            if (frontier.All(r => r.Require)) return Verdict.Require;
-            if (frontier.All(r => !r.Require)) return Verdict.Forbid;
+            if (frontier.All(requires)) return Verdict.Require;
+            if (frontier.All(r => !requires(r))) return Verdict.Forbid;
             return Verdict.Standoff;
         }
     }

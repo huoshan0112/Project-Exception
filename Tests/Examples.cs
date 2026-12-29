@@ -11,8 +11,9 @@ class Tests
         Console.WriteLine("PASS " + label);
         count++;
     }
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "demo") { SimulationTests.Demo(); return; }
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);
@@ -35,6 +36,7 @@ class Tests
             var c = three.Single(x=>x!=a && x!=b);
             Check("order " + a.Id + "/" + b.Id + "/" + c.Id, Resolver.Decide(Slot.Hit,e,a,b,c)==Verdict.Require);
         }
+        SimulationTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }
