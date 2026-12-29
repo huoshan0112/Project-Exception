@@ -1,6 +1,6 @@
 # 验收与复盘
 
-[首页](../README.md)　/　以下含夜桥解法
+[首页](../README.md)　/　现有实验与构建。正篇另见[验收矩阵](verification.md)
 
 ## 从仓库根目录复验
 
@@ -21,7 +21,7 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 | Build | 生成 Game/Builds/Windows/NightBridge.exe。保留同目录依赖，勿分发备份文件夹 |
 | Smoke | 运行独立玩家程序检查六个目标的射线选取、镜头避障、落点碰撞、能力反馈、胜负与重置，渲染相机图像。日志位于 Game/Logs。离屏相机不包括 IMGUI，也不证明真实键鼠体验 |
 
-当前检查覆盖 182 项规则断言。Unity 构建检查还会核对退出码、成功标志、脚本异常与资源解析日志。相机画面检查会拦截全灰或大面积品红，仍需人工查看构图。详见 [RuntimeChecks](../Game/Assets/NightBridge/RuntimeChecks.cs)。
+基线 f757fc4 记录了 182 项检查，后续以实跑输出为准。Unity 构建检查还会核对退出码、成功标志、脚本异常与资源解析日志。相机画面检查会拦截全灰或大面积品红，仍需人工查看构图。详见 [RuntimeChecks](../Game/Assets/NightBridge/RuntimeChecks.cs)。
 
 ## 复现路线
 

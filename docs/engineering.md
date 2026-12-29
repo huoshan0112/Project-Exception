@@ -6,9 +6,9 @@
 
 1. 使用 Windows x64，安装 Unity Editor 6000.7.1f1 和随附的 Windows Mono 支持。无需其他平台模块。先激活符合自身条件的许可证。
 2. 克隆仓库，在 Hub 添加 **Game** 文件夹。版本由 [ProjectVersion](../Game/ProjectSettings/ProjectVersion.txt) 锁定，依赖见 [manifest](../Game/Packages/manifest.json) 和 [包锁](../Game/Packages/packages-lock.json)。请勿为解决单机导入问题擅自升级团队版本。
-3. 等待首次导入，打开 [Bridge.unity](../Game/Assets/NightBridge/Bridge.unity)。点击 Play。场景中的 Night Bridge 对象在运行时生成街道与人物。查看[操作说明](night-bridge.md)。
+3. 等待首次导入，打开 [Bridge.unity](../Game/Assets/NightBridge/Bridge.unity)。点击 Play。场景中的 Night Bridge 对象在运行时生成街道与人物。查看[工程输入表](night-bridge.md)。
 
-### 想先生成一份可玩的程序？
+### Windows 构建
 
 在仓库根目录打开 PowerShell，把下面第一行换成自己安装的 Unity 编辑器路径。先关闭正在打开这个项目的 Unity 窗口。脚本会使用项目里已经准备好的场景。
 
@@ -17,7 +17,7 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 ./Tools/unity-check.ps1 -Editor $editor -Task Build
 ~~~
 
-看到 `NIGHTBRIDGE_BUILT` 后，双击 `Game/Builds/Windows/NightBridge.exe`。把整个 Windows 目录留在一起。若只是想在编辑器里玩，直接按 Play 即可，跳过构建步骤。
+看到 `NIGHTBRIDGE_BUILT` 后，双击 `Game/Builds/Windows/NightBridge.exe`。把整个 Windows 目录留在一起。编辑器内验证可跳过构建。
 
 ## 依赖
 
@@ -30,3 +30,9 @@ Unity 自带 Universal 3D 空模板提供初始场景和 PC 管线配置。URP 1
 使用短分支，先同步基线，提交前检查差异与是否误带本机路径。保留 .meta、Packages 与 ProjectSettings。不要提交 Library、Builds、日志、个人账号信息或私有剧本。主场景一次由一人修改。跨角色改动先写一个失败例和要观察的结果。
 
 离开工作前记录项目版本、已跑命令、失败重现和未验证范围。团队和 AI 都从 [AGENTS.md](../AGENTS.md) 开始。
+
+## 人与 AI 的工作分配
+
+从[构造书](plan.md)选一个任务，记录目标、影响路径、不可变规则、失败例、通过条件和负责人。Codex 与 Gemini 各用独立工作树和短分支，同一场景、预制件或核心契约指定单一编辑者。先在接口与失败输入上达成一致，再分别做核心和表现。交叉审阅实际差异与断言，不能仅据生成摘要合并。第三人优先负责独立验证、证词内容和授权记录。
+
+每个 PR 写明任务编号、设计决策、修改范围、实际运行命令、未验证部分、兼容影响、回退点和下一步。逻辑与展示不同步时先保存回放，回到最后通过的版本复现。修改设计时同步[决策记录](decisions.md)与[验收矩阵](verification.md)。
