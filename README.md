@@ -2,7 +2,7 @@
 
 > 交班铃响时，守卫必须站在三号岗。两枚标记球都注定会击中他。你还有十步。
 
-第三人称 3D 单机游戏的规则原型。半写实的中式都市废墟，阵营、时间循环与由执念产生的个人能力。**M2 试演中**。在 Windows 仓库根目录运行 `./preview.ps1` 即可进入夜桥 3D 灰盒。使用系统自带组件，无需 Unity、密钥或在线服务。Unity 适配源码尚待编辑器验证。
+第三人称 3D 单机游戏的规则原型。半写实的中式都市废墟，阵营、时间循环与由执念产生的个人能力。**M2 试演中**。在 Windows 仓库根目录运行 `./preview.ps1` 即可进入夜桥 3D 灰盒。使用系统自带组件，无需 Unity、密钥或在线服务。Unity 工程在 Game 文件夹，版本为 6000.7.1f1。打开 Assets/NightBridge/Bridge.unity 后按 Play。
 
 [试演操作与 Unity 接入](docs/night-bridge.md) · [模拟核心](Game/Assets/Simulation/) · [验证步骤](docs/acceptance.md)
 

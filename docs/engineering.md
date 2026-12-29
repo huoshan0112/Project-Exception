@@ -16,7 +16,7 @@ Unity 适配这次的 3D 目标和 C# 规则实验。若重心转向高规格写
 
 - M0 已有。纯 C# 二值裁定实验，旧实验已迁至共享模拟目录。
 - M1 已完成首轮原型。时间线、两条律令、四种例外与夜桥实验见 [验收说明](acceptance.md)。
-- M2 3D 实验室。规则已迁入 Game/Assets/Simulation/。Windows 试演与 Unity 源码共享规则和操作，编辑器工程待初始化。见[接入步骤](night-bridge.md)。
+- M2 3D 实验室。规则已迁入 Game/Assets/Simulation/。Windows 试演与 Unity 源码共享规则和操作，Unity 6000.7.1f1 工程与包锁已纳入版本管理。见[接入步骤](night-bridge.md)。
 - M3 渡口试玩。验收见立项文档。通过后再增加阵营自主决策与术式保存。
 
 ## 团队默认约定

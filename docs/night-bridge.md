@@ -12,15 +12,27 @@
 
 在 Windows 试演按 F5 保存文本，Unity 端按 Tab 后点「保存回放」。Unity 只向应用自己的 persistentDataPath 写入记录，具体文件位置由日志打印。回到仓库根目录运行 `./test.ps1 replay "路径.txt"`。回放输入包括命令、当时的空间观测和接受状态。程序会逐步重新裁定并核对接受状态。它不回放玩家移动、镜头或动画，也不能拿来证明提交的空间观测真实。
 
-## Unity 接入预备
+## Unity 6.7 工程
 
-当前 Game 仅含带 .meta 的 Assets 源目录。未生成编辑器版本、包锁、渲染设置或正式场景。请等团队安装统一补丁版后，在仓库外新建空白 Universal 3D 工程，核实已启用 URP 与 Unity Input System。把该空工程的 Packages、ProjectSettings、URP 配置资源及其 .meta 引入 Game，保留本仓库的三个源目录。禁止覆盖已有 GUID 或检入 Library。
+在 Unity Hub 里添加仓库的 Game 文件夹，版本 6000.7.1f1。选 Project Exception → Open Night Bridge Lab 或双击 Assets/NightBridge/Bridge.unity。按 Play 后生成桥面、人物、标记球与交互条。编辑态只显示相机、灯光、全局体积和入口对象。场景基于编辑器随附的 Universal 3D 空模板，沿用 PC 渲染配置。直接包版本以 Packages/manifest.json 为准，提交时保留 packages-lock.json、ProjectSettings 和 .meta。
 
-打开 Game。无编译错误后选择 Project Exception → Open Night Bridge Lab，进入 Play。菜单会提示保存现有改动，在新的未保存场景建立实验入口。检查 URP Lit、字体、摄像机、键盘和确认按钮，实机通过后再保存场景并提交版本与包锁。Unity.InputSystem 引用用于键盘输入，URP 用于正式客户端材质，均按所用 Unity 包许可管理。此阶段未安装或再分发包。
+### 本地验证
+
+先退出占用同一项目的编辑器。在仓库根目录用 PowerShell 执行下列命令。将第一行替换为自己的 Unity 可执行文件路径。
+
+~~~powershell
+$editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
+./test.ps1
+./unity-check.ps1 -Editor $editor -Task Initialize
+./unity-check.ps1 -Editor $editor -Task Build
+./unity-check.ps1 -Editor $editor -Task Smoke
+~~~
+
+Initialize 打开已有场景并检查主相机、运行组件、管线与材质。Build 使用 Windows x64 生成 Game/Builds/Windows/NightBridge.exe。测试发行时必须保留同级依赖与数据目录。Smoke 只对本地构建执行，实际启动玩家程序，验证遮挡、占位、失去地面、原地失败、延期、换位回岗和重置，最后写一张开局图到 temporaryCachePath。日志在 Game/Logs，成功标志分别为 NIGHTBRIDGE_READY、NIGHTBRIDGE_BUILT、NIGHTBRIDGE_CHECK_OK。Smoke 依赖有图形桌面的环境，不能加 -nographics。
 
 ## 复核清单
 
 1. 运行 `./test.ps1`。规则程序集禁用引擎依赖，BridgeView 共享转向、边界和输入，NightBridge 才引用引擎。命令行与两套视图只保留一份裁定代码。
 2. 运行 `./preview.ps1 -Capture "$env:TEMP\night.png"`，自动渲染开局和换位回岗终局。脚本会检查胜利。图像仅验证本机 WPF，不覆盖硬件、键鼠事件或 Unity。
 3. 在 Unity 测试时先选换位再走进落点边缘，确认拒绝后时间不变。再在场景内放有碰撞体的障碍，分别遮住视线、占住落点和移开地板。验证拒绝后没有扣血或半次交换。重开后不得执行上一局遗留操作。
-4. 对照终端逐步重放等待、换位回岗和延期路线。交给三名未读解法的玩家，至少两人可独立解释一组变体后才考虑结束 M2。真人测试与 Unity 验收均未开展。
+4. 对照终端逐步重放等待、换位回岗和延期路线。交给三名未读解法的玩家，至少两人可独立解释一组变体后才考虑结束 M2。自动检查不能替代真人测试。

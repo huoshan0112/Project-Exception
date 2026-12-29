@@ -22,3 +22,5 @@ Recordings/
 /Game/*.sln
 /Game/*.slnx
 /Game/*.userprefs
+
+/Game/ProjectSettings/PackageManager.policy

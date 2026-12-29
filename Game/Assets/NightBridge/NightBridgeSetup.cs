@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 
 namespace NightBridge
 {
@@ -12,9 +11,7 @@ namespace NightBridge
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode) return;
             if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects,NewSceneMode.Single);
-            new GameObject("Night Bridge").AddComponent<NightBridgeLab>();
-            Debug.Log("Night Bridge created in an unsaved scene. Press Play to rehearse.");
+            EditorSceneManager.OpenScene("Assets/NightBridge/Bridge.unity",OpenSceneMode.Single);
         }
     }
 }
