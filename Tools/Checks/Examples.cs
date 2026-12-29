@@ -20,7 +20,8 @@ class Tests
             Console.WriteLine("t={0} {1}",s.Step,s.Notice);
             return;
         }
-        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file>");
+        if (args.Length==1 && args[0]=="ferry-report") { FerryMindTests.Report(); return; }
+        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report");
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);
@@ -50,6 +51,7 @@ class Tests
         TransferTests.Run(Check);
         ScopeOracle.Run(Check);
         TowerTests.Run(Check);
+        FerryMindTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }
