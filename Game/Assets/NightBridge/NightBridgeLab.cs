@@ -59,12 +59,12 @@ namespace NightBridge
         void LightStreet()
         {
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight=new Color(.53f,.62f,.76f);
+            RenderSettings.ambientLight=new Color(.39f,.48f,.62f);
             RenderSettings.fog=true;
             RenderSettings.fogMode=FogMode.Linear;
             RenderSettings.fogColor=eye.backgroundColor;
             RenderSettings.fogStartDistance=14;
-            RenderSettings.fogEndDistance=52;
+            RenderSettings.fogEndDistance=38;
             Shape("River",PrimitiveType.Cube,new Vector3(0,-3,0),new Vector3(100,.12f,100),"182F47");
             for(int i=-7;i<=7;i++)
             {
@@ -77,7 +77,7 @@ namespace NightBridge
                         Shape("Lamp",PrimitiveType.Cube,new Vector3(x,2.25f,i*2),new Vector3(.12f,4.5f,.12f),"1B293F");
                         Shape("Lantern",PrimitiveType.Cube,new Vector3(x-k*.4f,4.45f,i*2),new Vector3(.9f,.12f,.22f),"FFE4A6");
                     }
-                    int h=5+((i+10)*(i+10)+k*3)%9;
+                    int h=5+((i+10)*(i+10)+k*3)%7;
                     Shape("Tower",PrimitiveType.Cube,new Vector3(3*i,h/2f-3,k*26),new Vector3(2.88f,h,5),"273F59");
                     for(int level=0;level<3;level++)
                         Shape("Window row",PrimitiveType.Cube,new Vector3(3*i,h-4-level*1.3f,k*23.45f),
@@ -103,8 +103,8 @@ namespace NightBridge
             }
             font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},18);
             eye.clearFlags=CameraClearFlags.SolidColor;
-            eye.backgroundColor=new Color(.06f,.11f,.2f);
-            eye.fieldOfView=46;
+            eye.backgroundColor=new Color(.10f,.17f,.28f);
+            eye.fieldOfView=49;
             deck=Shape("Deck",PrimitiveType.Cube,new Vector3(0,-.2f,0),new Vector3(10,.4f,30),"384757",true).GetComponent<Collider>();
             Shape("Support",PrimitiveType.Cylinder,new Vector3(0,1.65f,5),new Vector3(1.1f,1.65f,1.1f),"627087",true);
             foreach(int k in new[]{-1,1})
@@ -120,6 +120,7 @@ namespace NightBridge
                         new Vector3(5,10+(i*i)%8,3.9f),"223955");
             }
             LightStreet();
+            StreetDetails();
             guard=Person("Guard","E57F32");
             guard.localRotation=Quaternion.Euler(0,180,0);
             observer=Person("Observer","129395");
@@ -187,48 +188,11 @@ namespace NightBridge
             foreach(var ball in s.Balls)
             {
                 contacts[i]=ball;
-                balls[i].position=new Vector3(i==0?-2.4f:-1.7f,2.55f,Mathf.Min(0,s.Step-ball.Due)*.6f);
+                balls[i].position=new Vector3(i==0?-2.56f:-1.7f,2.55f,Mathf.Min(0,s.Step-ball.Due)*.6f);
                 balls[i++].gameObject.SetActive(ball.State==Phase.Waiting || ball.State==Phase.Locked);
             }
             PreviewAction();
             ShowEffects(Time.unscaledTime-castTime);
-        }
-        void OnGUI()
-        {
-            if(!eye) return;
-            var s=view.Session;
-            GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1100f,Screen.height/680f,1));
-            var style=new GUIStyle(GUI.skin.box){font=font,fontSize=17,alignment=TextAnchor.MiddleLeft};
-            GUI.Box(new Rect(14,12,590,68),"  夜桥    "+s.Step+" / 10      "+view.Status+"\n  交班条件    双人生还，守卫回到 3 号岗",style);
-            int y=12;
-            foreach(var t in s.Balls) { GUI.Box(new Rect(724,y,360,34),"  "+s.Describe(t),style); y+=34; }
-            if(view.Debug)
-            {
-                GUI.Box(new Rect(14,86,900,210),view.Details,style);
-                if(GUI.Button(new Rect(16,304,134,35),"保存回放",style)) ExportReplay();
-                if(exportStatus.Length!=0) GUI.Box(new Rect(156,304,532,35),exportStatus,style);
-            }
-            var saved=GUI.color;
-            for(int i=0;i<10;i++)
-            {
-                GUI.color=i<s.Step ? new Color(.42f,.93f,.83f) : new Color(.24f,.32f,.4f);
-                GUI.DrawTexture(new Rect(16+107*i,489,103,5),Texture2D.whiteTexture);
-            }
-            GUI.color=saved;
-            GUI.Box(new Rect(14,502,1070,36),"  "+(forecast==null?view.Hint:prediction),style);
-            if(aiming) GUI.Label(new Rect(542,325,25,34),"+",style);
-            GUI.Box(new Rect(14,540,1070,40),"  "+view.Prompt,style);
-            var button=new GUIStyle(GUI.skin.button){font=font,fontSize=16};
-            for(int i=0;i<7;i++)
-            {
-                GUI.color=view.Index==i ? new Color(1,.76f,.37f) : saved;
-                if(GUI.Button(new Rect(14+i*115,585,110,40),(i+1)+" "+BridgeView.Labels[i],button)) view.Pick(i);
-            }
-            GUI.color=saved;
-            if(GUI.Button(new Rect(820,585,80,40),"确认",button)) Confirm();
-            if(GUI.Button(new Rect(905,585,80,40),"取消",button)) view.Cancel();
-            if(GUI.Button(new Rect(990,585,94,40),"重开",button)) RestartLab();
-            GUI.Box(new Rect(14,632,1070,36),"  WASD 移动   右键转向   左键选取    Enter 确认    Esc 取消    Tab 记录    R 重开",style);
         }
         void OnDestroy()
         {

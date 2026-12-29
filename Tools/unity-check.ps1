@@ -27,4 +27,6 @@ if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $log) -or
     !(Select-String -Path $log -SimpleMatch $marker -Quiet)) {
     throw "$Task failed ($($process.ExitCode)). Inspect $log"
 }
+$faults=Select-String -Path $log -Pattern 'Unable to parse file|Parser Failure at line|error CS[0-9]+|NullReferenceException:|MissingReferenceException:|The referenced script .* is missing'
+if ($faults) { throw "Unity reported errors in $log at line $($faults[0].LineNumber)" }
 Select-String -Path $log -SimpleMatch $marker | ForEach-Object { $_.Line }

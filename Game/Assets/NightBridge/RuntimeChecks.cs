@@ -26,12 +26,28 @@ namespace NightBridge
         void Exercise()
         {
             Check(Inspect()==Clearance.Safe,"Initial visibility");
+            foreach(var target in targets)
+            {
+                Vector3 pixel=eye.WorldToScreenPoint(AimPoint(target));
+                Check(pixel.z>0 && pixel.x>0 && pixel.x<Screen.width && pixel.y>0 && pixel.y<Screen.height,"Off screen "+target.name);
+                Check(PickTarget(eye.ScreenPointToRay(pixel))==target,"Target hidden "+target.name);
+            }
+            Check(CommandFor(guard)==5 && CommandFor(courier)==2 && CommandFor(clock)==3 && CommandFor(crate)==1,"Crew bindings");
+            Orbit(new Vector2(110,400));
+            Check(view.Yaw>0 && pitch== -9,"Look clamps");
+            RestartLab();
             var obstacle=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obstacle.transform.position=observer.position+new Vector3(.25f,2.2f,-1.8f);
+            Physics.SyncTransforms();
+            PositionCamera();
+            Check(cameraDistance<2,"Camera collision");
             obstacle.transform.position=new Vector3(-1.1f,1.3f,-2.5f);
             Check(Inspect()==Clearance.Hidden,"Sight blocker");
             obstacle.transform.position=new Vector3(-2.2f,1.7f,0);
             obstacle.transform.localScale=Vector3.one*.2f;
             view.Pick(1);
+            PreviewAction();
+            Check(forecast.Step==0 && view.Session.Trace.Count==0,"Blocked forecast");
             Confirm();
             Check(Inspect()==Clearance.Occupied && view.Session.Step==0 && view.Session.Guard.Position==3,"Occupied post");
             obstacle.SetActive(false);
@@ -43,16 +59,23 @@ namespace NightBridge
             Check(!view.Session.Won && !guard.gameObject.activeSelf,"Idle failure");
             view.Reset(); Paint();
             TestInput(4);
+            Check(halos[1].gameObject.activeSelf && !halos[0].gameObject.activeSelf,"Delay marker");
             for(int i=1;i<10;i++) TestInput(0);
             Check(view.Session.Won && view.Session.Guard.Health==1,"Blue delay");
             view.Reset(); Paint();
             for(int i=0;i<7;i++) TestInput(0);
+            Check(cracks[0].gameObject.activeSelf && cracks[1].gameObject.activeSelf,"Both standoffs cracked");
             TestInput(1);
+            Check(exchange.gameObject.activeSelf,"Spatial fold");
             Check(guard.position.x>0 && crate.position.x<0 && view.Session.Guard.Health==2,"Evade");
             TestInput(1);
             TestInput(0);
             Check(view.Session.Won && guard.position.x<0 && crate.position.x>0,"Return");
-            view.Reset(); Paint();
+            RestartLab();
+            TestInput(2);
+            Check(lifeLink.gameObject.activeSelf,"Vital link");
+            RestartLab();
+            Check(!exchange.gameObject.activeSelf && !lifeLink.gameObject.activeSelf && !cracks[0].gameObject.activeSelf,"Reset effects");
             Check(view.Session.Step==0 && view.Session.Trace.Count==0,"Reset");
         }
 

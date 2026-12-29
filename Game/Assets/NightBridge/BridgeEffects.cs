@@ -9,7 +9,6 @@ namespace NightBridge
         Transform exchange,lifeLink,selection;
         readonly Transform[] gates=new Transform[2], halos=new Transform[2], cracks=new Transform[2];
         readonly Transform[] arc=new Transform[18];
-        readonly Transform[] timeHands=new Transform[2];
         readonly Ticket[] contacts=new Ticket[2];
 
         Transform Ring(Transform parent,string hex,int count,float radius,float width)
@@ -37,7 +36,7 @@ namespace NightBridge
                 gates[i]=Ring(exchange,"91FFF9",28,1,.045f);
                 gates[i].position=new Vector3(i==0?-2.2f:2.2f,1.05f,0);
                 halos[i]=Ring(balls[i],"FFE4A6",16,.88f,.065f);
-                timeHands[i]=Shape("Hand",PrimitiveType.Cube,new Vector3(0,.46f,0),
+                Shape("Hand",PrimitiveType.Cube,new Vector3(0,.46f,0),
                     new Vector3(.07f,.78f,.06f),"FFE4A6",false,halos[i]);
                 cracks[i]=Pivot(transform,"Fracture",Vector3.zero);
                 for(int k=0;k<4;k++)
@@ -86,10 +85,7 @@ namespace NightBridge
                 bool stalled=ball.Due>1 && view.Session.Step<ball.Due;
                 halos[i].gameObject.SetActive(stalled);
                 if(stalled)
-                {
                     halos[i].rotation=eye.transform.rotation*Quaternion.Euler(0,0,-30*(ball.Due-view.Session.Step));
-                    timeHands[i].localScale=new Vector3(.07f,.78f,.06f);
-                }
                 bool locked=ball.State==Phase.Locked;
                 bool fracture=locked && view.Session.Step>=ball.Deadline+3;
                 bool burst=(ball.State==Phase.Hit || ball.State==Phase.Miss) &&

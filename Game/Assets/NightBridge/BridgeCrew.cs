@@ -62,8 +62,8 @@ namespace NightBridge
         {
             courier=Person("Courier","A03343");
             clock=Person("Clock","4F59AD");
-            courier.position=new Vector3(-3.45f,0,1.65f);
-            clock.position=new Vector3(3.45f,0,1.65f);
+            courier.position=new Vector3(-(float)BridgeView.CrewX,0,(float)BridgeView.CrewZ);
+            clock.position=new Vector3((float)BridgeView.CrewX,0,(float)BridgeView.CrewZ);
             targets=new[]{guard,crate,courier,clock,balls[0],balls[1]};
         }
 

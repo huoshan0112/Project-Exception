@@ -6,7 +6,7 @@ namespace NightBridge
 {
     public sealed partial class NightBridgeLab
     {
-        float pitch=15, cameraDistance, stride;
+        float pitch=14, cameraDistance, stride;
         bool aiming;
         Transform focus;
         BridgeSession forecast;
@@ -102,7 +102,8 @@ namespace NightBridge
         void RestartLab()
         {
             view.Reset();
-            pitch=15; stride=0; effectiveAction=-1; castTime=-10; focus=null; exportStatus="";
+            pitch=14; stride=0; walking=0; effectiveAction=-1; castTime=-10; focus=null; exportStatus="";
+            AnimateWalk(Vector3.zero);
             Paint();
         }
 
@@ -133,7 +134,7 @@ namespace NightBridge
             }
             Paint();
             AnimateWalk(observer.position-prior);
-            if(view.Session.End) return;
+            if(view.Session.End) { focus=null; return; }
             Vector2 pointer=mouse==null ? Vector2.zero : mouse.position.ReadValue();
             bool inWorld=aiming || (pointer.y>Screen.height*.29f && pointer.y<Screen.height*.86f);
             focus=!view.Debug && inWorld ? PickTarget(aiming ? eye.ViewportPointToRay(new Vector3(.5f,.5f,0))

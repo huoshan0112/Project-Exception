@@ -14,6 +14,7 @@ namespace NightBridge
         public double Yaw { get; private set; }
         public bool Debug;
         public int Index { get; private set; }
+        public const double CrewX=3.78, CrewZ=.32;
         public static double Post(int id) { return id==3 ? -2.2 : 2.2; }
         public BridgeView() { Reset(); }
         public void Reset()
@@ -35,8 +36,8 @@ namespace NightBridge
             double z=Z+d*(forward*Math.Cos(Yaw)-right*Math.Sin(Yaw));
             if(Math.Abs(x)>4.5 || z< -7 || z>8 || (Math.Abs(x)<.85 && Math.Abs(z-5)<.85)) return;
             if(Math.Abs(Math.Abs(x)-2.2)<.70 && Math.Abs(z)<.70) return;
-            // The two crew stations are on the rear shoulder of the road.
-            if(Math.Abs(Math.Abs(x)-3.45)<.65 && Math.Abs(z-1.65)<.65) return;
+            // The two crew stations are on the shoulder of the road.
+            if(Math.Abs(Math.Abs(x)-CrewX)<.65 && Math.Abs(z-CrewZ)<.65) return;
             X=x; Z=z;
         }
         public Clearance Probe()

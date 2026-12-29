@@ -32,7 +32,7 @@ static class SessionTests
         walk.Reset();
         for(int k=0;k<17;k++) walk.Move(-1,0,0,.05);
         for(int k=0;k<45;k++) walk.Move(0,1,0,.05);
-        check("crew volume",walk.Z<=1 && walk.Z>.7);
+        check("crew volume",walk.Z<=NightBridge.BridgeView.CrewZ-.65 && walk.Z>-.55);
         var run=new BridgeSession();
         run.Confirm(run.Select("swap"),Clearance.Occupied);
         run.Confirm(run.Select("blue"),Clearance.Safe);
