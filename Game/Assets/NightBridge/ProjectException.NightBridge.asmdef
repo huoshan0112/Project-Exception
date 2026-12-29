@@ -1,4 +1,4 @@
 {
     "name": "ProjectException.NightBridge",
-    "references": ["ProjectException.Simulation", "ProjectException.BridgeView"]
+    "references": ["ProjectException.Simulation", "ProjectException.BridgeView", "Unity.InputSystem"]
 }

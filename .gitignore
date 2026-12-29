@@ -17,3 +17,8 @@ Recordings/
 .env.*
 *.pfx
 *.keystore
+
+/Game/*.csproj
+/Game/*.sln
+/Game/*.slnx
+/Game/*.userprefs
