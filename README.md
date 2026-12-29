@@ -46,6 +46,6 @@
 | [立项方向](docs/vision.md) · [能力档案](docs/abilities.md) | 设计人物和关卡 |
 | [裁定规范](docs/rules.md) · [验收与解法（含剧透）](docs/acceptance.md) | 复现、调参和排错 |
 | [共同开发准则](AGENTS.md) · [Gemini 入口](GEMINI.md) | 人类与 AI 协作 |
-| [模拟核心](Core/) · [试玩](Sandbox/) · [测试](Tests/) | 修改代码 |
+| [模拟核心](Game/Assets/Simulation/) · [试玩](Sandbox/) · [测试](Tests/) | 修改代码 |
 
 下一步是让未读解法的队友解释一次失败。确认哪些线索有效后再进入 Unity 白盒。

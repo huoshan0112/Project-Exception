@@ -1,0 +1,4 @@
+{
+    "name": "ProjectException.NightBridge",
+    "references": ["ProjectException.Simulation"]
+}

@@ -14,7 +14,7 @@ class Tests
     static void Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "demo") { SimulationTests.Demo(); return; }
-        if (args.Length > 0 && args[0] == "play") { Bridge.Play(args.Skip(1).ToArray()); return; }
+        if (args.Length > 0 && args[0] == "play") { BridgeConsole.Play(args.Skip(1).ToArray()); return; }
         if (args.Length > 0 && (args[0]=="tower" || args[0]=="trace"))
         { TowerGame.Play(args.Skip(1).ToArray(),args[0]=="trace"); return; }
         if (args.Length > 0) throw new ArgumentException("Expected demo, play, tower or trace");

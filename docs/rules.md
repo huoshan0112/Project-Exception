@@ -32,4 +32,4 @@ A 投向别人不受 B 的拒绝约束，其他人射向 B 不属于 A 的必达
 
 ## 4　代码地图
 
-[范围与裁定](../Core/Resolver.cs) · [实体与票据](../Core/Model.cs) · [时间、动作与律令](../Core/World.cs) · [命中与僵持](../Core/Contacts.cs) · [角色与代价](abilities.md)
+[范围与裁定](../Game/Assets/Simulation/Resolver.cs) · [实体与票据](../Game/Assets/Simulation/Model.cs) · [时间、动作与律令](../Game/Assets/Simulation/World.cs) · [命中与僵持](../Game/Assets/Simulation/Contacts.cs) · [角色与代价](abilities.md)
