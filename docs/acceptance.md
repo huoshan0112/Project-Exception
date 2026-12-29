@@ -44,6 +44,10 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 
 执行 `./Tools/check.ps1` 和 `./Tools/check.ps1 aid-report`。核对[第三批场景](npc.md)。Tools/Checks/CoalitionTests.cs 包含 504 组组合，覆盖七人、三档关系、三类凭条、两档紧迫度、道路和停留条件。另测冲突复判、失约后单人记忆和主动退出。Unity 夜桥启动检查只证明已有入口可启动。
 
+## 七日排班复验
+
+运行 `./Tools/check.ps1` 后执行 `./Tools/check.ps1 week-report`。按[第四批](npc.md)核对五条轨迹。每条有 49 条行动与 49 条进度。对比第一轮和第二轮第一天沈听澜对纪衡的答复，再检查基准轮第五天的换约与第六天退组。场景启动检查不能替代这组逻辑复演。
+
 ## 真人验收
 
 三位没看过解法的玩家中，至少两人能预测一组新变体并解释结果。记录首次误解、尝试的行动和改变决定的依据。M3 另按[渡口试演](transfer.md)验证。自动化通过不等于这两轮真人测试通过。

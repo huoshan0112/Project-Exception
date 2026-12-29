@@ -28,6 +28,12 @@ FerryScene 包装 Transfer 作为实验边界。玩家短句只写入收件人�
 
 Concourse 与 FerryScene 共用周目日志容器，站内知识通过 PersonalKnowledge 保存，旧渡口保留具名票务事件。StationPlanner 只接收人物偏好、个人证据、位置和公开时刻。Concourse 按相同时间快照收集七份计划，再执行和投递。VoiceBook 通过文本注入读取表演格，不能写入世界。当前不从夜桥自动启动，见[专项交接](npc.md)。
 
+## 七日互助实验
+
+[入口](../Game/Assets/Simulation/CivicWeek.cs) 管理公开进度与私人经历，复用 Agenda、Disposition、PersonalKnowledge。Next 仅保留所选角色上轮日记与证据，撤销所有项目进度、关系组和执行义务。[交涉](../Game/Assets/Simulation/WeekNegotiation.cs) 每日重估至截止日的个人进度，假定未来独办和对方履约，另用信用折算风险。按固定 ID 顺序打破选人平局，同分新邀请不抢占当前安排。[结算](../Game/Assets/Simulation/WeekSettlement.cs) 依次处理解约、阻断、能力、旧约和劳动。一个班只能为一个对象履约。
+
+实验复用人物与信用机制，独立于九分钟站内时钟、白塔和 Unity 夜桥。人物只在有限动作中规划。组队按每日意愿重算加入和退出，暂不含正式阵营治理、自由对话或通用术式搜索。
+
 ## 站内协作模式
 
 `Concourse.Organize(6)` 启用站内实验，参数为初始人数样本。后续人数、私事变化、凭条和观察限制均来自场景。原模式保留。以下文件位于 Game/Assets/Simulation。
