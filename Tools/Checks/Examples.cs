@@ -7,7 +7,7 @@ class Tests
     static int count;
     static void Check(string label, bool ok)
     {
-        if (!ok) throw new Exception(label);
+        if (!ok) { Console.WriteLine("FAIL "+label); throw new Exception(label); }
         Console.WriteLine("PASS " + label);
         count++;
     }
@@ -21,7 +21,8 @@ class Tests
             return;
         }
         if (args.Length==1 && args[0]=="ferry-report") { FerryMindTests.Report(); return; }
-        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report");
+        if (args.Length==1 && args[0]=="cast-report") { ConcourseTests.Report(); return; }
+        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report or cast-report");
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);
@@ -54,6 +55,7 @@ class Tests
         FerryMindTests.Run(Check);
         MemoryTests.Run(Check);
         VoiceTests.Run(Check);
+        ConcourseTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }
