@@ -150,10 +150,62 @@ static class CoalitionTests
         next.Run(2);
         check("remembered default changes willingness",next.Deals.Any(x=>x.Sender=="ji" &&
             x.State==DealState.Declined));
+        var surprise=Trade(0,false,false);
+        surprise.Run(2);
+        check("helper originally accepted",surprise.Deals.Single().State==DealState.Active);
+        surprise.Demand("shen",4,95);
+        check("helper may choose withdrawal on urgent news",surprise.Decide("shen").First==TaskStep.ExitPact);
+        surprise.Run(9);
+        check("exit costs reputation and issuer resumes",surprise.Deals.Single().State==DealState.Cancelled &&
+            surprise.Trust("ji","shen")<55 && surprise.Helped);
+        var minor=Trade(0,false,false);
+        minor.Run(2);
+        minor.Demand("shen",4,5);
+        minor.Run(9);
+        check("minor demand cannot override an accepted promise",minor.Deals.Single().State==DealState.Kept);
+        var crowded=Open();
+        crowded.Message("tang",true,Bond.New);
+        crowded.Message("liang",true,Bond.New);
+        crowded.Run(2);
+        check("competing equal requests never win by traversal order",
+            crowded.Deals.Count()==2 && crowded.Deals.All(d=>d.State==DealState.Declined));
         var closing=Open();
         closing.Crowd(5);
         closing.BlockPassage();
         closing.Run(9);
         check("last minute detour can break schedule",closing.Deals.Any(x=>x.State==DealState.Expired));
+        int cases=0;
+        foreach(string id in VoiceBook.Cast)
+        foreach(Bond bond in Enum.GetValues(typeof(Bond)))
+        foreach(int token in new[]{-1,0,1})
+        foreach(bool urgent in new[]{false,true})
+        foreach(bool obstacle in new[]{false,true})
+        foreach(bool stays in new[]{false,true})
+        {
+            var run=Open();
+            run.Message(id,true,bond);
+            if(token!=0) run.IssuePass(id,token>0);
+            if(urgent) run.Appointment(id,3);
+            if(obstacle) run.BlockPassage();
+            if(!stays) run.Leave();
+            for(int t=0;t<9;t++)
+            {
+                run.Tick();
+                var partners=run.Deals.Where(d=>d.State==DealState.Active)
+                    .SelectMany(d=>new[]{d.Sender,d.Helper}).ToArray();
+                if(partners.Distinct().Count()!=partners.Length)
+                    throw new Exception("Overlapping obligations "+id);
+            }
+            if(run.Deals.Any(d=>d.State==DealState.Active || d.State==DealState.Offered ||
+                (d.Paid && (token!=1 || d.Sender!=id)) || (d.State==DealState.Kept && !run.Helped)) ||
+                (!stays && run.Helped) || run.Deals.Count(d=>d.Paid)>1 ||
+                run.Trace.Count(l=>l.Contains(" 接到人 "))>1)
+                throw new Exception("Invalid settlement "+id+" "+bond+" "+token);
+            foreach(string owner in VoiceBook.Cast)
+                if(run.Recall(owner,false).Count(x=>x.Topic.StartsWith("action/"))!=9)
+                    throw new Exception("Lost action "+owner);
+            cases++;
+        }
+        check("504 aid scenarios: exclusive contracts, no duplicate payments or unfinished deals",cases==504);
     }
 }

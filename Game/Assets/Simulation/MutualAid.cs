@@ -87,6 +87,18 @@ namespace ProjectException
             appointments[id]=due;
         }
 
+        readonly Dictionary<string,int> stakes=new Dictionary<string,int>();
+
+        // A private change of circumstances, never an instruction to break the deal.
+        public void Demand(string id,int due,int importance)
+        {
+            if(!coordinating || due<=Minute || due>9 || importance<0 || importance>100 ||
+                !team.ContainsKey(id)) throw new ArgumentException();
+            stakes[id]=importance;
+            appointments[id]=due;
+            team[id].Memory.Observe("appointment/changed",true,Minute,due+1);
+        }
+
         public void IssuePass(string id,bool valid)
         {
             if(!coordinating || Minute!=0 || !team.ContainsKey(id) || team[id].Memory.Now.Any(e=>e.Topic=="pass"))
@@ -118,6 +130,16 @@ namespace ProjectException
             var mind=a.Memory;
             var traits=Disposition.Of(id);
             var pact=ActiveFor(id);
+            int importance;
+            if(pact!=null && pact.Helper==id && stakes.TryGetValue(id,out importance) &&
+                mind.Read(StationPlanner.Personal,Minute)!=Belief.Yes && appointments[id]<=Minute+3)
+            {
+                int cost=traits.Solidarity+traits.Candor/2+mind.TrustFor(pact.Sender,Minute)/3;
+                int benefit=a.Profile.Duty+importance;
+                var solo=StationPlanner.Choose(a.Profile,mind,a.At,Minute+1,appointments[id],true,true);
+                if(benefit>cost && solo.Route.Last()==TaskStep.Attend)
+                    return new StationPlan(TaskStep.ExitPact,"私事提前，放弃接应 "+benefit+" 对守约 "+cost);
+            }
             bool outgoing=deals.Any(x=>x.Sender==id && x.State==DealState.Offered);
             bool incoming=deals.Any(x=>x.Helper==id && x.State==DealState.Offered);
             if(incoming && !outgoing && pact==null)
@@ -168,7 +190,7 @@ namespace ProjectException
             var self=actor.Memory;
             int trust=self.TrustFor(partner,time);
             bool believes=self.Read("pass",time)==Belief.Yes;
-            int urgency=appointments[id]<=time+3 ? 55 : 0;
+            int urgency=appointments[id]<=time+3 && self.Read(StationPlanner.Personal,time)!=Belief.Yes ? 55 : 0;
             int benefit=urgency+actor.Profile.Duty/3;
             int risk=Disposition.Of(id).Candor+Math.Max(0,55-trust);
             bool bluff=!believes && benefit>risk;

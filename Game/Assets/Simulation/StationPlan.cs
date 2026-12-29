@@ -5,7 +5,7 @@ using System.Linq;
 namespace ProjectException
 {
     public enum Zone { Hall, Desk, Side, Pier }
-    public enum TaskStep { Wait, ToDesk, ToHall, ToSide, ToPier, Verify, Meet, Call, Attend, Count, Rehearse, Propose, Answer, Reserve }
+    public enum TaskStep { Wait, ToDesk, ToHall, ToSide, ToPier, Verify, Meet, Call, Attend, Count, Rehearse, Propose, Answer, Reserve, ExitPact }
 
     public sealed class StationPlan
     {

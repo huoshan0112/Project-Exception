@@ -82,6 +82,9 @@ namespace ProjectException
                 var plan=batch[id];
                 switch(plan.First)
                 {
+                    case TaskStep.ExitPact:
+                        Revoke(id);
+                        break;
                     case TaskStep.Propose:
                         Offer(actor,now);
                         break;
