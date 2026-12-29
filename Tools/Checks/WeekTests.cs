@@ -27,7 +27,7 @@ static class WeekTests
         Print("同一封路，路遥撤回许可",Play(2,"lu"));
     }
     static bool Has(CivicWeek w,string text) { return w.Trace.Any(x=>x.Contains(text)); }
-    static bool Valid(CivicWeek w)
+    internal static bool Valid(CivicWeek w)
     {
         var rows=w.Trace.Select(x=>x.Split('|')).ToArray();
         var moves=rows.Where(x=>x[0]=="行动").ToArray();

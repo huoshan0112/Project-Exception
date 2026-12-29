@@ -122,7 +122,7 @@ namespace ProjectException
                     Log("保留",a.Name+"要亲自找回原始录音，不把这一班交出去",a);
                     continue;
                 }
-                if(plan.Served || Day>=plan.Ask || b.Left==0 || Avoid(a,b) || jobs[a].Owed) continue;
+                if(Day>=plan.Ask || b.Left==0 || Avoid(a,b) || jobs[a].Owed) continue;
                 int stake=55+Units(a,b)*11+Impulse(a,b,false)+a.Goal.Drive/4;
                 if(stake<=jobs[a].Score)
                 {
