@@ -66,8 +66,12 @@ namespace ProjectException
             sealed class District
             {
                 internal readonly Dictionary<Citizen,Strategy> Actors=new Dictionary<Citizen,Strategy>();
-                internal readonly Dictionary<string,int> Stock=new Dictionary<string,int> {
-                    {"钥匙",2},{"电池",3},{"原件",3},{"见证席",3},{"车位",3},{"封条",2}};
+                internal readonly ResourceBook Stock=new ResourceBook("district");
+                internal District()
+                {
+                    Stock.Open("钥匙",2); Stock.Open("电池",3); Stock.Open("原件",3);
+                    Stock.Open("见证席",3); Stock.Open("车位",3); Stock.Open("封条",2);
+                }
                 internal bool Counters, Changes, Magic;
             }
             District city;
@@ -84,6 +88,7 @@ namespace ProjectException
             public int Replans {get; private set;}
             public int Favours {get; private set;}
             public int Won {get { return city.Actors.Values.Count(x=>x.Finished); }}
+            internal string ResourceHistory { get { return city.Stock.History; } }
             public int Remaining(string item) { return city.Stock[item]; }
             public string Aim(string id) { return Title(city.Actors[w.Find(id)].Goal); }
             static string Title(int goal) { return goal==Passage?"争取车位":"公开原始名册"; }
@@ -102,7 +107,7 @@ namespace ProjectException
             public bool Supply(string item)
             {
                 if(!started || acted || city==null || Day>=7 || !city.Stock.ContainsKey(item)) return false;
-                acted=true; city.Stock[item]++;
+                acted=true; city.Stock.Supply(item,Day,"player");
                 Note("玩家投入一份"+item);
                 return true;
             }
@@ -185,7 +190,7 @@ namespace ProjectException
                 int pressure=Drive(a)+w.Link(a,threat.Key).Hurt-Feeling(a,threat.Key);
                 if(pressure<60 || x.Goal!=Passage && !w.Link(a,threat.Key).Caught) return false;
                 if(game!=null && InspectNotice(a,threat.Key)) return true;
-                city.Stock["封条"]--;
+                city.Stock.Spend("封条",a.Id,Day);
                 x.Rival=threat.Key;
                 threat.Value.Facts|=Alarm;
                 ChallengesMade++;
@@ -233,7 +238,7 @@ namespace ProjectException
                             Invoke(b,a,op.Name);
                             Favours++;
                         }
-                        if(op.Stock!=null) city.Stock[op.Stock]--;
+                        if(op.Stock!=null) city.Stock.Spend(op.Stock,a.Id,Day);
                         if((x.Facts&Alarm)!=0 && op.Adds==Shield) Blocks++;
                         if(game!=null && op.Adds==Permit) game.Notices.Remove(a);
                         x.Facts|=op.Adds;
@@ -253,7 +258,8 @@ namespace ProjectException
             }
             internal bool Balanced()
             {
-                return city.Stock.Values.All(x=>x>=0) && city.Actors.Values.All(x=>x.Moves<=Day &&
+                return city.Stock.Balanced() && city.Stock.Used("车位")==SeatCount &&
+                    city.Stock.Used("封条")==ChallengesMade+Fooled && city.Actors.Values.All(x=>x.Moves<=Day &&
                     x.Finished==((x.Goal&x.Facts)!=0) && (x.Facts&(Passage|Public))!=(Passage|Public));
             }
             public string Summary()

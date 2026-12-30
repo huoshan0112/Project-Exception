@@ -34,13 +34,13 @@ namespace ProjectException
     }
 
     public enum ScheduleMode { District, Station }
-    public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry }
+    public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry, RecallPassenger }
 
     // One clock per session. Never run the two alternative planners against the same cast.
     public sealed class GameSession
     {
         public const int Midnight=1440, Opening=Midnight-3, End=7*Midnight;
-        const string Format="session-2";
+        const string Format="session-3";
         readonly ScheduleMode mode;
         readonly FerryActions ferry=new FerryActions(sessionRoster:true);
         readonly ShiftBook shifts=new ShiftBook();
@@ -57,6 +57,7 @@ namespace ProjectException
         public int Revision { get { return Minute+journal.Count; } }
         public int SettledDays { get { return schedule.Day; } }
         public ErrandState? AuditState { get { return ferry.Audit==null?(ErrandState?)null:ferry.Audit.State; } }
+        public bool Boarded { get { return ferry.PlayerBoarded; } }
         public bool InTransit { get { return AuditState==ErrandState.Travelling; } }
 
         interface ISchedule
@@ -79,7 +80,7 @@ namespace ProjectException
             public bool Assist(string id) { return week.Assist(id); }
             public string State()
             {
-                return week.Result()+"|"+week.Summary()+"|"+week.OutcomeLine()+"|"+
+                return week.ResourceHistory+"|"+week.Result()+"|"+week.Summary()+"|"+week.OutcomeLine()+"|"+
                     String.Join(",",VoiceBook.Cast.Select(id=>week.Progress(id)+"/"+week.Awake(id)));
             }
         }
@@ -105,7 +106,8 @@ namespace ProjectException
                 int boundary=(SettledDays+1)*Midnight;
                 Minute=Math.Min(boundary,until);
                 // Ferry processes every local minute including arrivals before day settlement.
-                if(Minute>Opening) ferry.Advance(Math.Min(30,Minute-Opening));
+                if(Minute>Opening)
+                    ferry.Advance(Math.Min(30,Minute-Opening),!district && arrival<=Opening+20);
                 if(Minute==boundary)
                 {
                     int day=SettledDays+1;
@@ -141,6 +143,7 @@ namespace ProjectException
                     case SessionAction.RequestAudit: ok=ferry.AskForAudit(); break;
                     case SessionAction.CancelAudit: ok=ferry.CancelAudit(); break;
                     case SessionAction.RelayReceipt: ok=ferry.Relay(); break;
+                    case SessionAction.RecallPassenger: ok=ferry.Recall(); break;
                     case SessionAction.OfferSeat: ok=ferry.GiveSeat(); break;
                     default: return false;
                 }
@@ -188,7 +191,7 @@ namespace ProjectException
         }
         internal string Diagnostic()
         {
-            return Save()+"|"+shifts.Summary()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
+            return Save()+"|"+ferry.SeatHistory+"|"+shifts.Summary()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
                 "|"+ferry.Collected+"|"+ferry.SeatGiven+"|"+String.Join(";",ferry.Jobs.Select(j=>
                     j.State+"/"+j.Worker+"/"+j.Arrival+"/"+j.Deadline));
         }

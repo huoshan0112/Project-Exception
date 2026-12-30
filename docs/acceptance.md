@@ -127,3 +127,8 @@ pwsh 下依次运行 ./Tools/check.ps1 和 ./Tools/Foundation/check.ps1。557 �
 ## R3.2 验收
 
 运行 ./Tools/check.ps1 与 ./Tools/Foundation/check.ps1。647 项通过。ClockChecks 使用真实委托接口复现午夜在途、提前撤回、事后撤回、次日释放与读档重建。两种排程中梁素琴无委托时在本地出工，在途时只占渡口班次。另构造 128 种七人子集，逐日轮换，两种排程共 1792 个日结，检查重复占班、日程一致性、库存与能力。此项证明排他规则覆盖七人，不代表每人都已自然接到渡口工作。原 41 组 1720 轮 12040 日零异常。未修改引擎，未复跑 Unity。
+
+
+## R3.3 复核
+
+ResourceChecks 覆盖最后一席竞争、他人释放、倒序与重复提交、撤销后复用、六人加工作席与七人让座、跨地库存隔离、补给及重置。GameSession 通过召回、让座、发车前后各一分钟和同刻到达，比较跳时与重放。ClockChecks 要求每份非法记录都失败。./Tools/check.ps1 和 ./Tools/Foundation/check.ps1 分别检查完整回归与冻结对照。未改 Unity 场景、未复跑客户端。

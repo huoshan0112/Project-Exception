@@ -10,7 +10,20 @@ namespace ProjectException
     {
         readonly bool firstLeaves;
         public Transfer() : this(true) {}
-        public Transfer(bool firstLeaves) { this.firstLeaves=firstLeaves; }
+        readonly ResourceBook seats=new ResourceBook("ferry");
+        public Transfer(bool firstLeaves)
+        {
+            this.firstLeaves=firstLeaves;
+            seats.Open("seat",7);
+            if(!seats.Hold("seat","player","staff",0)) throw new InvalidOperationException();
+        }
+        internal int FreeSeats { get { return seats["seat"]; } }
+        internal string SeatHistory { get { return seats.History; } }
+        internal bool SeatsBalanced()
+        {
+            return seats.Balanced() && seats.Used("seat")==aboard.Count+(PlayerAboard?1:0) &&
+                FreeSeats+aboard.Count+(SeatGiven || NoShow?0:1)==7;
+        }
         readonly SortedSet<int> waiting=new SortedSet<int>(Enumerable.Range(1,6));
         readonly List<int> aboard=new List<int>();
         public int Minute { get; private set; }
@@ -19,7 +32,8 @@ namespace ProjectException
         public bool SeatGiven { get; private set; }
         public bool Collected { get; private set; }
         public bool Departed { get { return Minute>=20; } }
-        public bool PlayerAboard { get { return Departed && !SeatGiven; } }
+        internal bool NoShow { get; private set; }
+        public bool PlayerAboard { get { return Departed && !SeatGiven && !NoShow; } }
         public bool Support { get { return Minute==30 && !Missing.Any(); } }
         public IEnumerable<int> Waiting { get { return waiting.ToArray(); } }
         public IEnumerable<int> Aboard { get { return aboard.AsReadOnly(); } }
@@ -40,6 +54,7 @@ namespace ProjectException
         public bool UseSeat()
         {
             if(Departed || SeatGiven || waiting.Count<=6) return false;
+            if(!seats.Finish("staff","player",Minute,false)) return false;
             SeatGiven=true;
             return true;
         }
@@ -57,7 +72,8 @@ namespace ProjectException
             ReturnMinute=at;
             return true;
         }
-        public void Advance(int minutes)
+        public void Advance(int minutes) { Advance(minutes,true); }
+        internal void Advance(int minutes,bool presentAtDeparture)
         {
             if(minutes<0 || minutes>30-Minute) throw new ArgumentOutOfRangeException("minutes");
             for(int n=0;n<minutes;n++)
@@ -67,7 +83,15 @@ namespace ProjectException
                 if(Minute==5) waiting.Add(7);
                 if(Minute==20)
                 {
-                    aboard.AddRange(waiting.Take(SeatGiven ? 7 : 6));
+                    NoShow=!SeatGiven && !presentAtDeparture;
+                    if(!SeatGiven && !seats.Finish("staff","player",Minute,presentAtDeparture))
+                        throw new InvalidOperationException("missing reserved seat");
+                    foreach(int ticket in waiting.Take(FreeSeats))
+                    {
+                        seats.Spend("seat","ticket-"+ticket,Minute);
+                        aboard.Add(ticket);
+                    }
+                    if(!SeatsBalanced()) throw new InvalidOperationException("seat imbalance");
                     waiting.ExceptWith(aboard);
                 }
                 if(Minute==ReturnMinute && Missing.Contains(1)) Collected=true;
