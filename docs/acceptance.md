@@ -91,3 +91,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## 七日预约 E2.5 至 E2.7
 
 运行 `./Tools/check.ps1 campaign-report` 对照[十组日志](campaign-trace.txt)。`./Tools/check.ps1` 内 CampaignTests 检查七个人 × 两阶段 × 128 种日期组合、顺序置换、登记证据与私人反应。回放 HTML 内 trace 使用同一日志的 JSON 字符串。未做 Unity 实机验收。
+
+## E2.8 至 E2.12
+
+运行 `./Tools/check.ps1 loop-report`，对照[完整日志](loop-trace.txt)。`./Tools/check.ps1` 覆盖单次示警、重复示警、128 组连续三轮的干预日历与记忆断链。回放中 trace 是同一日志的 JSON 字符串。结果与未验证范围见[说明](loop-plans.md)。
