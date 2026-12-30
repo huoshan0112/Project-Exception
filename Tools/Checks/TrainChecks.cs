@@ -92,6 +92,61 @@ static class TrainChecks
     }
     internal static void Run(Action<string,bool> check,bool report)
     {
+        var talk=Arrive();
+        var original=talk.Save();
+        check("public movements never mutate the world",talk.Train.Passengers(3).Any(v=>v.Next==TrainMove.Ticket) &&
+            original==talk.Save());
+        check("cannot invent a helper",Rejected(talk,SessionAction.Field,"askE:stranger"));
+        foreach(var m in new[]{TrainMove.Ticket,TrainMove.Enter,TrainMove.Read,TrainMove.Tape,TrainMove.East,TrainMove.SignTunnel,TrainMove.Hall})
+            Do(talk,m);
+        talk.Advance(12);
+        var actors=talk.Train.Passengers(12).ToArray();
+        var away=actors.First(v=>v.Room!=TrainRoom.Hall);
+        check("no remote persuasion",Rejected(talk,SessionAction.Field,"askE:"+away.Key));
+        var opposed=actors.First(v=>v.Room==TrainRoom.Hall && talk.Train.RequestStatus(v.Key,false,12)!="");
+        check("opposed passenger refuses",Rejected(talk,SessionAction.Field,"askE:"+opposed.Key));
+        var partner=actors.First(v=>talk.Train.RequestStatus(v.Key,false,12)=="");
+        var gift=GameSession.Load(talk.Save());
+        check("no remote handoff",Rejected(gift,SessionAction.Field,"give:"+away.Key));
+        check("tape passes exactly once",gift.Submit(712,gift.Revision,SessionAction.Field,"give:"+partner.Key) &&
+            !gift.Train.HasTape && !gift.Train.TapeAvailable && gift.Train.Passengers(12).Single(v=>v.Key==partner.Key).Tape);
+        gift.Advance(13);
+        check("no duplication after gift",Rejected(gift,SessionAction.Field,"give:"+partner.Key));
+        var giftRead=GameSession.Load(gift.Save());
+        giftRead.Advance(18); gift.Advance(18);
+        check("handoff deterministic",giftRead.Save()==gift.Save());
+        var second=GameSession.Load(talk.Save());
+        var later=actors.Last(v=>talk.Train.RequestStatus(v.Key,false,12)=="");
+        check("multiple valid partners",later!=partner && second.Submit(715,second.Revision,SessionAction.Field,"askE:"+later.Key));
+        second.Advance(16);
+        var lateBorrower=second.Train.InterestedBorrower(16);
+        check("other supporter accepts tape",lateBorrower!=null && second.Submit(716,second.Revision,SessionAction.Field,"give:"+lateBorrower));
+        second.Advance(17);
+        check("no waste after ally acted",second.Train.Platform=="东" &&
+            second.Train.Passengers(17).Single(v=>v.Key==lateBorrower).Tape && second.Train.LastBroadcast==17 &&
+            second.Train.News.Count(line=>line.StartsWith("17′ ") && line.Contains("广播东站台"))==1);
+        var read=GameSession.Load(talk.Save());
+        foreach(var a in new[]{talk,read})
+        {
+            check("support consumes own channel",a.Submit(711,a.Revision,SessionAction.Field,"askE:"+partner.Key) &&
+                a.Train.Platform=="东" && a.Train.LastBroadcast==12 && a.Train.News.Last().Contains(partner.Name));
+            check("no same minute second request",Rejected(a,SessionAction.Field,"askW:"+partner.Key));
+            a.Advance(16);
+            var borrower=a.Train.InterestedBorrower(a.Minute);
+            check("broadcast loss motivates a borrower",borrower!=null && a.Train.CanGiveTape(borrower));
+            var forecast=GameSession.Load(a.Save());
+            var holder=forecast.Train.Passengers(16).Single(v=>v.Key==borrower);
+            check("handoff enables timely movement",forecast.Submit(714,forecast.Revision,SessionAction.Field,"give:"+borrower) &&
+                forecast.Train.Passengers(16).Any(v=>v.Key==borrower && v.Room==TrainRoom.East && v.Tape));
+            var resumed=GameSession.Load(forecast.Save());
+            forecast.Advance(18);resumed.Advance(18);
+            check("borrower uses tape before deadline",forecast.Train.TunnelOpen && resumed.Save()==forecast.Save() &&
+                forecast.Train.News.Any(line=>line.Contains(holder.Name+" · 回放东站广播")));
+            check("cannot use one helper twice",Rejected(a,SessionAction.Field,"askE:"+partner.Key));
+            a.Advance(18);
+            check("no persuasion past deadline",Rejected(a,SessionAction.Field,"askE:"+partner.Key));
+        }
+        check("cooperation survives reload",talk.Save()==read.Save() && GameSession.Load(talk.Save()).Save()==read.Save());
         var idle=GameSession.LastTrain(Text());
         idle.Advance(18);
         if(report) Show(idle);
