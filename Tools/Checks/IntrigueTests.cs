@@ -16,7 +16,7 @@ static class IntrigueTests
                 if(m=="多一席" && s.Day==0) s.Supply("车位");
                 if(m=="示警") foreach(var id in s.Challenges()) if(s.Warn(id)) break;
                 s.NextDay();
-                if(!s.Balanced() || !s.ValidUse() || s.Fooled+s.ChallengesMade+s.Remaining("封条")!=2)
+                if(!s.Consistent() || !s.Balanced() || !s.ValidUse() || s.Fooled+s.ChallengesMade+s.Remaining("封条")!=2)
                     throw new Exception("invalid allocation");
             }
             yield return s;
@@ -46,7 +46,7 @@ static class IntrigueTests
                 {
                     if(s.Day==(flags+r)%7) s.Supply("车位");
                     s.NextDay();
-                    if(!s.SafeContest() || !s.Balanced() || !s.ValidUse()) return false;
+                    if(!s.SafeContest() || !s.Consistent() || !s.Balanced() || !s.ValidUse()) return false;
                 }
                 if(s.SeatCount+s.Remaining("车位")!=4 || s.ChallengesMade+s.Fooled+s.Remaining("封条")!=2) return false;
                 var next=s.Return();

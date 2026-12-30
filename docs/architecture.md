@@ -130,3 +130,15 @@ Campaign.DistrictLoop 开启晚间规划。Begin 分配目标，Supply 或 Relea
 ## 佯动与术式
 
 Campaign.Intrigue 复用 DistrictLoop 生命周期，临时同盟与假单每轮清空。Composition.Discover 在至多四位不同持有人中搜连接，Together 统一询问并结算。普通街区沿用原入口与验证。[约束](intrigue.md)
+
+
+## R1 · 合办凭据
+
+ErrandBoard 仍调度一次实体出勤，Campaign.Settle 核对完成状态、身份、工种、实际日和 joint 授权后写入 WorkSlot。轮内工人与日期共同标识班次，整班两份或同一凭据下两人各一份。次日清理邀约不会清除凭据。调查只允许交付日之后，原落选经历仍影响报价。未履约的撤回没有凭据。
+
+
+## R2 · 个人观察和显示
+
+Campaign.Record 在自然轮回模式先记录不可变 Exchange，使用轮次、轮内序号、日、发起者和对象 ID，双方各持同一观察。对质、质问期限、异议和空单用独立类型，其余交涉记 Other，不参与这四类推理。CivicWeek.Log 继续投递可读日记，Campaign.Note 仅输出开发轨迹。事实不从两种文字中解析。
+
+PassOn 仅把本人有资格的观察封入 Chapter。Recalls 只读观察者开放章节，整章重开自动恢复，片段不带回整份证词。未引入存档格式、跨场所权限或自由语言理解。既有 Previous.Count 仍用于经历有无和诊断，不能把文字列表删空当作改写。

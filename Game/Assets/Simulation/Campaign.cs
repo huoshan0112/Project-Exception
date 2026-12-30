@@ -13,9 +13,50 @@ namespace ProjectException
             {
                 internal Citizen Sender, To;
                 internal int Sent, Due, Claim, Slot, Weight;
-                internal bool Future, Checked, Closed, Served, Masked;
+                internal bool Future, Checked, Closed, Masked;
+                internal WorkSlot Receipt;
+                internal bool Served { get { return Receipt!=null; } }
+                internal bool Secondary { get { return Served && Receipt.Second==this; } }
+                internal bool CanInvestigate(int today) { return Served && !Checked && Receipt.Date<today; }
                 internal string Purpose { get { return Future ? Sender.Goal.Finish : Sender.Goal.Prepare; } }
                 internal Skill Need { get { return Future ? Sender.Goal.Last : Sender.Goal.First; } }
+            }
+            // A board appointment consumes one shift, even when two letters share it.
+            sealed class WorkSlot
+            {
+                internal readonly int Date;
+                internal readonly Citizen Worker;
+                internal readonly Letter First,Second;
+                internal int Units { get { return Second==null?2:1; } }
+                internal WorkSlot(int day,Letter first,Letter second)
+                {
+                    Date=day; Worker=first.To; First=first; Second=second;
+                }
+                internal bool Matches(Letter l)
+                {
+                    return l.Closed && l.Receipt==this && l.Slot==Date && l.To==Worker && l.Sent<Date;
+                }
+                internal bool Valid()
+                {
+                    return Matches(First) && (Second==null || (Matches(Second) &&
+                        First.Sender!=Second.Sender && First.Need==Second.Need));
+                }
+            }
+            readonly List<WorkSlot> ledger=new List<WorkSlot>();
+            void Settle(Letter first,Errand job)
+            {
+                Letter second;
+                joint.TryGetValue(first,out second);
+                if(job.State!=ErrandState.Done || job.Worker!=first.To.Id || job.Owner!=first.Sender.Id ||
+                   job.Skill!=first.Need.ToString() || first.Served || !first.Closed || first.Slot!=Day ||
+                   first.Sent>=Day || ledger.Any(x=>x.Worker==first.To && x.Date==Day) ||
+                   (second!=null && (second.Served || !second.Closed || second.Slot!=0 || second.Sent>=Day ||
+                   second.To!=first.To || first.Sender==second.Sender || first.Need!=second.Need)))
+                    throw new InvalidOperationException("invalid shift");
+                var receipt=new WorkSlot(Day,first,second);
+                ledger.Add(receipt);
+                first.Receipt=receipt;
+                if(second!=null) { second.Slot=Day; second.Receipt=receipt; }
             }
             readonly CivicWeek w;
             readonly List<Letter> letters=new List<Letter>();
@@ -86,14 +127,14 @@ namespace ProjectException
                 var candidates=w.cast.Where(b=>a!=b && b.Goal.Specialty==need &&
                     !pending.Any(x=>x.To==b) && !letters.Any(x=>x.Sender==a && x.To==b && x.Sent==Day));
                 var target=candidates.OrderByDescending(b=>Feeling(a,b)-AnticipatedRefusal(a,b)+w.Seek(a,b)+w.Trust(a,b)+w.Familiar(a,b)
-                    -letters.Count(x=>x.Sender==a && x.To==b && x.Slot==0)*24
+                    -letters.Count(x=>x.Sender==a && x.To==b && (x.Slot==0 || x.Secondary))*24
                     -letters.Count(x=>x.Sender==a && x.To==b && !x.Closed)*18)
                     .ThenBy(b=>b.Id,StringComparer.Ordinal).FirstOrDefault();
                 if(target==null || urge<48 || (!future && Day>=Due(a,false))) return null;
                 int due=Due(a,future);
                 // An actor knows their own history of being challenged, never the other ledger.
                 int risk=letters.Count(x=>x.Sender==a && x.Checked && x.Claim!=x.Due)*30;
-                int resistance=letters.Count(x=>x.Sender==a && x.To==target && x.Slot==0)*6;
+                int resistance=letters.Count(x=>x.Sender==a && x.To==target && (x.Slot==0 || x.Secondary))*6;
                 int pressure=urge+resistance-Forecast(a,target)+Math.Max(0,Day+gap-due)*4;
                 bool bluff=due>Day+1 && pressure>Honesty(a)*2+a.Temper.Caution/2+risk;
                 var l=new Letter { Sender=a, To=target, Future=future, Sent=Day, Due=due, Claim=bluff?Day+1:due };
@@ -250,14 +291,13 @@ namespace ProjectException
                 foreach(var l in letters.Where(x=>shifts.ContainsKey(x)))
                 {
                     var a=l.Sender; var b=l.To;
-                    if(shifts[l].State!=ErrandState.Done || shifts[l].Worker!=b.Id) throw new InvalidOperationException("missing worker");
-                    l.Served=true;
+                    Settle(l,shifts[l]);
                     if(w.cycles) Deliver(l);
                     if(l.Masked) Note(b.Name+" 接受只列工种的任务，交件时才知道用途");
                     if(l.Claim!=l.Due) { if(l.Checked) Informed++; else Used++; }
                     Note(b.Name+" 为"+a.Name+" 办「"+l.Purpose+"」"+(l.Claim==l.Due?"":l.Checked?"，知情仍帮忙":"，尚未识破虚报")+
                         (b.Left>0?"，放下自己的「"+b.Task+"」":""));
-                    Apply(a,l.Future,joint.ContainsKey(l)?1:2);
+                    Apply(a,l.Future,l.Receipt.Units);
                     if(joint.ContainsKey(l)) Share(l);
                     Credit(a,b);
                     a.Mind.Observe("reliability/"+b.Id,true,Day,9);
@@ -266,7 +306,7 @@ namespace ProjectException
                 // Follow-up investigation competes with working on one's own project.
                 foreach(var b in w.cast.Where(x=>!busy.Contains(x)))
                 {
-                    var suspect=letters.Where(x=>x.Served && !x.Checked && x.To==b && x.Slot<Day &&
+                    var suspect=letters.Where(x=>x.CanInvestigate(Day) && x.To==b &&
                         x.Claim<=x.Slot && letters.Any(y=>y.Sender==x.Sender && y.To==b && y.Sent>=x.Slot))
                         .OrderBy(x=>x.Slot).FirstOrDefault();
                     if(suspect==null) continue;
@@ -293,7 +333,12 @@ namespace ProjectException
                 return w.cast.All(a=>a.Done>=0 && a.Left>=0 && stored[a]>=0 &&
                     stored[a]<=a.Goal.Total-Math.Max(a.Done,a.Goal.Gate) && (a.Preparing || stored[a]==0)) &&
                     letters.All(l=>l.Closed || (l.Slot>Day && l.Slot<=7)) &&
-                    letters.Where(l=>l.Served || !l.Closed).GroupBy(l=>new {l.To,l.Slot}).All(g=>g.Count()==1);
+                    letters.Where(l=>!l.Closed).GroupBy(l=>new {l.To,l.Slot}).All(g=>g.Count()==1) &&
+                    ledger.All(x=>x.Date>=1 && x.Date<=Day && x.Valid()) &&
+                    ledger.GroupBy(x=>new {x.Worker,x.Date}).All(g=>g.Count()==1) &&
+                    letters.Count(l=>l.Served)==ledger.Sum(x=>x.Second==null?1:2) &&
+                    letters.Where(l=>l.Served).All(l=>ledger.Contains(l.Receipt) &&
+                        (l.Receipt.First==l || l.Secondary));
             }
             public string Result()
             {

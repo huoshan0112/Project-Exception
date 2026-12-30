@@ -5,15 +5,46 @@ namespace ProjectException
 {
     public sealed partial class CivicWeek
     {
+        enum ExchangeKind { Other, Confront, DeadlineChallenge, Protest, EmptyFiling }
+
+        // An immutable occurrence, not proof that a claim is true. Sequence is local to a round.
+        sealed class Exchange
+        {
+            internal readonly int Round,Day,Sequence;
+            internal readonly string Actor,Target;
+            internal readonly ExchangeKind Kind;
+            internal Exchange(int round,int day,int sequence,string actor,string target,ExchangeKind kind)
+            {
+                Round=round; Day=day; Sequence=sequence;
+                Actor=actor; Target=target; Kind=kind;
+            }
+        }
+        int exchangeSequence;
+        void ObserveExchange(Citizen actor,Citizen target,ExchangeKind kind)
+        {
+            if(!natural) return;
+            var e=new Exchange(actor.Mind.Round,Day,++exchangeSequence,actor.Id,target.Id,kind);
+            minds[actor].Observed.Add(e);
+            if(actor!=target) minds[target].Observed.Add(e);
+        }
+        bool Recalls(Citizen observer,Citizen actor,Citizen target,ExchangeKind kind)
+        {
+            // A sleeping chapter or an emotional fragment never supplies a full factual record.
+            return natural && minds[observer].Open.Any(c=>c.Exchanges.Any(e=>
+                e.Kind==kind && e.Actor==actor.Id && e.Target==target.Id));
+        }
+
         sealed class Chapter
         {
             internal int Round, Chain;
             internal string[] Entries;
+            internal Exchange[] Exchanges;
             internal Moment[] Scenes;
         }
         sealed class Life
         {
             internal Awakening Power;
+            internal readonly System.Collections.Generic.List<Exchange> Observed=new System.Collections.Generic.List<Exchange>();
             internal bool SawEnsemble;
             internal int Chain, Fatigue;
             internal readonly System.Collections.Generic.List<Chapter> Open=new System.Collections.Generic.List<Chapter>();
@@ -43,7 +74,7 @@ namespace ProjectException
             {
                 fresh.Open.AddRange(past.Open);
                 fresh.Open.Add(new Chapter { Round=a.Mind.Round, Chain=past.Chain,
-                    Entries=a.Diary.ToArray(),Scenes=past.Scenes.ToArray() });
+                    Exchanges=past.Observed.ToArray(), Entries=a.Diary.ToArray(),Scenes=past.Scenes.ToArray() });
                 fresh.Fatigue=Math.Min(10,past.Fatigue+past.Scenes.Count(x=>x.Defensive));
                 fresh.Echoes.UnionWith(past.Echoes);
                 foreach(var part in fresh.Sleeping)

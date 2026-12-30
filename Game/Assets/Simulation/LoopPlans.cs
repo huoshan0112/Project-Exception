@@ -81,8 +81,9 @@ namespace ProjectException
                     Note(a.Name+" 记得 "+w.minds[a].Open.Count+" 轮，个人记录 "+a.Previous.Count+" 条，例外仍需重觉醒");
                 }
             }
-            void Record(Citizen a,Citizen b,string work,string text)
+            void Record(Citizen a,Citizen b,string work,string text,ExchangeKind kind=ExchangeKind.Other)
             {
+                w.ObserveExchange(a,b,kind);
                 w.Log("交涉",a.Name+" → "+b.Name+" · "+work+" · "+text,a,b);
             }
             int Feeling(Citizen a,Citizen b)
@@ -120,7 +121,7 @@ namespace ProjectException
                 hurt.Hurt+=l.Served?39:21; hurt.Fear+=9; hurt.Caught=true;
                 hurt.Strain+=l.Served?32:0; hurt.Rivalry+=13;
                 shame.Revealed++; shame.Guilt+=l.Served?32:16; shame.Broken++;
-                Record(b,a,"对质","真实期限 "+l.Due);
+                Record(b,a,"对质","真实期限 "+l.Due,ExchangeKind.Confront);
                 w.Scene(b,a,TurningPoint.Truth,l.Served?30:22,true,true,"拿出原表质问对方");
                 w.Scene(a,b,TurningPoint.Promise,24,false,true,"被对方当面追问期限");
             }
@@ -240,7 +241,7 @@ namespace ProjectException
                     var t=w.Link(v,a);
                     t.Hurt+=22; t.Caught=true; t.Strain+=12;
                     w.Link(a,v).Revealed++;
-                    Record(v,a,"质问请托期限","原登记第"+o.Bid.Due+"日");
+                    Record(v,a,"质问请托期限","原登记第"+o.Bid.Due+"日",ExchangeKind.DeadlineChallenge);
                     w.Scene(v,a,TurningPoint.Truth,22,true,true,"看到原表后追问借用例外的人");
                 }
                 Note("玩家向"+v.Name+"出示原表，"+a.Name+"实际期限为第"+o.Bid.Due+"日");
@@ -373,11 +374,11 @@ namespace ProjectException
             void Share(Letter old)
             {
                 var l=joint[old];
-                l.Served=true;
+                if(!l.Secondary || l.Receipt!=old.Receipt) throw new InvalidOperationException("missing share");
                 Note(l.To.Name+" 同一时段另为"+l.Sender.Name+"办理一份「"+l.Purpose+"」");
                 Deliver(l);
                 if(l.Claim!=l.Due) { if(l.Checked) Informed++; else Used++; }
-                Apply(l.Sender,l.Future,1);
+                Apply(l.Sender,l.Future,l.Receipt.Units);
                 Credit(l.Sender,l.To);
                 l.Sender.Mind.Observe("reliability/"+l.To.Id,true,Day,9);
                 if(!l.Checked && (l.Masked || l.To.Temper.Caution>=50)) Check(l,"合办后核对");

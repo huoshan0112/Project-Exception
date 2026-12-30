@@ -121,8 +121,8 @@ namespace ProjectException
                 var b=w.cast.Where(v=>v!=a).OrderByDescending(v=>w.Link(a,v).Hurt+w.Link(a,v).Guilt+w.Link(a,v).Gratitude).First();
                 var t=w.Link(a,b);
                 int debt=t.Guilt+t.Gratitude;
-                bool history=a.Previous.Any(line=>line.Contains(a.Name+" → "+b.Name+" · 对质") ||
-                    line.Contains(a.Name+" → "+b.Name+" · 质问请托期限"));
+                bool history=w.Recalls(a,a,b,ExchangeKind.Confront) ||
+                    w.Recalls(a,a,b,ExchangeKind.DeadlineChallenge);
                 bool injured=t.Caught && t.Hurt+ t.Fear>=40;
                 bool repair=w.Changed(a) && w.lives[a].Repair && debt>=30;
                 bool expose=x.Goal==Passage && (history || injured || repair);
@@ -190,7 +190,7 @@ namespace ProjectException
                 threat.Value.Facts|=Alarm;
                 ChallengesMade++;
                 Note("反制 "+a.Name+" 根据公开申请推测"+threat.Key.Name+"要抢车位，耗一枚封条要求复核");
-                Record(a,threat.Key,"异议","暂停普通申请，仍可公示取证");
+                Record(a,threat.Key,"异议","暂停普通申请，仍可公示取证",ExchangeKind.Protest);
                 w.Link(threat.Key,a).Rivalry+=18;
                 return true;
             }

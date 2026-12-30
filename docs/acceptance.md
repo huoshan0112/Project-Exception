@@ -103,3 +103,17 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## E2.18–22
 
 运行 `./Tools/check.ps1 intrigue-report` 对照[完整记录](intrigue-trace.txt)。完整回归包含 32 组开关组合，每组四轮。[验收边界](intrigue.md)
+
+## R0 复现
+
+在仓库根目录用 pwsh 运行 ./Tools/check.ps1，另跑 ./Tools/Foundation/check.ps1。后者分编逻辑、视图，再用独立探针比对 41 组轨迹，差异报告第一组、轮、字段。-Baseline 仅用于 R0 提交，需切到独立 R0 副本。R0 实测 531 项旧检查通过，无输入第 2 轮第 2 天次单未记日，第 3 天冲突，383 个异常日。默认门禁此时必须失败。历史 CSV 只用作预期值，ms 不比较。Unity 验收与逻辑分层，未改场景。
+
+
+## R1 验收
+
+ShiftChecks 检查 R2 D2/D3 两日分别结账、重复交件和双整班拒绝、跨日保留及轮回清空。546 项通过。默认 ./Tools/Foundation/check.ps1 的 12040 日零异常，原 1720 行除计时与预期修复的 bad 外全部相符。R0 失败基准使用 e547326 的独立副本。
+
+
+## R2 验收
+
+pwsh 下依次运行 ./Tools/check.ps1 和 ./Tools/Foundation/check.ps1。557 项检查通过。ExchangeChecks 覆盖方向、旁人隔离、伪造文本、沉睡与恢复、12 轮日记改写。探针只在测试层保留冻结中文判断，每日末比较 7 × 6 个有向关系的四项旧读法和结构化读法，共 2,022,720 次相符。41 组、1720 轮、12040 日，工时报警 0，门禁逐轮通过。没有更改 Unity 场景，本次未复跑客户端。
