@@ -8,6 +8,9 @@ namespace ProjectException
     // Waiting order does not imply ticket priority. Dispatch is deterministic at minute 20.
     public sealed class Transfer
     {
+        readonly bool firstLeaves;
+        public Transfer() : this(true) {}
+        public Transfer(bool firstLeaves) { this.firstLeaves=firstLeaves; }
         readonly SortedSet<int> waiting=new SortedSet<int>(Enumerable.Range(1,6));
         readonly List<int> aboard=new List<int>();
         public int Minute { get; private set; }
@@ -43,7 +46,7 @@ namespace ProjectException
         // Consent is an external fact. The player UI cannot choose the driver's answer.
         public bool Ask(bool consent)
         {
-            if(!consent || Driver || Minute>=29 || (Departed && !Missing.Contains(1))) return false;
+            if(!consent || Driver || Minute>=30 || (Departed && !Missing.Contains(1))) return false;
             Driver=true;
             return true;
         }
@@ -60,7 +63,7 @@ namespace ProjectException
             for(int n=0;n<minutes;n++)
             {
                 Minute++;
-                if(Minute==2) waiting.Remove(1);
+                if(firstLeaves && Minute==2) waiting.Remove(1);
                 if(Minute==5) waiting.Add(7);
                 if(Minute==20)
                 {

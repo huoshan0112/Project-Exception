@@ -83,3 +83,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## 真人验收
 
 三位没看过解法的玩家中，至少两人能预测一组新变体并解释结果。记录首次误解、尝试的行动和改变决定的依据。M3 另按[渡口试演](transfer.md)验证。自动化通过不等于这两轮真人测试通过。
+
+## 渡口 E1 / E2
+
+运行 `./Tools/check.ps1`。ErrandTests 覆盖 837 组时序组合、反向注册、三层委托、私约、撤回、时限和局部信息。运行 `./Tools/check.ps1 event-report` 与 [17 组记录](event-trace.txt) 对照。[离线回放](event-report.html) 内的 trace 是同一文本的 JSON 字符串，更新时同步替换。此项不包含 Unity 实机验收。

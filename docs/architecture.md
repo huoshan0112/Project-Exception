@@ -110,3 +110,7 @@ RememberedDays 保存按轮排序的本人日记和关联场景。连续记忆�
 ## 技术选型与限制
 
 Unity 2022.3.62f3、URP、Input System、Windows x64 先行。继续用现有 .NET 检查工具。先做本地确定性规则、有限约束和事件推演。未决定引入外部求解器、在线推理、复杂行为框架或联机库。将来评估联机时以单一权威世界接收意图、按观察者同步结果，另行解决暂停、存档、延迟和断线。当前不为联机牺牲单人进度。
+
+## 渡口自主事件
+
+FerryActions 组合 Transfer、PersonalKnowledge 和 ErrandBoard。每分钟先推进席位和行程，再送达消息、判断新需求、确认补接。Advance 接收绝对分钟，Transfer.Advance 接收增量。ErrandBoard 不依赖渡口角色或时刻。Trace、Jobs 和 Outcome 只用于验收，玩家问话经 AskDriver、AskDispatch 和 AskClerk。详见[边界说明](npc-events.md)。
