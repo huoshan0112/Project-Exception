@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace ProjectException
+{
+    public enum ScheduleMode { District, Station }
+    public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry }
+
+    // One clock per session. Never run the two alternative planners against the same cast.
+    public sealed class GameSession
+    {
+        public const int Midnight=1440, Opening=Midnight-3, End=7*Midnight;
+        const string Format="session-1";
+        readonly ScheduleMode mode;
+        readonly FerryActions ferry=new FerryActions();
+        readonly List<string> journal=new List<string>();
+        readonly HashSet<int> accepted=new HashSet<int>();
+        readonly ISchedule schedule;
+        int lastAction=-1;
+        bool district;
+        int arrival;
+        public bool Moving { get { return arrival>Minute; } }
+        public bool AtFerry { get { return !district && !Moving; } }
+        public int Minute { get; private set; }
+        public int Revision { get { return Minute+journal.Count; } }
+        public int SettledDays { get { return schedule.Day; } }
+        public ErrandState? AuditState { get { return ferry.Audit==null?(ErrandState?)null:ferry.Audit.State; } }
+        public bool InTransit { get { return AuditState==ErrandState.Travelling; } }
+
+        interface ISchedule
+        {
+            int Day { get; }
+            void CloseDay();
+            bool Assist(string id);
+            string State();
+        }
+        sealed class DistrictSchedule : ISchedule
+        {
+            readonly CivicWeek.Campaign week=CivicWeek.Campaign.Intrigue().Begin();
+            public int Day { get { return week.Day; } }
+            public void CloseDay()
+            {
+                week.NextDay();
+                if(!week.Consistent() || !week.Balanced() || !week.SafeContest() || !week.ValidUse())
+                    throw new InvalidOperationException("invalid district settlement");
+            }
+            public bool Assist(string id) { return week.Assist(id); }
+            public string State()
+            {
+                return week.Result()+"|"+week.Summary()+"|"+week.OutcomeLine()+"|"+
+                    String.Join(",",VoiceBook.Cast.Select(id=>week.Progress(id)+"/"+week.Awake(id)));
+            }
+        }
+        sealed class StationSchedule : ISchedule
+        {
+            readonly CivicWeek week=CivicWeek.Cycles();
+            public int Day { get { return week.Day; } }
+            public void CloseDay() { week.Advance(); }
+            public bool Assist(string id) { return false; }
+            public string State() { return String.Join(",",VoiceBook.Cast.Select(id=>week.SessionProgress(id))); }
+        }
+        public GameSession(ScheduleMode variant=ScheduleMode.District)
+        {
+            if(!Enum.IsDefined(typeof(ScheduleMode),variant)) throw new ArgumentException("mode");
+            mode=variant;
+            schedule=mode==ScheduleMode.District?(ISchedule)new DistrictSchedule():new StationSchedule();
+        }
+        public void Advance(int until)
+        {
+            if(until<Minute || until>End) throw new ArgumentOutOfRangeException("until");
+            while(Minute<until)
+            {
+                int boundary=(SettledDays+1)*Midnight;
+                Minute=Math.Min(boundary,until);
+                // Ferry processes every local minute including arrivals before day settlement.
+                if(Minute>Opening) ferry.Advance(Math.Min(30,Minute-Opening));
+                if(Minute==boundary) schedule.CloseDay();
+            }
+        }
+        static string N(int i) { return i.ToString(CultureInfo.InvariantCulture); }
+        public bool Submit(int id,int version,SessionAction action,string target="")
+        {
+            if(id<=0 || version!=Revision || accepted.Contains(id) || lastAction==Minute ||
+                Minute==End || target==null) return false;
+            bool ok;
+            if(Moving) return false;
+            if(action==SessionAction.TravelToDistrict || action==SessionAction.TravelToFerry)
+            {
+                bool destination=action==SessionAction.TravelToDistrict;
+                if(target!="" || district==destination || Minute>End-3) return false;
+                district=destination;
+                arrival=Minute+3;
+                ok=true;
+            }
+            else if(action==SessionAction.Assist)
+                ok=district && VoiceBook.Cast.Contains(target) && schedule.Assist(target);
+            else
+            {
+                if(!AtFerry || target!="" || Minute<Opening || Minute>=Opening+30) return false;
+                switch(action)
+                {
+                    case SessionAction.RequestAudit: ok=ferry.AskForAudit(); break;
+                    case SessionAction.CancelAudit: ok=ferry.CancelAudit(); break;
+                    case SessionAction.RelayReceipt: ok=ferry.Relay(); break;
+                    case SessionAction.OfferSeat: ok=ferry.GiveSeat(); break;
+                    default: return false;
+                }
+            }
+            if(!ok) return false;
+            lastAction=Minute; accepted.Add(id);
+            journal.Add(N(Minute)+","+N(id)+","+N((int)action)+","+target);
+            return true;
+        }
+        // Replay only accepted input, never deserialize mutable NPC state or grant a receipt.
+        public string Save()
+        {
+            return Format+"|"+N((int)mode)+"|"+N(Minute)+"|"+N(journal.Count)+"|"+String.Join(";",journal);
+        }
+        static int Number(string s)
+        {
+            int value;
+            if(!int.TryParse(s,NumberStyles.None,CultureInfo.InvariantCulture,out value))
+                throw new FormatException("invalid number");
+            return value;
+        }
+        public static GameSession Load(string data)
+        {
+            if(data==null || data.Length>262144) throw new FormatException("save size");
+            var fields=data.Split('|');
+            if(fields.Length!=5 || fields[0]!=Format) throw new FormatException("unsupported save");
+            int variant=Number(fields[1]), until=Number(fields[2]);
+            if(!Enum.IsDefined(typeof(ScheduleMode),variant) || until>End) throw new FormatException("header");
+            var actions=fields[4]==""?new string[0]:fields[4].Split(';');
+            if(actions.Length!=Number(fields[3])) throw new FormatException("journal length");
+            var result=new GameSession((ScheduleMode)variant);
+            foreach(var row in actions)
+            {
+                var parts=row.Split(',');
+                if(parts.Length!=4) throw new FormatException("action");
+                int time=Number(parts[0]);
+                if(time<result.Minute || time>until) throw new FormatException("time");
+                result.Advance(time);
+                if(!result.Submit(Number(parts[1]),result.Revision,(SessionAction)Number(parts[2]),parts[3]))
+                    throw new FormatException("rejected action");
+            }
+            result.Advance(until);
+            if(result.Save()!=data) throw new FormatException("noncanonical save");
+            return result;
+        }
+        internal string Diagnostic()
+        {
+            return Save()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
+                "|"+ferry.Collected+"|"+ferry.SeatGiven+"|"+String.Join(";",ferry.Jobs.Select(j=>
+                    j.State+"/"+j.Worker+"/"+j.Arrival+"/"+j.Deadline));
+        }
+    }
+
+    public sealed partial class CivicWeek
+    {
+        internal string SessionProgress(string id)
+        {
+            return Find(id).Done+"/"+Eligible(id);
+        }
+    }
+}
