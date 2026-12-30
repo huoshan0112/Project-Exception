@@ -183,3 +183,6 @@ E2.8 至 E2.12 已有[换班会与例外协商实验](loop-plans.md)。保留原
 ## R0 · 冻结基线
 
 依本轮重构委托暂停 E2.23。[审计](audit/README.md)与[规划](audit/roadmap.md)冻结于 7c2e25d。工程验证不改变玩法约定。Tools/Foundation/check.ps1 -Baseline 在该实现上比对 41 组重放，预期复现 F01，不能作为修复通过。
+
+
+R1 已修复 F01，见 [验收记录](acceptance.md)。范围为 Campaign 的出工凭据，未统一城市时钟。

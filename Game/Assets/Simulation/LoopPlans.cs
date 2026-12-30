@@ -373,11 +373,11 @@ namespace ProjectException
             void Share(Letter old)
             {
                 var l=joint[old];
-                l.Served=true;
+                if(!l.Secondary || l.Receipt!=old.Receipt) throw new InvalidOperationException("missing share");
                 Note(l.To.Name+" 同一时段另为"+l.Sender.Name+"办理一份「"+l.Purpose+"」");
                 Deliver(l);
                 if(l.Claim!=l.Due) { if(l.Checked) Informed++; else Used++; }
-                Apply(l.Sender,l.Future,1);
+                Apply(l.Sender,l.Future,l.Receipt.Units);
                 Credit(l.Sender,l.To);
                 l.Sender.Mind.Observe("reliability/"+l.To.Id,true,Day,9);
                 if(!l.Checked && (l.Masked || l.To.Temper.Caution>=50)) Check(l,"合办后核对");
