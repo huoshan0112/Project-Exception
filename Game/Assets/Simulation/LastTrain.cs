@@ -11,7 +11,7 @@ namespace ProjectException
 
     // One shared departure with separate, public claims. A stamp secures one
     // platform only. Sound selects which stamp is read when the train arrives.
-    public sealed class TrainField
+    public sealed partial class TrainField
     {
         public const int End=18;
         internal sealed class Visitor
@@ -134,6 +134,9 @@ namespace ProjectException
         }
         internal bool Play(string command,int minute)
         {
+            if(command.StartsWith("give:",StringComparison.Ordinal)) return GiveTape(command.Substring(5),minute);
+            if(command.StartsWith("askE:",StringComparison.Ordinal) || command.StartsWith("askW:",StringComparison.Ordinal))
+                return Request(command.Substring(5),command[3]=='W',minute);
             if(!Enum.IsDefined(typeof(TrainMove),command) || minute>=End) return false;
             return Act(player,(TrainMove)Enum.Parse(typeof(TrainMove),command),minute);
         }
@@ -194,14 +197,25 @@ namespace ProjectException
                 week.ApplyField(Outcome);
             }
             else if(minute>=5 && minute%2==1)
-                foreach(var v in others) Decide(v,minute);
+                foreach(var v in others) Decide(v,minute,week.PersonalWorld);
         }
 
         // Plan from remaining actions, visible registration and broadcast.
         // Visitors can support an existing claim even if they did not submit it.
-        void Decide(Visitor v,int minute)
+        void Decide(Visitor v,int minute,CivicWeek world)
         {
-            if(v.Left) return;
+            var move=Plan(v,minute);
+            if(move==TrainMove.Leave) OfferBeforeLeaving(v,minute,world);
+            if(move.HasValue) Act(v,move.Value,minute);
+        }
+        TrainMove? Plan(Visitor v,int minute)
+        {
+            TrainMove? move=null;
+            Func<TrainMove,bool> tryMove=m=>{
+                if(!Allowed(v,m) || (Broadcast(m) && minute<available)) return false;
+                move=m; return true;
+            };
+            if(v.Left) return move;
             int remaining=(End-minute+1)/2;
             bool wantsWest=v.Aim==TrainOutcome.Evacuation ||
                 (v.Aim==TrainOutcome.Seal && (westOrder==v.Aim || (eastOrder!=v.Aim && (east!=null || (west==null && westCall)))));
@@ -209,42 +223,43 @@ namespace ProjectException
             var claimant=wantsWest?west:east;
             bool satisfied=claimant!=null && (wantsWest?westOrder:eastOrder)==v.Aim;
             bool switchNeeded=westCall!=wantsWest;
-            if(!v.Ticket) { Act(v,TrainMove.Ticket,minute);return; }
-            if(v.Room==TrainRoom.Street) { Act(v,TrainMove.Enter,minute);return; }
+            if(!v.Ticket) { tryMove(TrainMove.Ticket);return move; }
+            if(v.Room==TrainRoom.Street) { tryMove(TrainMove.Enter);return move; }
             if(satisfied)
             {
-                if(!switchNeeded) return;
+                if(!switchNeeded) return move;
                 if(v.Room==TrainRoom.Hall)
                 {
-                    if(!v.Called) Act(v,wantsWest?TrainMove.CallWest:TrainMove.CallEast,minute);
-                    else if(v.Tape && !v.Used) Act(v,wantsWest?TrainMove.West:TrainMove.East,minute);
-                    else Act(v,TrainMove.Tape,minute);
+                    if(!v.Called) tryMove(wantsWest?TrainMove.CallWest:TrainMove.CallEast);
+                    else if(v.Tape && !v.Used) tryMove(wantsWest?TrainMove.West:TrainMove.East);
+                    else tryMove(TrainMove.Tape);
                 }
-                else if(!Act(v,wantsWest?TrainMove.ReplayWest:TrainMove.ReplayEast,minute))
-                    Act(v,TrainMove.Hall,minute);
-                return;
+                else if(!tryMove(wantsWest?TrainMove.ReplayWest:TrainMove.ReplayEast))
+                    tryMove(TrainMove.Hall);
+                return move;
             }
             if(claimant!=null)
             {
-                if(v.Room!=TrainRoom.Hall) Act(v,TrainMove.Hall,minute);
-                else if(!v.Record) Act(v,TrainMove.Read,minute);
-                else Act(v,TrainMove.Leave,minute);
-                return;
+                if(v.Room!=TrainRoom.Hall) tryMove(TrainMove.Hall);
+                else if(!v.Record) tryMove(TrainMove.Read);
+                else tryMove(TrainMove.Leave);
+                return move;
             }
-            if(!v.Record) { Act(v,TrainMove.Read,minute);return; }
+            if(!v.Record) { tryMove(TrainMove.Read);return move; }
             if(v.Room==dest)
             {
-                Act(v,v.Aim==TrainOutcome.Seal?TrainMove.SignSeal:
-                    wantsWest?TrainMove.SignEvacuation:TrainMove.SignTunnel,minute);
-                return;
+                tryMove(v.Aim==TrainOutcome.Seal?TrainMove.SignSeal:
+                    wantsWest?TrainMove.SignEvacuation:TrainMove.SignTunnel);
+                return move;
             }
-            if(v.Room!=TrainRoom.Hall) { Act(v,TrainMove.Hall,minute);return; }
+            if(v.Room!=TrainRoom.Hall) { tryMove(TrainMove.Hall);return move; }
             if(switchNeeded && remaining>=3)
             {
-                if(remaining>=4 && Act(v,TrainMove.Tape,minute)) return;
-                if(Act(v,wantsWest?TrainMove.CallWest:TrainMove.CallEast,minute)) return;
+                if(remaining>=4 && tryMove(TrainMove.Tape)) return move;
+                if(tryMove(wantsWest?TrainMove.CallWest:TrainMove.CallEast)) return move;
             }
-            Act(v,wantsWest?TrainMove.West:TrainMove.East,minute);
+            tryMove(wantsWest?TrainMove.West:TrainMove.East);
+            return move;
         }
         internal bool Valid(int minute,CivicWeek week)
         {

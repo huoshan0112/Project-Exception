@@ -1,0 +1,4 @@
+{
+    "name":"ProjectException.Jiangwan",
+    "references":["ProjectException.Simulation","Unity.InputSystem","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"]
+}

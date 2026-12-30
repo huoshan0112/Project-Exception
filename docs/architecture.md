@@ -195,3 +195,7 @@ V1 从 Resources/NanHuiV1.txt 经 GameSession 显式注入，主体模拟不依�
 ## F0 · [末班车](last-train.md)
 
 GameSession.LastTrain 显式启用 TrainField。GameSession 管理行动版本、移动与时钟，TrainChoices 用人物配置和局面选择行动。界面经 TrainOptions 和 Submit 操作，禁止自行结算。SessionSnapshot 仅对该会话扩展 field1，保留 r47-a 普通会话。
+
+## F1 · [江湾站三维单局](jiangwan.md)
+
+Station 只通过 GameSession 提交设备命令、交涉和交带。逻辑层使用 Plan / Act 分开预测与裁定。距离由场景复核，同区、目标、资源与频道由模拟复核。没有新增存档字段。

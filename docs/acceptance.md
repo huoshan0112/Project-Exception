@@ -161,3 +161,7 @@ R4.5 复用 R3 的四条验收命令。Foundation 会依次运行冻结、R4 和
 ## R4.6–R4.7 · 南洄七人
 
 运行 ./Tools/check.ps1 canon 复现三轮。跨进程检查扩展到每运行时 936 点，Unity 编辑器另验。 见[人物档案与验收](r47-biographies.md)。
+
+## F1 · [江湾站三维单局](jiangwan.md)
+
+执行 Tools/jiangwan.ps1 Build 和 Review。验收 Windows 玩家、实际渲染、输入与裁定，区分脚本模拟和真人体验。

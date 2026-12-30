@@ -93,3 +93,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## F0 · [末班车](last-train.md)
 
 自动检查覆盖缺席、持票、拒绝重复提交、占频、读档、各路线开闭和行程。人工仍需验证三分钟理解、二次策略变化及三维通行。VF01–07 不整项销号。
+
+## F1 · [江湾站三维单局](jiangwan.md)
+
+VF08 检查玩家远距拒绝、同区求助、目标不符、单次使用、交接后续读和 NPC 主动接近。保留跨设备、真人试玩与极端连续快进作为待验项。
