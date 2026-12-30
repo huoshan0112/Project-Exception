@@ -7,7 +7,7 @@ namespace ProjectException
     {
         internal static void InnerBoundaries(Action<string,bool> check)
         {
-            var w=InnerLife();
+            var w=Cycles();
             w.Day=5;
             var a=w.Find("tang");
             var b=w.Find("xu");
@@ -31,9 +31,15 @@ namespace ProjectException
             w.Review(b,pair);
             check("veto keeps independent shifts",pair.All(x=>!x.Sync) &&
                 w.trace.Any(x=>x.StartsWith("合奏边界|") && x.Contains("保留分班")));
+            check("declined sync earns no memory chance",!w.Eligible(leader.Id));
             w.Link(b,leader).Hurt=0;
             w.Review(b,pair);
             check("consent allows sync",pair.All(x=>x.Sync));
+            check("no shared unlock",w.Eligible(leader.Id) && !w.Eligible(b.Id));
+            w.Review(b,pair);
+            check("attainment recorded once",w.trace.Count(x=>x.StartsWith("达成|"))==1);
+            w.Realized(b,Reflex.Include,"wrong","ignored");
+            check("wrong power not accepted",!w.Eligible(b.Id));
         }
     }
 }

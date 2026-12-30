@@ -27,6 +27,7 @@ class Tests
         if (args.Length==1 && args[0]=="motives-report") { MotiveTests.Report(); return; }
         if (args.Length==1 && args[0]=="social-report") { SocialTests.Report(); return; }
         if (args.Length==1 && args[0]=="belief-report") { BeliefTests.Report(); return; }
+        if (args.Length==1 && args[0]=="cycle-report") { CycleTests.Report(); return; }
         if (args.Length==1 && args[0]=="inner-report") { InnerTests.Report(); return; }
         if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report or cast-report or aid-report or week-report or motives-report or social-report or belief-report or inner-report");
         var e = new Scope(Method.Throw, Person.A, Person.B);
@@ -68,6 +69,7 @@ class Tests
         SocialTests.Run(Check);
         BeliefTests.Run(Check);
         InnerTests.Run(Check);
+        CycleTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }

@@ -16,7 +16,7 @@ static class BeliefTests
         Print("只听亲历",CivicWeek.Perspectives(hearsay:false));
         Print("固定第一印象",CivicWeek.Perspectives(revise:false));
         Print("只观察不影响决定",CivicWeek.Perspectives(apply:false));
-        Print("只有罗建国和沈听澜记得",w.Next("luo","shen"));
+        Print("只有罗建国和沈听澜记得",w.HistoricalNext("luo","shen"));
         Print("取消个人先入之见",CivicWeek.Perspectives(priors:false));
         Print("不能查签到",CivicWeek.Perspectives(verify:false));
     }
@@ -58,7 +58,7 @@ static class BeliefTests
         check("correct a misreading",Has(w,"许观山看唐见微 · 核实第 5 天") && Has(w,"先保自己的事 → 暂时看不清"));
         var again=w.Next(); again.Run();
         check("repeat without anchors",w.Trace.SequenceEqual(again.Trace));
-        var memory=w.Next("luo","shen");
+        var memory=w.HistoricalNext("luo","shen");
         check("no one reads audit",!memory.Recalled("luo").Any(x=>x.StartsWith("核对|") || x.StartsWith("隐情|1|路遥")));
         string actual=Decisions(w);
         check("retention changes priorities",actual!=Decisions(memory));

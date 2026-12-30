@@ -114,7 +114,7 @@ namespace ProjectException
             bool refused=host.Mind.Confidence("refused/"+c.Id,true,Day)>0;
             int introduction=host.Mind.Confidence("reference/"+c.Id,true,Day);
             int future=host.Preparing && Capacity(host)<=2 && c.Goal.Specialty==host.Goal.Last ? 13 : 0;
-            return Regard(host,c)+(social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
+            return (cycles ? Pull(Link(host,c),false) : 0)+Regard(host,c)+(social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
                 +(c.Left==0 ? 16 : 0)-(refused ? 48 : 0)+introduction/3;
         }
         readonly List<List<Citizen>> circles=new List<List<Citizen>>();
@@ -233,6 +233,7 @@ namespace ProjectException
                     foreach(var bid in group)
                     {
                         var h=bid.Host;
+                        if(cycles) Account(h,c);
                         int favor=bid.Favor ? RecallFavor(h,c) : 0;
                         bool contradiction=social && ((bid.Favor && c.Mind.Confidence("gift/"+h.Id,true,Day)>0) || CompareReceipts(bid));
                         bool requestedReturn=bid.Return;
@@ -247,6 +248,7 @@ namespace ProjectException
                             int repaid=Math.Min(Capacity(c),Units(h,c));
                             int delta=repaid-solo;
                             value+=delta*18;
+                            Realized(c,Reflex.Control,"排演","完成自办与换班的推演");
                             Log("排演",c.Name+"用观察时段比较自办与换班。自己做 "+solo+"，若"+h.Name+
                                 "兑现可得 "+repaid+"，无法预知是否兑现",c);
                         }
@@ -259,6 +261,7 @@ namespace ProjectException
                             bid.Score=-1;
                         if(social) Conscience(bid,old,contradiction);
                         ReadOffer(c,bid);
+                        if(cycles) Qualify(bid);
                         if(contradiction) projected=Forecast(c,bid);
                         Log("邀约",h.Name+" → "+c.Name+" · "+h.Task+(requestedReturn ? "，承诺第 "+bid.Due+" 天优先回班" : "，请求无偿支援"),h,c);
                         Log("权衡",c.Name+"考虑"+h.Name+" · 信任 "+trust+" · "+(bid.Score<0 ? "婉拒，已有安排、存疑或路阻" :

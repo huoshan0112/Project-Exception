@@ -19,7 +19,7 @@ static class WeekTests
     {
         var first=Play();
         Print("无人干预",first);
-        var again=first.Next("shen","xu");
+        var again=first.HistoricalNext("shen","xu");
         again.Run();
         Print("沈听澜和许观山记得上一轮",again);
         Print("第二天码头封路",Play(2));
@@ -49,7 +49,7 @@ static class WeekTests
         check("week three-person crew and exit",Has(first,"梁素琴、唐见微、许观山") && Has(first,"退盟|6|许观山"));
         check("week rehearsal with and without feasible ensemble",Has(first,"建议合奏") && Has(first,"合奏|2|") && Has(first,"保留分班"));
         check("week no player message in baseline",!Has(first,"消息|"));
-        var again=first.Next("shen","xu");
+        var again=first.HistoricalNext("shen","xu");
         check("week private recall",VoiceBook.Cast.All(id=>again.Recalled(id).Any()==(id=="shen" || id=="xu"))
             && !again.Recalled("shen").Any(x=>x.StartsWith("隐情|")) && again.Outstanding==0);
         check("week directional trust retained only by anchors",again.Trust("shen","ji")==20 && again.Trust("ji","shen")==55);

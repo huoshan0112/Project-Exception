@@ -30,6 +30,7 @@ namespace ProjectException
                 if(rehearsal)
                 {
                     int alone=Forecast(a,null);
+                    Realized(a,Reflex.Control,"排演","算出让班成本");
                     Log("换位排演",a.Name+"把自己的出场从安排里拿掉，再试只留下材料。自己原可做到 "+
                         alone+"，让出今天预计 "+(alone-cost)+"。"+b.Name+"可以自行决定何时取用",a);
                     // Route choice matters. With preparation, two pieces are sorted
@@ -42,7 +43,7 @@ namespace ProjectException
                 if(!privateHelp)
                 {
                     Log("坦白",a.Name+"向"+b.Name+"承认自己把答应的班次让给了别的安排，提出无偿补班",a,b);
-                    bool permission=Trust(b,a)+b.Temper.Solidarity/2-Guard(b)>=40;
+                    bool permission=Trust(b,a)+b.Temper.Solidarity/2-Guard(b)-(cycles ? Link(b,a).Hurt/2 : 0)>=40;
                     if(!permission)
                     {
                         t.Refused++; t.Helped=true;
