@@ -7,7 +7,7 @@ namespace ProjectException
     public sealed partial class CivicWeek
     {
         // Independent seven-day fixture, sharing the cast, biography reactions and ledger.
-        public sealed class Campaign
+        public sealed partial class Campaign
         {
             sealed class Letter
             {
@@ -49,7 +49,12 @@ namespace ProjectException
             public int Trust(string observer,string subject) { return w.Trust(observer,subject); }
             public int Progress(string id) { return w.Find(id).Done; }
             void Note(string msg) { log.Add("D"+Day+" "+msg); }
-            int Drive(Citizen a) { return a.Id==quiet ? 10 : a.Goal.Drive; }
+            int Drive(Citizen a)
+            {
+                int baseValue=a.Id==quiet?10:a.Goal.Drive;
+                return !w.cycles || !w.Changed(a) ? baseValue :
+                    Math.Max(5,Math.Min(100,baseValue+(w.lives[a].Repair?-18:15)));
+            }
             int Honesty(Citizen a) { return a.Id==candid ? 100 : a.Temper.Candor; }
             int Gap(Citizen a,bool future)
             {
@@ -80,7 +85,7 @@ namespace ProjectException
                 var need=future?a.Goal.Last:a.Goal.First;
                 var candidates=w.cast.Where(b=>a!=b && b.Goal.Specialty==need &&
                     !pending.Any(x=>x.To==b) && !letters.Any(x=>x.Sender==a && x.To==b && x.Sent==Day));
-                var target=candidates.OrderByDescending(b=>w.Seek(a,b)+w.Trust(a,b)+w.Familiar(a,b)
+                var target=candidates.OrderByDescending(b=>Feeling(a,b)-AnticipatedRefusal(a,b)+w.Seek(a,b)+w.Trust(a,b)+w.Familiar(a,b)
                     -letters.Count(x=>x.Sender==a && x.To==b && x.Slot==0)*24
                     -letters.Count(x=>x.Sender==a && x.To==b && !x.Closed)*18)
                     .ThenBy(b=>b.Id,StringComparer.Ordinal).FirstOrDefault();
@@ -89,7 +94,7 @@ namespace ProjectException
                 // An actor knows their own history of being challenged, never the other ledger.
                 int risk=letters.Count(x=>x.Sender==a && x.Checked && x.Claim!=x.Due)*30;
                 int resistance=letters.Count(x=>x.Sender==a && x.To==target && x.Slot==0)*6;
-                int pressure=urge+resistance+Math.Max(0,Day+gap-due)*4;
+                int pressure=urge+resistance-Forecast(a,target)+Math.Max(0,Day+gap-due)*4;
                 bool bluff=due>Day+1 && pressure>Honesty(a)*2+a.Temper.Caution/2+risk;
                 var l=new Letter { Sender=a, To=target, Future=future, Sent=Day, Due=due, Claim=bluff?Day+1:due };
                 // Omit the beneficiary when competition for a scarce specialist is costly.
@@ -98,6 +103,7 @@ namespace ProjectException
                 if(l.Masked) Concealed++;
                 if(bluff) Lies++;
                 letters.Add(l);
+                if(w.cycles) Record(a,target,l.Masked?"只报工种 "+need:l.Purpose,"声称期限 "+l.Claim);
                 Note(a.Name+" → "+target.Name+" 约办「"+l.Purpose+"」"+(a.Preparing && future?"（提前铺路）":"")+
                     (l.Masked?"〔只报工种，隐去用途〕":"")+"，称第"+l.Claim+"日截止"+(bluff?"〔实际第"+due+"日〕":""));
                 return l;
@@ -106,6 +112,7 @@ namespace ProjectException
             {
                 if(l.Checked) return;
                 l.Checked=true;
+                if(w.cycles) Reaction(l);
                 bool honest=l.Due==l.Claim;
                 if(!honest) Exposed++;
                 l.To.Mind.Observe("reliability/"+l.Sender.Id,honest,Day,9);
@@ -120,7 +127,7 @@ namespace ProjectException
                 int leverage=Owes(b,a)*27+((b.Left>0 && b.Need==a.Goal.Specialty)?18:0);
                 // A private task cannot trigger empathy for a purpose the recipient never saw.
                 int affinity=l.Masked ? 8-b.Temper.Caution/3 : w.Impulse(b,a,false)/2;
-                return b.Temper.Solidarity+trust-55+urgency+affinity+
+                return b.Temper.Solidarity+trust-55+Feeling(b,a)+urgency+affinity+
                     w.Familiar(b,a)+leverage-cost-(l.Checked && l.Claim!=l.Due ? 28:0);
             }
             void Book()
@@ -134,6 +141,7 @@ namespace ProjectException
                 foreach(var b in w.cast)
                 {
                     var inbox=letters.Where(l=>l.To==b && l.Sent==Day).ToList();
+                    if(w.cycles) FollowUp(b,inbox);
                     foreach(var l in inbox)
                         if(l.Claim==Day+1 && b.Temper.Caution>w.Trust(b,l.Sender)+12 &&
                             !letters.Any(x=>x.To==b && x.Sent==Day && x.Checked))
@@ -154,9 +162,11 @@ namespace ProjectException
                     foreach(var l in inbox)
                     {
                         l.Closed=true;
+                        if(w.cycles) { w.Link(l.Sender,b).Refused++; Record(b,l.Sender,"拒绝","没有预约"); }
                         Note(b.Name+" 未接"+l.Sender.Name+"的请求，意愿不足或排期冲突");
                     }
                 }
+                if(w.cycles) { Convene(); Reflect(); }
                 Peak=Math.Max(Peak,w.cast.Max(a=>letters.Count(l=>l.Sender==a && !l.Closed)));
             }
             // A public register gives dates, never motives. One player action per planning window.
@@ -186,6 +196,7 @@ namespace ProjectException
                 var a=w.Find(id);
                 if(Gap(a,future)==0) return false;
                 acted=true;
+                if(w.cycles) w.Log("玩家协助",future?a.Goal.Finish:a.Goal.Prepare,a);
                 Note("玩家协助"+a.Name+"「"+(future?a.Goal.Finish:a.Goal.Prepare)+"」");
                 Apply(a,future,1); return true;
             }
@@ -211,6 +222,7 @@ namespace ProjectException
                 if(started) throw new InvalidOperationException();
                 started=true;
                 foreach(var a in w.cast) Note(a.Name+" · "+(w.omitted==a.Id?"旧事反应关闭":histories[a.Id].Need)+" · "+a.Goal.Prepare+" → "+a.Goal.Finish);
+                if(w.cycles) Wake();
                 Book(); return this;
             }
             bool started;
@@ -219,6 +231,7 @@ namespace ProjectException
                 if(!started || Day>=7) throw new InvalidOperationException();
                 w.Day++; acted=false;
                 var busy=new HashSet<Citizen>();
+                if(w.cycles) ResolveOffers();
                 var board=new ErrandBoard();
                 foreach(var b in w.cast) board.Register(new ShiftWorker(b.Id,b.Goal.Specialty.ToString(),1,60));
                 var shifts=new Dictionary<Letter,Errand>();
@@ -238,11 +251,13 @@ namespace ProjectException
                     var a=l.Sender; var b=l.To;
                     if(shifts[l].State!=ErrandState.Done || shifts[l].Worker!=b.Id) throw new InvalidOperationException("missing worker");
                     l.Served=true;
+                    if(w.cycles) Deliver(l);
                     if(l.Masked) Note(b.Name+" 接受只列工种的任务，交件时才知道用途");
                     if(l.Claim!=l.Due) { if(l.Checked) Informed++; else Used++; }
                     Note(b.Name+" 为"+a.Name+" 办「"+l.Purpose+"」"+(l.Claim==l.Due?"":l.Checked?"，知情仍帮忙":"，尚未识破虚报")+
                         (b.Left>0?"，放下自己的「"+b.Task+"」":""));
-                    Apply(a,l.Future,2);
+                    Apply(a,l.Future,joint.ContainsKey(l)?1:2);
+                    if(joint.ContainsKey(l)) Share(l);
                     Credit(a,b);
                     a.Mind.Observe("reliability/"+b.Id,true,Day,9);
                     if(!l.Checked && (l.Masked || b.Temper.Caution>=50)) Check(l,"交件时对照存根");
@@ -262,11 +277,13 @@ namespace ProjectException
                 }
                 foreach(var a in w.cast.Where(x=>!busy.Contains(x) && x.Left>0))
                 {
+                    if(w.cycles) w.Log("自办",a.Task,a);
                     Note(a.Name+" 自办「"+a.Task+"」");
                     Apply(a,!a.Preparing,a.Need==a.Goal.Specialty?2:1);
                 }
                 foreach(var l in letters.Where(x=>!x.Closed && Gap(x.Sender,x.Future)==0))
                 { l.Closed=true; Note(l.Sender.Name+" 提前撤回第"+l.Slot+"日预约，通知"+l.To.Name); }
+                if(w.cycles) Reflect();
                 if(Day<7) Book();
             }
             internal bool Consistent()

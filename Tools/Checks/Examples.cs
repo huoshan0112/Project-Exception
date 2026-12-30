@@ -20,6 +20,7 @@ class Tests
             Console.WriteLine("t={0} {1}",s.Step,s.Notice);
             return;
         }
+        if (args.Length==1 && args[0]=="loop-report") { LoopTests.Report(); return; }
         if (args.Length==1 && args[0]=="campaign-report") { CampaignTests.Report(); return; }
         if (args.Length==1 && args[0]=="event-report") { ErrandTests.Report(); return; }
         if (args.Length==1 && args[0]=="ferry-report") { FerryMindTests.Report(); return; }
@@ -32,7 +33,7 @@ class Tests
         if (args.Length==1 && args[0]=="awakening-report") { AwakeningTests.Report(); return; }
         if (args.Length==1 && args[0]=="cycle-report") { CycleTests.Report(); return; }
         if (args.Length==1 && args[0]=="inner-report") { InnerTests.Report(); return; }
-        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or campaign-report or event-report or ferry-report or cast-report or aid-report or week-report or motives-report or social-report or belief-report or inner-report");
+        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or loop-report or campaign-report or event-report or ferry-report or cast-report or aid-report or week-report or motives-report or social-report or belief-report or inner-report");
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);
@@ -62,6 +63,7 @@ class Tests
         TransferTests.Run(Check);
         ErrandTests.Run(Check);
         CampaignTests.Run(Check);
+        LoopTests.Run(Check);
         ScopeOracle.Run(Check);
         TowerTests.Run(Check);
         FerryMindTests.Run(Check);

@@ -118,3 +118,7 @@ FerryActions 组合 Transfer、PersonalKnowledge 和 ErrandBoard。每分钟先�
 ## 七人预约实验
 
 CivicWeek.Campaign 复用目标与旧事，在独立实例中 Begin 一次，读取 Notices，选择 Assist、ShowRegister 或跳过，再 NextDay。每日新建 ErrandBoard 兑现指定预约，两次内部 Tick 分别代表派发和到场。跨日状态由 Campaign 保持。D7 后拒绝推进。Trace 与 Result 只用于开发验收。见[实验](campaign.md)。
+
+## 跨轮预约入口
+
+CivicWeek.Campaign.Loop() 开启新实验。Begin 后读取 Challenges 与 Invitations，Protect 或 Warn 消耗同一玩家窗口。NextDay 执行现场协商、定向出工、情感与共鸣，再安排后续请求。第七天结束后 Return 生成下一轮，再 Begin。独立 Campaign 构造保留旧行为。详见[运行边界](loop-plans.md)。
