@@ -12,13 +12,14 @@ namespace ProjectException
             if(team.Length<2) return;
             var members=team.Select(x=>x.Worker).ToArray();
             int total=members.Sum(x=>Units(x,host));
-            bool timing=members.Any(x=>x.Temper.Ability==Talent.Ensemble);
+            bool timing=members.Any(x=>CanUse(x) && x.Temper.Ability==Talent.Ensemble);
             bool consent=members.All(x=>Trust(x,host)>=45 || x==host);
-            var planner=members.FirstOrDefault(x=>x.Temper.Ability==Talent.Rehearse);
+            var planner=members.FirstOrDefault(x=>CanUse(x) && x.Temper.Ability==Talent.Rehearse);
             if(planner!=null && team.Length<=3 && rehearsed.Add(planner))
             {
                 int serial=Math.Min(Capacity(host),total-1);
                 int together=Math.Min(Capacity(host),total);
+                if(natural) foreach(var m in members.Where(x=>x!=planner)) Link(m,planner).SawUse=true;
                 Realized(planner,Reflex.Control,"排演","完成分班与合班的推演");
                 Log("排演",planner.Name+"花掉观察时段，为"+host.Name+"推演交接。分开做 "+serial+
                     "，同时到场 "+together+(timing && consent && together>serial ? "，建议合奏" : "，保留分班"),members);
@@ -26,6 +27,12 @@ namespace ProjectException
             if(timing && consent && Capacity(host)>=total && CanSync(host,team))
             {
                 foreach(var j in team) j.Sync=true;
+                if(natural) foreach(var m in members)
+                {
+                    minds[m].SawEnsemble=true;
+                    var performer=members.Single(x=>x.Temper.Ability==Talent.Ensemble);
+                    if(m!=performer) Link(m,performer).SawUse=true;
+                }
                 Realized(members.Single(x=>x.Temper.Ability==Talent.Ensemble),Reflex.Include,"合奏","全员同意并成功同步");
                 Log("合奏",host.Name+"的班组全员自愿，四次对拍后同步开工，省去一次交接",members);
             }

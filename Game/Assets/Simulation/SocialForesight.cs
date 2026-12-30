@@ -62,7 +62,7 @@ namespace ProjectException
                 Investment p; aims.TryGetValue(a,out p);
                 var b=cast.Where(x=>x!=a && (p==null || x!=p.Contact) && Trust(a,x)>=40)
                     .OrderByDescending(x=>Prediction(a,x)+(x.Goal.Specialty==a.Goal.Last ? 24 : 0)
-                        +(anticipate && x.Temper.Ability==Talent.Ensemble && a.Temper.Ability==Talent.Rehearse ? 32 : 0)
+                        +(anticipate && CanUse(a) && KnownEnsemble(a,x) && x.Temper.Ability==Talent.Ensemble && a.Temper.Ability==Talent.Rehearse ? 32 : 0)
                         +Familiar(a,x)).FirstOrDefault();
                 if(b==null) continue;
                 int day=p==null ? 3 : Math.Min(7,p.Ask+1);
@@ -144,6 +144,7 @@ namespace ProjectException
                 if(!Allied(w,witness) || Trust(witness,w)<50 || witness.Temper.Candor<60) continue;
                 Log("对单",witness.Name+"向"+w.Name+"出示"+bid.Host.Name+"给自己的第 "+bid.Due+" 天优先约定，两份承诺冲突",witness,w);
                 w.Mind.Observe("reliability/"+bid.Host.Id,false,Day,8);
+                if(natural) Scene(w,witness,TurningPoint.Truth,24,true,false,"主动核对名单，发现两份优先约定冲突");
                 Learn(w,bid.Host,false);
                 Notice(w,bid.Host,Sign.Conflict);
                 return true;
@@ -176,7 +177,7 @@ namespace ProjectException
         }
         int JointValue(Citizen host,Citizen partner)
         {
-            if(!anticipate || host.Temper.Ability!=Talent.Rehearse || partner.Temper.Ability!=Talent.Ensemble ||
+            if(!anticipate || !CanUse(host) || !KnownEnsemble(host,partner) || host.Temper.Ability!=Talent.Rehearse || partner.Temper.Ability!=Talent.Ensemble ||
                 Trust(host,partner)<45 || jobs[host].Host!=host || Capacity(host)<Units(host,host)+Units(partner,host)) return 0;
             return 18;
         }
