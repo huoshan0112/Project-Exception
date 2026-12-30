@@ -1,5 +1,7 @@
 # 南洄市与公交七人
 
+> 初始阵容和人物生平请先读[世界观与七人正稿 V1（含完整剧透）](canon/world-and-cast-v1.md)。本页保留旧版资料，沿用创作方法时请核对[版本说明](canon/README.md)。
+
 [世界观重构与待解问题](world-brief.md) · [含剧透的编剧档案](story-archive/README.md)
 
 [游戏方式](how-to-play.md) · [人物创作规范](characters.md) · [白塔](tower.md)
