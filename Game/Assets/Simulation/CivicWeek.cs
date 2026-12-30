@@ -34,6 +34,7 @@ namespace ProjectException
             internal string Id;
             internal Project Goal;
             internal Agenda Habit;
+            [SinceR45] internal History Story;
             internal Disposition Temper;
             internal PersonalKnowledge Mind;
             internal int Done;
@@ -55,7 +56,7 @@ namespace ProjectException
         {
             foreach(string id in roster.OrderBy(x=>x,StringComparer.Ordinal))
                 cast.Add(new Citizen { Id=id, Goal=plans[id], Habit=Agenda.Cast.Single(x=>x.Id==id),
-                    Temper=Disposition.Of(id), Mind=new PersonalKnowledge(id) });
+                    Story=defaults[id], Temper=ProfileTemper(defaults[id]), Mind=new PersonalKnowledge(id) });
             if(!cast.Select(x=>x.Id).SequenceEqual(plans.Keys.OrderBy(x=>x,StringComparer.Ordinal)))
                 throw new ArgumentException("Expected seven distinct citizens");
         }
@@ -73,6 +74,12 @@ namespace ProjectException
         {
             if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
             var next=inner ? InnerLife(mirror,feelings,change,adapt,stage) : perspectives ? Perspectives(hearsay,revise,apply,priors,verify) : social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
+            foreach(var c in next.cast)
+            {
+                var prior=Find(c.Id);
+                c.Story=prior.Story;
+                c.Temper=prior.Temper;
+            }
             next.cycles=cycles;
             if(natural) { next.StartLives(); next.director=director; next.weather=weather; }
             foreach(var c in next.cast)
@@ -102,7 +109,7 @@ namespace ProjectException
                 (notify!=null && !plans.ContainsKey(notify))) throw new InvalidOperationException();
             Day++;
             if(Day==1) foreach(var c in cast) Log("目标",c.Name+" · "+c.Goal.Prepare+" → "+c.Goal.Finish,c);
-            if(inner && Day==1) foreach(var c in cast) Log("隐愿",c.Name+" · "+(Changed(c) ? "记得上一轮的选择，"+(cycles && !lives[c].Repair ? needs[Motif(c)] : releases[Motif(c)]) : needs[Motif(c)]),c);
+            if(inner && Day==1) foreach(var c in cast) Log("隐愿",c.Name+" · "+(Changed(c) ? "记得上一轮的选择，"+(cycles && !lives[c].Repair ? c.Story.Desire : c.Story.Alternative) : c.Story.Desire),c);
             if(cycles && Day==1) Reunion();
             if(natural) Opportunities(ref closePier);
             if(notify!=null) Notify(Find(notify),closePier);

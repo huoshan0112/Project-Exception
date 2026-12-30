@@ -144,16 +144,23 @@ namespace ProjectException
                 if(l.Masked) Concealed++;
                 if(bluff) Lies++;
                 letters.Add(l);
+                if(w.GrowthEnabled && (w.Link(a,target).Caught || w.Link(a,target).Hurt>0 || w.Link(a,target).Revealed>0))
+                {
+                    bool conceal=bluff || l.Masked;
+                    int stake=Math.Min(30,14+resistance+risk/3+Math.Max(0,Day+gap-due));
+                    w.Scene(a,target,conceal?TurningPoint.Truth:TurningPoint.Trust,stake,true,conceal,
+                        conceal?"在合作受挫后仍选择隐瞒":"冒着再次被拒绝的风险说明实情");
+                }
                 if(w.cycles) Record(a,target,l.Masked?"只报工种 "+need:l.Purpose,"声称期限 "+l.Claim);
                 Note(a.Name+" → "+target.Name+" 约办「"+l.Purpose+"」"+(a.Preparing && future?"（提前铺路）":"")+
                     (l.Masked?"〔只报工种，隐去用途〕":"")+"，称第"+l.Claim+"日截止"+(bluff?"〔实际第"+due+"日〕":""));
                 return l;
             }
-            void Check(Letter l,string source)
+            void Check(Letter l,string source,bool voluntary=false)
             {
                 if(l.Checked) return;
                 l.Checked=true;
-                if(w.cycles) Reaction(l);
+                if(w.cycles) Reaction(l,voluntary);
                 bool honest=l.Due==l.Claim;
                 if(!honest) Exposed++;
                 l.To.Mind.Observe("reliability/"+l.Sender.Id,honest,Day,9);
@@ -186,7 +193,7 @@ namespace ProjectException
                     foreach(var l in inbox)
                         if(l.Claim==Day+1 && b.Temper.Caution>w.Trust(b,l.Sender)+12 &&
                             !letters.Any(x=>x.To==b && x.Sent==Day && x.Checked))
-                            Check(l,"用去今日一次事前核验");
+                            Check(l,"用去今日一次事前核验",true);
                     for(int slot=Day+1;slot<=7 && inbox.Count>0;slot++)
                     {
                         if(Reserved(b,slot)) continue;
@@ -262,7 +269,7 @@ namespace ProjectException
             {
                 if(started) throw new InvalidOperationException();
                 started=true;
-                foreach(var a in w.cast) Note(a.Name+" · "+(w.omitted==a.Id?"旧事反应关闭":histories[a.Id].Need)+" · "+a.Goal.Prepare+" → "+a.Goal.Finish);
+                foreach(var a in w.cast) Note(a.Name+" · "+(w.omitted==a.Id?"旧事反应关闭":a.Story.Need)+" · "+a.Goal.Prepare+" → "+a.Goal.Finish);
                 if(w.cycles) Wake();
                 if(city!=null) OpenDistrict();
                 Book(); return this;
@@ -328,7 +335,7 @@ namespace ProjectException
                     w.LocalWork(b);
                     Investigations++;
                     busy.Add(b);
-                    Check(suspect,"又收到同一人的请求，"+b.Name+"花一天回查旧单");
+                    Check(suspect,"又收到同一人的请求，"+b.Name+"花一天回查旧单",true);
                 }
                 foreach(var a in w.cast.Where(x=>!busy.Contains(x) && x.Left>0))
                 {

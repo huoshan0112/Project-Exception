@@ -80,7 +80,7 @@ namespace ProjectException
             {
                 var s=lives[a];
                 Log("醒来",a.Name+" · 连续记得 "+s.Continuity+" 轮 · "+
-                    (Changed(a) ? (s.Repair ? "愿意补偿" : "优先自保") : needs[Motif(a)]),a);
+                    (Changed(a) ? (s.Repair ? "愿意补偿" : "优先自保") : a.Story.Desire),a);
                 var b=cast.Where(x=>x!=a && Link(a,x).LastMeeting!=null && !Link(a,x).Recognized)
                     .OrderByDescending(x=>Link(a,x).Weight).FirstOrDefault();
                 if(b==null) continue;
@@ -159,8 +159,8 @@ namespace ProjectException
                 s.TurningDay=Day; s.Changes++; s.Repair=repair;
                 string reason=wound ? (t.Caught ? "先前听到的说辞出现矛盾" : "把工作交出去却落了空") : retreat ? "单方面记得，付出也没有回音" :
                     recover ? "接连得到帮助，愿意再试一次" : "失约后仍惦记着旧情";
-                Log("转折",a.Name+" · "+b.Name+" · "+reason+" · "+(repair ? releases[Motif(a)] :
-                    "重新抓紧自己的事，"+needs[Motif(a)]),a);
+                Log("转折",a.Name+" · "+b.Name+" · "+reason+" · "+(repair ? a.Story.Alternative :
+                    "重新抓紧自己的事，"+a.Story.Desire),a);
                 foreach(var tie in s.Bonds.Values) tie.Strain=tie.Broken=tie.Sent=tie.Received=0;
                 return;
             }

@@ -8,6 +8,7 @@ class Probe {
  static void Main(string[] args){
   Console.OutputEncoding=new UTF8Encoding(false);
   CivicWeek.Frozen=args.Contains("frozen");
+  CivicWeek.OldGrowth=args.Contains("r4");
   int errors=0,undated=0,calendar=0;
   Console.WriteLine("mode,round,accepted,bad,awake,mem,won,seats,feint,fooled,verify,pacts,transfer,ritual,variant,change,daywork,ms,hash,aims");
   var names=VoiceBook.Cast;
@@ -93,6 +94,8 @@ namespace ProjectException
 {
     public sealed partial class CivicWeek
     {
+        internal static bool OldGrowth;
+        partial void CompareR4(ref bool old) { old=OldGrowth; }
         internal static bool Frozen;
         partial void HistoricalComparison(ref bool frozen) { frozen=Frozen; }
     }

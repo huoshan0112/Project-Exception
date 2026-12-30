@@ -31,7 +31,7 @@ namespace ProjectException
     {
         internal readonly int Candor, Caution, Solidarity;
         internal readonly Talent Ability;
-        Disposition(int candor,int caution,int solidarity,Talent ability=Talent.None)
+        internal Disposition(int candor,int caution,int solidarity,Talent ability=Talent.None)
         { Candor=candor; Caution=caution; Solidarity=solidarity; Ability=ability; }
 
         static readonly Dictionary<string,Disposition> traits=new Dictionary<string,Disposition> {

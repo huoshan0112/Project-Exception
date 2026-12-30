@@ -259,7 +259,7 @@ namespace ProjectException
                         bid.Score=Affinity(c,h)+Urge(c,h,false)+value+stakes+Impulse(c,h,false)+favor-(bid.Return ? c.Temper.Caution/6 : 0);
                         if(natural) bid.Score+=WillIntervene(c,h);
                         bid.Why=bid.Favor ? "回报先前的帮助" : bid.Return ? "换第 "+bid.Due+" 天一班" : "自愿支援";
-                        if(!contradiction && Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+histories[c.Id].Need,c);
+                        if(!contradiction && Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+c.Story.Need,c);
                         if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
                             bid.Score=-1;
                         if(social) Conscience(bid,old,contradiction);

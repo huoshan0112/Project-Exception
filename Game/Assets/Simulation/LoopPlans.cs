@@ -70,7 +70,7 @@ namespace ProjectException
                 if(target==null) return;
                 FollowUps++;
                 scrutiny.Remove(b.Id+"/"+target.Sender.Id);
-                Check(target,"依照亲历优先复核");
+                Check(target,"依照亲历优先复核",true);
             }
             void Wake()
             {
@@ -113,10 +113,21 @@ namespace ProjectException
                 }
                 return penalty;
             }
-            void Reaction(Letter l)
+            void Reaction(Letter l,bool voluntary)
             {
                 var a=l.Sender; var b=l.To;
-                if(l.Claim==l.Due) { w.Log("验真",a.Name+"的登记期限相符",b); return; }
+                if(l.Claim==l.Due)
+                {
+                    if(w.GrowthEnabled && voluntary)
+                    {
+                        var tie=w.Link(b,a);
+                        bool risk=tie.Caught || tie.Hurt>0 || l.Served;
+                        tie.Respect+=risk?12:4;
+                        w.Scene(b,a,TurningPoint.Truth,risk?25:16,true,false,"核对后确认对方这次没有虚报");
+                    }
+                    w.Log("验真",a.Name+"的登记期限相符",b);
+                    return;
+                }
                 var hurt=w.Link(b,a); var shame=w.Link(a,b);
                 hurt.Hurt+=l.Served?39:21; hurt.Fear+=9; hurt.Caught=true;
                 hurt.Strain+=l.Served?32:0; hurt.Rivalry+=13;
@@ -151,8 +162,8 @@ namespace ProjectException
                 foreach(var line in w.trace.Skip(traceCursor))
                 {
                     string kind=line.Split('|')[0];
-                    if(kind=="转折") Turns++;
-                    if(kind=="变式" || kind=="转折" || kind=="觉醒" || kind=="唤回" || kind=="释怀" || kind=="放弃觉醒")
+                    if(kind=="转折" || kind=="成长") Turns++;
+                    if(kind=="成长" || kind=="变式" || kind=="转折" || kind=="觉醒" || kind=="唤回" || kind=="释怀" || kind=="放弃觉醒")
                         Note(kind+" · "+line.Substring(line.LastIndexOf('|')+1));
                 }
                 traceCursor=w.trace.Count;
@@ -215,7 +226,7 @@ namespace ProjectException
             }
             int Fit(Citizen v,Offer o)
             {
-                switch(histories[v.Id].Trigger)
+                switch(v.Story.Trigger)
                 {
                     case Reflex.Include: return 48;
                     case Reflex.Witness: return 32;
@@ -397,7 +408,7 @@ namespace ProjectException
                     // The organizer publishes a question, not a command to a hidden power.
                     foreach(var v in w.cast.Where(x=>Will(x,a)))
                     {
-                        var role=histories[v.Id].Trigger;
+                        var role=v.Story.Trigger;
                         if(role==Reflex.Recount && (!old.Checked || !bid.Checked))
                         {
                             int count=new[]{old,bid}.Count(x=>x.Claim!=x.Due);

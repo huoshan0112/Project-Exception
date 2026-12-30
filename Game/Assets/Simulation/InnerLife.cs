@@ -65,16 +65,7 @@ namespace ProjectException
         readonly Dictionary<Citizen,Self> lives=new Dictionary<Citizen,Self>();
         Tie Link(Citizen a,Citizen b) { return lives[a].To(b.Id); }
         bool Changed(Citizen a) { return inner && lives[a].TurningDay!=0; }
-        // Writing candidates, kept out of public project boards and dialogue.
-        static readonly string[] needs={
-            "希望有人敢把最后一班交给自己","想证明自己没有再漏掉一个人","想听到对方亲口答应",
-            "想让最后一个落单的人跟上","害怕被认为偏袒熟人","想保住解释原声的权利","想由自己安排最后一步"
-        };
-        static readonly string[] releases={
-            "留下可接手的余地","允许别人复核自己的答案","兑现给对方的选择权",
-            "给人拒绝合拍的余地","把责任交给第三人见证","放弃替当事人决定说法","把最后的选择留给别人"
-        };
-        int Motif(Citizen a) { return (int)histories[a.Id].Trigger; }
+        int Motif(Citizen a) { return (int)a.Story.Trigger; }
         void Feel(Citizen a,Citizen b,string cause)
         {
             var t=Link(a,b);
@@ -130,8 +121,8 @@ namespace ProjectException
                     bool protect=t.Hurt>=22 && (t.Gratitude+t.Respect>=8 || a.Temper.Solidarity>=70);
                     if(!repair && !protect) continue;
                     self.TurningDay=Day; self.Repair=repair;
-                    Log("转折",a.Name+"因与"+b.Name+"的经历，开始重新考虑「"+needs[Motif(a)]+"」 · "+
-                        (repair ? "先补上欠下的事，" : "先保护自己的选择，")+releases[Motif(a)],a);
+                    Log("转折",a.Name+"因与"+b.Name+"的经历，开始重新考虑「"+a.Story.Desire+"」 · "+
+                        (repair ? "先补上欠下的事，" : "先保护自己的选择，")+a.Story.Alternative,a);
                 }
             }
         }

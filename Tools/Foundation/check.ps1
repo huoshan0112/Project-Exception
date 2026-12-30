@@ -28,7 +28,7 @@ for($i=0;$i -lt $actual.Count;$i++){
 }
 Write-Output 'PASS frozen 41 configurations, 1720 rounds, 12040 days'
 if (!$Baseline) {
-    $current=@(& "$d\Probe.exe" 120 | ConvertFrom-Csv)
+    $current=@(& "$d\Probe.exe" 120 r4 | ConvertFrom-Csv)
     if ($LASTEXITCODE -or $current.Count -ne $actual.Count) { throw "R4 invariant failure" }
     $different=0
     for($i=0;$i -lt $actual.Count;$i++) {
@@ -41,6 +41,16 @@ if (!$Baseline) {
     }
     if (!$different) { throw "R4 had no effect" }
     Write-Output "PASS R4 41 configurations, 1720 rounds, 12040 days, $different changed traces"
+    $growth=@(& "$d\Probe.exe" 120 | ConvertFrom-Csv)
+    if ($LASTEXITCODE -or $growth.Count -ne $current.Count) { throw "growth invariant failure" }
+    $changed=0
+    for($i=0;$i -lt $growth.Count;$i++) {
+        $row=$growth[$i]
+        if ($row.mode -cne $current[$i].mode -or $row.round -ne $current[$i].round -or [int]$row.bad -ne 0) { throw "growth sample $i" }
+        if ($row.hash -cne $current[$i].hash) { $changed++ }
+    }
+    if (!$changed) { throw "no R4.5 changes" }
+    Write-Output "PASS R4.5 41 configurations, 1720 rounds, 12040 days, $changed changed traces"
 }
 } finally {$env:EXCEPTION_VOICES=$old
 foreach($f in 'Sim.dll','View.dll','Probe.exe'){ $p=Join-Path $d $f; if(Test-Path -LiteralPath $p){Remove-Item -LiteralPath $p} }

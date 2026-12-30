@@ -8,22 +8,6 @@ namespace ProjectException
     {
         // Candidate recollections for the fixture. Only the owner sees this text.
         enum Reflex { Handoff, Recount, Consent, Include, Witness, Edit, Control }
-        sealed class History
-        {
-            internal readonly Reflex Trigger;
-            internal readonly string Memory, Need;
-            internal History(Reflex trigger,string memory,string need)
-            { Trigger=trigger; Memory=memory; Need=need; }
-        }
-        static readonly Dictionary<string,History> histories=new Dictionary<string,History> {
-            {"luo",new History(Reflex.Handoff,"替同事答应了末班接驳，回来才知道没人去接","先把接手的人等来")},
-            {"liang",new History(Reflex.Recount,"班级总人数没错，漏登和重复登记各有一人","原始记录要有人逐项复核")},
-            {"ji",new History(Reflex.Consent,"替沉默的人点了头，那人后来一直没有回来签字","宁愿付出代价也要拿到本人承诺")},
-            {"shen",new History(Reflex.Include,"那天合照里有七个人，录音里只有六个人的声音","先给没被叫到的人留一个位置")},
-            {"xu",new History(Reflex.Witness,"一次让熟人先看伤，过后找不到人说明当时的轻重","越熟悉的人越要让别人看见过程")},
-            {"tang",new History(Reflex.Edit,"撤掉了当事人最后的停顿，成片里犹豫听起来像同意","要把原声找回来，也想自己决定剪法")},
-            {"lu",new History(Reflex.Control,"改了临场规则保住队伍，却让候补的人没再上场","想把最后一步留在自己手里")}
-        };
         bool personal;
         string omitted;
         public static CivicWeek Personal(string omit=null)
@@ -31,7 +15,7 @@ namespace ProjectException
             if(omit!=null && !plans.ContainsKey(omit)) throw new ArgumentException();
             return new CivicWeek { personal=true, omitted=omit };
         }
-        bool Has(Citizen c,Reflex r) { return personal && c.Id!=omitted && histories[c.Id].Trigger==r; }
+        bool Has(Citizen c,Reflex r) { return personal && c.Id!=omitted && c.Story.Trigger==r; }
 
         // Only own evidence and the public project board are inputs.
         int Impulse(Citizen c,Citizen h,bool promise)
@@ -40,7 +24,7 @@ namespace ProjectException
             bool own=c==h;
             bool close=Trust(c,h)>55 || Familiar(c,h)>0;
             bool hurt=c.Mind.Past.Concat(c.Mind.Now).Any(x=>x.Topic=="reliability/"+h.Id && !x.Value);
-            switch(histories[c.Id].Trigger)
+            switch(c.Story.Trigger)
             {
                 case Reflex.Handoff: return promise ? 36 : own ? -12 : h.Need==Skill.Transit ? 29 : 7;
                 case Reflex.Recount: return h.Need==Skill.Records ? 32 : own ? 12 : -12;
@@ -58,7 +42,7 @@ namespace ProjectException
             if(!personal || a.Id==omitted) return 0;
             bool saidNo=a.Mind.Confidence("refused/"+b.Id,true,Day)>0;
             bool close=Familiar(a,b)>0 || Allied(a,b);
-            switch(histories[a.Id].Trigger)
+            switch(a.Story.Trigger)
             {
                 case Reflex.Handoff: return close ? 42 : b.Need==Skill.Transit ? 12 : 0;
                 case Reflex.Recount: return b.Goal.Specialty==Skill.Records ? 28 : 0;
@@ -92,7 +76,7 @@ namespace ProjectException
         {
             foreach(var a in cast)
             {
-                var story=histories[a.Id];
+                var story=a.Story;
                 if(a.Id!=omitted) Log("往事",a.Name+" · "+story.Memory+"。"+story.Need,a);
                 // Choose a partner for the bottleneck after the gate, including the
                 // cost of missing today's shift. A day of help is never free.
