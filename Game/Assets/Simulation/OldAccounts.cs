@@ -30,12 +30,14 @@ namespace ProjectException
                     listener.HeardClaim=false;
                     listener.Respect+=5;
                 }
+                if(natural) Scene(a,b,TurningPoint.Truth,29,true,false,"承认自己隐瞒过失约");
                 t.Lied=false;
                 return;
             }
             if(!t.Lied && (t.Revealed>0 || a.Temper.Candor>=60 || !t.Missed || (Changed(a) && lives[a].Repair))) return;
             Log(t.Lied ? "圆谎" : "掩饰",a.Name+"为争取"+b.Name+"的班，决定隐瞒一次缺席",a);
             Log("说辞",a.Name+"对"+b.Name+"说，过去答应你的班我一次也没缺过",a,b);
+            if(natural) Scene(a,b,TurningPoint.Truth,24,true,true,"明知自己缺席过，仍然保证从未失约");
             t.Lied=listener.HeardClaim=true;
             // A listener may remember being stood up, but cannot inspect the speaker.
             if(listener.SawMiss) Expose(a,b);
@@ -51,7 +53,7 @@ namespace ProjectException
         void Qualify(Shift bid)
         {
             var a=bid.Worker; var b=bid.Host;
-            if(!Changed(a) || bid.Score<0) return;
+            if(!Changed(a) || bid.Score<0 || (!CanUse(a) && !Has(a,Reflex.Handoff))) return;
             var t=Link(a,b);
             bool repair=lives[a].Repair;
             string why=null;

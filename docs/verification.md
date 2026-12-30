@@ -58,6 +58,18 @@ V20–V23 在[九分钟车站](../Tools/Checks/ConcourseTests.cs)已有对照检
 
 运行 `./Tools/check.ps1 inner-report`。依次检查原局、关闭二阶推测、移除情感影响、固定执念、保留旧能力、关闭选择性引导和两人带记忆组。每组 49 条行动、49 条进度、294 条有方向的印象。检查第五天行动及收件数量，不能只比最终分数。补班遭拒和合奏退出另用 InnerBoundaryTests 构造，常规组合未观察到这两种拒绝。
 
+## 自然觉醒验收
+
+在仓库根目录用 PowerShell 7 复现。报告仅包含独立排班模拟。
+
+```powershell
+./Tools/check.ps1
+./Tools/check.ps1 awakening-report | Set-Content -Encoding utf8NoBOM "$env:TEMP/awakening.txt"
+python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
+```
+
+种子 17 的十二轮应有 588 次个人行动，29 人次觉醒，16 人次成功使用能力。每轮首次使用必须晚于觉醒结算，未使用仍带走个人经历。另看 AwakeningTests 的固定边界。下节仅回放旧 D23。
+
 ## 连续轮回
 
 运行 `./Tools/check.ps1` 与 `./Tools/check.ps1 cycle-report`。主线十轮共 490 次行动，48 人次达成，41 人次符合留存条件，末轮只计资格不展示下一轮。另测 128 种过滤名单及 30 轮长跑。拒绝同步、其他参与者、错误能力、重复登记、上轮已达成、指定不合格姓名都不能额外授予机会。

@@ -6,6 +6,7 @@ namespace ProjectException
 {
     public sealed partial class CivicWeek
     {
+        internal static CivicWeek BeforeAwakening() { var w=InnerLife(); w.cycles=true; return w; }
         // Old injected-memory experiments exist only in the check executable.
         internal CivicWeek HistoricalNext(params string[] ids)
         {
@@ -24,7 +25,7 @@ static class CycleTests
     }
     public static void Report()
     {
-        var first=Finish(CivicWeek.Cycles());
+        var first=Finish(CivicWeek.BeforeAwakening());
         var w=first;
         for(int i=1;i<=10;i++)
         {
@@ -38,7 +39,7 @@ static class CycleTests
     }
     public static void Run(Action<string,bool> check)
     {
-        var first=Finish(CivicWeek.Cycles());
+        var first=Finish(CivicWeek.BeforeAwakening());
         var single=first.Next("lu");
         var legacy=Finish(CivicWeek.InnerLife());
         check("old modes cannot grant memory",!legacy.Next("lu").Recalled("lu").Any());

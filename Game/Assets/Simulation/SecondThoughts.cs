@@ -26,7 +26,7 @@ namespace ProjectException
                 // Reframing someone else's story is tempting for a natural editor.
                 // An explicit refusal takes precedence over making ourselves feel better.
                 if(Has(a,Reflex.Edit) && Changed(a)) privateHelp=false;
-                bool rehearsal=adapt && Changed(a) && a.Temper.Ability==Talent.Rehearse && rehearsed.Add(a);
+                bool rehearsal=adapt && CanUse(a) && Changed(a) && a.Temper.Ability==Talent.Rehearse && rehearsed.Add(a);
                 if(rehearsal)
                 {
                     int alone=Forecast(a,null);
@@ -35,7 +35,7 @@ namespace ProjectException
                         alone+"，让出今天预计 "+(alone-cost)+"。"+b.Name+"可以自行决定何时取用",a);
                     // Route choice matters. With preparation, two pieces are sorted
                     // off-site by the worker; no knowledge of the receiver's plans.
-                    if(Capacity(b)>=2) will+=14;
+                    if(Capacity(b)>=2) will+=Guarded(a) ? 6 : 14;
                 }
                 Log("两难",a.Name+"想补偿"+b.Name+"。补偿 "+will+" / 原计划 "+jobs[a].Score+
                     "，估计对方对自己 "+(mirror ? t.Reputation.ToString() : "未知"),a);
@@ -43,7 +43,11 @@ namespace ProjectException
                 if(!privateHelp)
                 {
                     Log("坦白",a.Name+"向"+b.Name+"承认自己把答应的班次让给了别的安排，提出无偿补班",a,b);
+                    if(natural) Scene(a,b,TurningPoint.Truth,30,true,false,"冒着被拒绝的风险坦白失约，主动放弃回报");
                     bool permission=Trust(b,a)+b.Temper.Solidarity/2-Guard(b)-(cycles ? Link(b,a).Hurt/2 : 0)>=40;
+                    if(natural) Scene(b,a,permission ? TurningPoint.Trust : TurningPoint.Truth,
+                        permission ? 26 : 25,true,!permission,permission ?
+                        "知道对方曾经失约，仍愿意重新托付" : "即使需要帮忙，也拒绝用一班补偿换取和解");
                     if(!permission)
                     {
                         t.Refused++; t.Helped=true;
@@ -82,11 +86,11 @@ namespace ProjectException
         bool CanSync(Citizen host,Shift[] team)
         {
             if(!inner || !adapt) return true;
-            foreach(var j in team.Where(x=>x.Worker.Temper.Ability==Talent.Ensemble && Changed(x.Worker)))
+            foreach(var j in team.Where(x=>x.Worker.Temper.Ability==Talent.Ensemble && (natural || Changed(x.Worker))))
             {
                 var leader=j.Worker;
                 bool ready=team.All(x=>x.Worker==leader ||
-                    (Trust(x.Worker,leader)>=50 && Link(x.Worker,leader).Hurt<20 && !x.Amends));
+                    (Trust(x.Worker,leader)>=(Guarded(leader) ? 65 : 50) && Link(x.Worker,leader).Hurt<20 && !x.Amends));
                 Log("合奏边界",leader.Name+(ready ? "等到伙伴确认后才起拍" :
                     "不再把别人到场当作愿意合拍，保留分班"),leader);
                 if(!ready) return false;

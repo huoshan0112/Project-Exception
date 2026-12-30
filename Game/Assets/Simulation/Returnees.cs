@@ -6,17 +6,18 @@ namespace ProjectException
     public sealed partial class CivicWeek
     {
         bool cycles;
-        public static CivicWeek Cycles()
+        public static CivicWeek Cycles(int seed=17,bool schedule=true)
         {
             var w=InnerLife();
-            w.cycles=true;
+            w.cycles=true; w.StartLives(); w.weather=(uint)seed; w.director=schedule;
             return w;
         }
         internal sealed partial class Tie
         {
+            internal int Intuition;
             internal int Attachment, Longing, Rivalry, Strain;
             internal string Latest, LastMeeting;
-            internal bool Recognized, Asked, Lied, HeardClaim, Caught;
+            internal bool SawUse, Recognized, Asked, Lied, HeardClaim, Caught;
             internal int Broken, Received, Sent;
             internal bool SawMiss, Missed;
             internal int Weight { get { return Attachment+Longing+Guilt+Hurt+Gratitude+Reliance; } }
@@ -40,6 +41,7 @@ namespace ProjectException
         // Experimental anchor: unfinished emotional business, never a public flag.
         bool Anchor(Citizen a)
         {
+            if(natural) return minds[a].Power.Awakened;
             return achieved.Contains(a) && lives[a].Bonds.Values.Any(t=>t.Latest!=null &&
                 (t.Guilt+t.Longing>=16+5*lives[a].Continuity || t.Hurt+t.Rivalry>=26+5*lives[a].Continuity ||
                 t.Attachment+t.Gratitude>=82+22*lives[a].Continuity || (t.Caught && t.HeardClaim) || t.Lied));
@@ -52,6 +54,7 @@ namespace ProjectException
         void Encounter(Citizen a,Citizen b,bool served)
         {
             var t=Link(a,b); var u=Link(b,a);
+            if(natural) Experience(a,b,served);
             t.Latest=u.Latest="上轮第 "+Day+" 天"+a.Name+
                 (served ? "支援" : "失约于")+b.Name+"的「"+b.Task+"」";
             if(served)
@@ -101,7 +104,7 @@ namespace ProjectException
         {
             int comfort=t.Attachment/2+t.Longing/2+(t.Recognized ? 14 : 0);
             int caution=t.Rivalry/2+t.Strain/2+(t.Caught ? 32 : 0);
-            return Math.Min(30,Math.Max(-45,comfort-(owed ? caution/3 : caution)));
+            return t.Intuition+Math.Min(30,Math.Max(-45,comfort-(owed ? caution/3 : caution)));
         }
         void AfterHours()
         {
@@ -123,8 +126,10 @@ namespace ProjectException
                     }
                 }
                 Evolve(a);
+                if(natural) Consider(a);
                 if(Day!=7) continue;
-                trace.Add("回望|"+Day+"|"+a.Name+" · "+(Anchor(a) ? "符合留存条件" : achieved.Contains(a) ? "有机会，未留存" : "未达成例外，无机会")+" · 累计转折 "+s.Changes);
+                if(natural) trace.Add("轮末|"+Day+"|"+a.Name+" · "+(Anchor(a) ? "留存" : "中断")+" · "+(achieved.Contains(a) ? "已使用" : "未使用"));
+                else trace.Add("回望|"+Day+"|"+a.Name+" · "+(Anchor(a) ? "符合留存条件" : achieved.Contains(a) ? "有机会，未留存" : "未达成例外，无机会")+" · 累计转折 "+s.Changes);
                 foreach(var b in cast.Where(x=>x!=a))
                 {
                     var t=Link(a,b);
@@ -148,6 +153,8 @@ namespace ProjectException
                 if(!wound && !amend && !recover && !retreat) continue;
                 bool repair=!wound && !retreat;
                 if(Changed(a) && s.Repair==repair) continue;
+                if(natural && (wound || retreat))
+                    Scene(a,b,TurningPoint.Abandonment,25,true,true,"不再把自己的安排交给对方");
                 s.TurningDay=Day; s.Changes++; s.Repair=repair;
                 string reason=wound ? (t.Caught ? "先前听到的说辞出现矛盾" : "把工作交出去却落了空") : retreat ? "单方面记得，付出也没有回音" :
                     recover ? "接连得到帮助，愿意再试一次" : "失约后仍惦记着旧情";

@@ -114,7 +114,7 @@ namespace ProjectException
             bool refused=host.Mind.Confidence("refused/"+c.Id,true,Day)>0;
             int introduction=host.Mind.Confidence("reference/"+c.Id,true,Day);
             int future=host.Preparing && Capacity(host)<=2 && c.Goal.Specialty==host.Goal.Last ? 13 : 0;
-            return (cycles ? Pull(Link(host,c),false) : 0)+Regard(host,c)+(social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
+            return Opportunity(host,c)+(cycles ? Pull(Link(host,c),false) : 0)+Regard(host,c)+(social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
                 +(c.Left==0 ? 16 : 0)-(refused ? 48 : 0)+introduction/3;
         }
         readonly List<List<Citizen>> circles=new List<List<Citizen>>();
@@ -241,7 +241,7 @@ namespace ProjectException
                         int baseline=Forecast(c,null), projected=Forecast(c,bid);
                         bool nextStage=c.Preparing && Capacity(c)<=bid.Due-Day && h.Goal.Specialty==c.Goal.Last;
                         int value=bid.Return ? (Units(h,c)*18+15+(nextStage ? 13 : 0))*trust/55-(bid.Due-Day-1)*6 : 0;
-                        if(c.Temper.Ability==Talent.Rehearse && bid.Return && wave==0 &&
+                        if(CanUse(c) && c.Temper.Ability==Talent.Rehearse && bid.Return && wave==0 &&
                             !(social && bids.Any(x=>x.Host==c && JointValue(c,x.Worker)>0)) && rehearsed.Add(c))
                         {
                             int solo=Math.Min(Capacity(c),Units(c,c));
@@ -255,6 +255,7 @@ namespace ProjectException
                         int stakes=(projected-baseline)*c.Goal.Drive/7;
                         if(baseline==c.Goal.Total && projected<baseline) stakes-=c.Goal.Drive/2;
                         bid.Score=Affinity(c,h)+Urge(c,h,false)+value+stakes+Impulse(c,h,false)+favor-(bid.Return ? c.Temper.Caution/6 : 0);
+                        if(natural) bid.Score+=WillIntervene(c,h);
                         bid.Why=bid.Favor ? "回报先前的帮助" : bid.Return ? "换第 "+bid.Due+" 天一班" : "自愿支援";
                         if(!contradiction && Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+histories[c.Id].Need,c);
                         if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))

@@ -64,6 +64,18 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 
 核对[第八批](npc.md)的第三天误判与第五天分支。匿名收件不可泄露姓名。旧排演只交付 1 点，新用法交付 2 点，沈听澜两组都完成 9/9。关闭情感影响时路遥达到 10/11。分别确认主动补偿花掉一班、拒绝合奏不会被强制同步。
 
+## 自然觉醒验收
+
+在仓库根目录用 PowerShell 7 复现。报告仅包含独立排班模拟。
+
+```powershell
+./Tools/check.ps1
+./Tools/check.ps1 awakening-report | Set-Content -Encoding utf8NoBOM "$env:TEMP/awakening.txt"
+python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
+```
+
+种子 17 的十二轮应有 588 次个人行动，29 人次觉醒，16 人次成功使用能力。每轮首次使用必须晚于觉醒结算，未使用仍带走个人经历。另看 AwakeningTests 的固定边界。下节仅回放旧 D23。
+
 ## 十轮无人干预
 
 按[第九批](npc.md)复验。逐轮对读「达成」「回望」与下一轮「醒来」。第五轮唐见微有机会但未留下，第六轮许观山试探失败。对照组仅路遥记得时他完成 8/11，双方都记得时完成 11/11。验收覆盖逻辑，Unity 启动仍只验证夜桥。

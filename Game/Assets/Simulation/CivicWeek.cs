@@ -62,6 +62,8 @@ namespace ProjectException
         Citizen Find(string id) { return cast.Single(x=>x.Id==id); }
         public IEnumerable<string> Recalled(string id) { return Find(id).Previous.AsReadOnly(); }
         public int Trust(string owner,string other) { return Find(owner).Mind.TrustFor(other,Day); }
+        // In the current simulation an input list cannot force OR suppress memory.
+        // Historical test fixtures alone retain the old mask semantics.
         public CivicWeek Next(params string[] anchors)
         {
             return ResetWeek(anchors,false);
@@ -71,15 +73,17 @@ namespace ProjectException
             if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
             var next=inner ? InnerLife(mirror,feelings,change,adapt,stage) : perspectives ? Perspectives(hearsay,revise,apply,priors,verify) : social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
             next.cycles=cycles;
+            if(natural) { next.StartLives(); next.director=director; next.weather=weather; }
             foreach(var c in next.cast)
             {
                 var was=Find(c.Id);
-                bool keep=anchors.Contains(c.Id) && (cycles ? Anchor(was) : historicalFixture);
+                bool keep=natural ? Anchor(was) : anchors.Contains(c.Id) && (cycles ? Anchor(was) : historicalFixture);
                 c.Mind=was.Mind.Next(keep);
                 if(perspectives) next.views[c]=views[was].Next(keep);
                 if(inner && keep) next.lives[c]=lives[was].Carry();
                 if(cycles && keep) next.Remember(c);
-                if(keep) c.Previous.AddRange(was.Diary);
+                if(natural) PassOn(was,next,c,keep);
+                else if(keep) c.Previous.AddRange(was.Diary);
             }
             return next;
         }
@@ -98,6 +102,7 @@ namespace ProjectException
             if(Day==1) foreach(var c in cast) Log("目标",c.Name+" · "+c.Goal.Prepare+" → "+c.Goal.Finish,c);
             if(inner && Day==1) foreach(var c in cast) Log("隐愿",c.Name+" · "+(Changed(c) ? "记得上一轮的选择，"+(cycles && !lives[c].Repair ? needs[Motif(c)] : releases[Motif(c)]) : needs[Motif(c)]),c);
             if(cycles && Day==1) Reunion();
+            if(natural) Opportunities(ref closePier);
             if(notify!=null) Notify(Find(notify),closePier);
             if(personal && Day==1) Prepare();
             if(social && reserves && Day==1) SoundOut();
@@ -105,6 +110,7 @@ namespace ProjectException
             Negotiate();
             if(perspectives) attendance.Add(Day,new Dictionary<string,bool>());
             Work(closePier,revoke);
+            if(natural) request=null;
             if(inner) Reflect();
             if(cycles) AfterHours();
             if(perspectives) EndDay();

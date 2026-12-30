@@ -7,7 +7,7 @@ namespace ProjectException
     {
         internal static void InnerBoundaries(Action<string,bool> check)
         {
-            var w=Cycles();
+            var w=BeforeAwakening();
             w.Day=5;
             var a=w.Find("tang");
             var b=w.Find("xu");
