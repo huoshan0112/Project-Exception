@@ -87,3 +87,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## 渡口 E1 / E2
 
 运行 `./Tools/check.ps1`。ErrandTests 覆盖 837 组时序组合、反向注册、三层委托、私约、撤回、时限和局部信息。运行 `./Tools/check.ps1 event-report` 与 [17 组记录](event-trace.txt) 对照。[离线回放](event-report.html) 内的 trace 是同一文本的 JSON 字符串，更新时同步替换。此项不包含 Unity 实机验收。
+
+## 七日预约 E2.5 至 E2.7
+
+运行 `./Tools/check.ps1 campaign-report` 对照[十组日志](campaign-trace.txt)。`./Tools/check.ps1` 内 CampaignTests 检查七个人 × 两阶段 × 128 种日期组合、顺序置换、登记证据与私人反应。回放 HTML 内 trace 使用同一日志的 JSON 字符串。未做 Unity 实机验收。
