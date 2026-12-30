@@ -7,7 +7,7 @@
 关闭占用同一工程的编辑器。PowerShell 中设置本机 Unity 路径，依次运行。
 
 ~~~powershell
-$editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
+$editor = 'D:\Unity\Hub\Editor\2022.3.62f3\Editor\Unity.exe'
 ./Tools/check.ps1
 ./Tools/unity-check.ps1 -Editor $editor -Task Initialize
 ./Tools/unity-check.ps1 -Editor $editor -Task Build
@@ -17,7 +17,7 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 | 环节 | 证据与限制 |
 |---|---|
 | 规则 | [检查集](../Tools/Checks/) 验证范围包含、边界、重置、七日协议、渡口、预览和回放。以实际输出计数，枚举的组合不重复计数 |
-| Initialize | 打开已提交场景，检查主相机、夜桥组件和 URP 材质 |
+| Initialize | 打开已提交场景，检查缺失脚本、主相机、夜桥组件、URP 渲染器、材质和后处理配置。Build 也先运行这组检查 |
 | Build | 生成 Game/Builds/Windows/NightBridge.exe。保留同目录依赖，勿分发备份文件夹 |
 | Smoke | 运行独立玩家程序检查六个目标的射线选取、镜头避障、落点碰撞、能力反馈、胜负与重置，渲染相机图像。日志位于 Game/Logs。离屏相机不包括 IMGUI，也不证明真实键鼠体验 |
 

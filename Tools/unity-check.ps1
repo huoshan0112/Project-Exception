@@ -13,6 +13,9 @@ if ($Task -eq "Smoke") {
     $options="-batchmode -nightBridgeCheck -screen-fullscreen 0 -screen-width 1280 -screen-height 720"
     $marker="NIGHTBRIDGE_CHECK_OK"
 } else {
+    $expected=((Get-Content (Join-Path $project "ProjectSettings/ProjectVersion.txt") -First 1) -split ": ")[1]
+    $actual=(Get-Item -LiteralPath $Editor).VersionInfo.ProductVersion -split "_" | Select-Object -First 1
+    if (!$expected -or $actual -ne $expected) { throw "Expected Unity $expected, got $actual" }
     $app=$Editor
     $method=if ($Task -eq "Initialize") { "Initialize" } else { "Windows" }
     $marker=if ($Task -eq "Initialize") { "NIGHTBRIDGE_READY" } else { "NIGHTBRIDGE_BUILT" }

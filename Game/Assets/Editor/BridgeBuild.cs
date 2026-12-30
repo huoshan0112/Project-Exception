@@ -15,10 +15,25 @@ public static class BridgeBuild
     public static void Initialize()
     {
         if(!Application.isBatchMode) throw new InvalidOperationException("Run in batch mode.");
-        EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        foreach(var root in scene.GetRootGameObjects())
+            foreach(var node in root.GetComponentsInChildren<Transform>(true))
+                if(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(node.gameObject)>0)
+                    throw new InvalidOperationException("Missing script on "+node.name);
         var lab=UnityEngine.Object.FindAnyObjectByType<NightBridgeLab>();
         if(!lab || !Camera.main || !GraphicsSettings.defaultRenderPipeline)
             throw new InvalidOperationException("Missing bridge, camera or pipeline");
+        var pipeline=GraphicsSettings.defaultRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+        if(!pipeline || pipeline.scriptableRenderer==null)
+            throw new InvalidOperationException("Missing URP renderer");
+        var renderer=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRendererData>(
+            "Assets/NightBridge/Rendering/PC_Renderer.asset");
+        if(!renderer || !renderer.postProcessData || renderer.rendererFeatures.Exists(feature=>!feature))
+            throw new InvalidOperationException("Missing renderer feature or post-processing data");
+        var volume=UnityEngine.Object.FindAnyObjectByType<Volume>();
+        if(!volume || !volume.sharedProfile || volume.sharedProfile.components.Count==0 ||
+           volume.sharedProfile.components.Exists(component=>!component))
+            throw new InvalidOperationException("Invalid bridge volume profile");
         var mat=new SerializedObject(lab).FindProperty("surface").objectReferenceValue as Material;
         if(!mat || !mat.shader || mat.shader.name!="Universal Render Pipeline/Lit")
             throw new InvalidOperationException("Missing URP material");
@@ -29,6 +44,7 @@ public static class BridgeBuild
     {
         if(!Application.isBatchMode) throw new InvalidOperationException("Run in batch mode.");
         if(!File.Exists(ScenePath)) throw new FileNotFoundException(ScenePath);
+        Initialize();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
             scenes=new[]{ScenePath},target=BuildTarget.StandaloneWindows64,
             locationPathName="Builds/Windows/NightBridge.exe",
