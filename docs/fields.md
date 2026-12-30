@@ -1,6 +1,6 @@
 # 异场 · 核心玩法构造书
 
-[项目构造书](plan.md) · [开发顺序](audit/roadmap.md) · [验收](verification.md) · [白塔判据](tower.md)
+[末班车操作与边界](last-train.md) · [项目构造书](plan.md) · [开发顺序](audit/roadmap.md) · [验收](verification.md) · [白塔判据](tower.md)
 
 D25 确认异场为未来核心玩法。下文区分产品方向、原型假设和待裁定问题。不得凭本页标记运行时完成。
 

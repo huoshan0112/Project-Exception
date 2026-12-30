@@ -18,6 +18,9 @@ namespace ProjectException
     [AttributeUsage(AttributeTargets.Field)]
     internal sealed class SinceR47Attribute : Attribute {}
 
+    [AttributeUsage(AttributeTargets.Field)]
+    internal sealed class SinceFieldAttribute : Attribute {}
+
     public sealed partial class GameSession
     {
         // Closed graph format. No input type names, assembly loading, callbacks or polymorphic construction.
@@ -25,6 +28,7 @@ namespace ProjectException
         const string LegacyHeader="world-1|r3.4-a|";
         const string R4Header="world-1|r4-a|";
         const string R45Header="world-1|r45-a|";
+        const string FieldHeader="world-1|field1|";
         const string Header="world-1|r47-a|";
         const int MaxBytes=16*1024*1024;
         static readonly Encoding Utf=new UTF8Encoding(false,true);
@@ -155,6 +159,7 @@ namespace ProjectException
                 {
                     fields=t.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)
                         .Where(x=>version>=4 || !x.IsDefined(typeof(SinceR4Attribute),false))
+                        .Where(x=>version>=7 || !x.IsDefined(typeof(SinceFieldAttribute),false))
                         .Where(x=>version>=6 || !x.IsDefined(typeof(SinceR47Attribute),false))
                         .Where(x=>version>=5 || !x.IsDefined(typeof(SinceR45Attribute),false))
                         .OrderBy(x=>x.Name,StringComparer.Ordinal).ToArray();
@@ -174,7 +179,7 @@ namespace ProjectException
         {
             using(var sha=SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(bytes));
         }
-        public string Save() { return Encode(6); }
+        public string Save() { return Encode(train==null?6:7); }
         string Encode(int version)
         {
             using(var buffer=new MemoryStream())
@@ -184,7 +189,7 @@ namespace ProjectException
                 new Graph(writer,null,mode,version).Root(this);
                 if(buffer.Length>MaxBytes) throw new InvalidOperationException("snapshot too large");
                 var bytes=buffer.ToArray();
-                return (version==3?LegacyHeader:version==4?R4Header:version==5?R45Header:Header)+Checksum(bytes)+"|"+Convert.ToBase64String(bytes);
+                return (version==3?LegacyHeader:version==4?R4Header:version==5?R45Header:version==7?FieldHeader:Header)+Checksum(bytes)+"|"+Convert.ToBase64String(bytes);
             }
         }
         public static GameSession Load(string data)
@@ -192,8 +197,9 @@ namespace ProjectException
             if(data!=null && data.StartsWith(Format+"|",StringComparison.Ordinal)) return ImportReplay(data);
             bool legacy=data!=null && data.StartsWith(LegacyHeader,StringComparison.Ordinal);
             int version=legacy ? 3 : data!=null && data.StartsWith(R4Header,StringComparison.Ordinal) ? 4 :
-                data!=null && data.StartsWith(R45Header,StringComparison.Ordinal) ? 5 : 6;
-            var header=legacy?LegacyHeader:version==4?R4Header:version==5?R45Header:Header;
+                data!=null && data.StartsWith(R45Header,StringComparison.Ordinal) ? 5 :
+                data!=null && data.StartsWith(FieldHeader,StringComparison.Ordinal) ? 7 : 6;
+            var header=legacy?LegacyHeader:version==4?R4Header:version==5?R45Header:version==7?FieldHeader:Header;
             if(data==null || data.Length>MaxBytes*2 || !data.StartsWith(header,StringComparison.Ordinal))
                 throw new FormatException("unsupported snapshot");
             int pos=header.Length+44;
@@ -215,6 +221,9 @@ namespace ProjectException
                     var week=mode==ScheduleMode.Station ? ((StationSchedule)s.schedule).week :
                         ((DistrictSchedule)s.schedule).week.PersonalWorld;
                     week.CheckIdentity(legacy,version<5);
+                    if(version==7 && (mode!=ScheduleMode.District || s.train==null ||
+                        (s.train.Inside && (s.Moving || !s.district)) || !s.train.Valid(s.Minute,week)))
+                        throw new FormatException("invalid field");
                     return s;
                 }
                 catch(EndOfStreamException ex) { throw new FormatException("truncated",ex); }

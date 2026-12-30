@@ -13,6 +13,13 @@ class Tests
     }
     static void Main(string[] args)
     {
+        if(args.Length==1 && args[0]=="last-train") { TrainChecks.Play();return; }
+        if(args.Length==1 && args[0]=="train")
+        {
+            try { TrainChecks.Run(Check,true); }
+            catch(Exception failure) { Console.WriteLine("FAIL "+failure.Message+" "+failure.StackTrace); Environment.ExitCode=1; }
+            return;
+        }
         if(args.Length==1 && args[0]=="canon") { CivicWeek.CanonChecks(Check,true); return; }
         if (args.Length==2 && args[0]=="replay")
         {

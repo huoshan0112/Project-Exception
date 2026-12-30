@@ -8,6 +8,7 @@ static class SnapshotChecks
     {
         CivicWeek.ContinuityChecks(test);
         CivicWeek.CanonChecks(test,false);
+        TrainChecks.Run(test,false);
         foreach(ScheduleMode mode in Enum.GetValues(typeof(ScheduleMode)))
         {
             var marked=new GameSession(mode);
