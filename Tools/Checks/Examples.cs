@@ -24,7 +24,8 @@ class Tests
         if (args.Length==1 && args[0]=="cast-report") { ConcourseTests.Report(); return; }
         if (args.Length==1 && args[0]=="aid-report") { CoalitionTests.Report(); return; }
         if (args.Length==1 && args[0]=="week-report") { WeekTests.Report(); return; }
-        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report or cast-report or aid-report or week-report");
+        if (args.Length==1 && args[0]=="motives-report") { MotiveTests.Report(); return; }
+        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report or cast-report or aid-report or week-report or motives-report");
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);
@@ -60,6 +61,7 @@ class Tests
         ConcourseTests.Run(Check);
         CoalitionTests.Run(Check);
         WeekTests.Run(Check);
+        MotiveTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }

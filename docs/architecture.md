@@ -28,6 +28,12 @@ FerryScene 包装 Transfer 作为实验边界。玩家短句只写入收件人�
 
 Concourse 与 FerryScene 共用周目日志容器，站内知识通过 PersonalKnowledge 保存，旧渡口保留具名票务事件。StationPlanner 只接收人物偏好、个人证据、位置和公开时刻。Concourse 按相同时间快照收集七份计划，再执行和投递。VoiceBook 通过文本注入读取表演格，不能写入世界。当前不从夜桥自动启动，见[专项交接](npc.md)。
 
+## 七日个人模式
+
+`CivicWeek.Personal()` 复用原排班结算。[PersonalStakes](../Game/Assets/Simulation/PersonalStakes.cs) 按私有记忆、公开进度和自己接触过的人选择投资与回访。每人最多一条主动垫班计划。发起、实际到场、回访分开记录，失败不能收取人情。对方只根据自己听过的话判断矛盾。普通构造器仍运行原实验。
+
+准备状态通过按阶段区分且短期有效的观察记录延续。预测只计自己知道的进度与约定，不预知其他人背约。新一轮清空投资、准备、互助组和债务。个人经历与条件分支依然由作者编写，不支持自由文本理解或通用计谋生成。
+
 ## 七日互助实验
 
 [入口](../Game/Assets/Simulation/CivicWeek.cs) 管理公开进度与私人经历，复用 Agenda、Disposition、PersonalKnowledge。Next 仅保留所选角色上轮日记与证据，撤销所有项目进度、关系组和执行义务。[交涉](../Game/Assets/Simulation/WeekNegotiation.cs) 每日重估至截止日的个人进度，假定未来独办和对方履约，另用信用折算风险。按固定 ID 顺序打破选人平局，同分新邀请不抢占当前安排。[结算](../Game/Assets/Simulation/WeekSettlement.cs) 依次处理解约、阻断、能力、旧约和劳动。一个班只能为一个对象履约。
