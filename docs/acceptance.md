@@ -95,3 +95,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## E2.8 至 E2.12
 
 运行 `./Tools/check.ps1 loop-report`，对照[完整日志](loop-trace.txt)。`./Tools/check.ps1` 覆盖单次示警、重复示警、128 组连续三轮的干预日历与记忆断链。回放中 trace 是同一日志的 JSON 字符串。结果与未验证范围见[说明](loop-plans.md)。
+
+## E2.13–17
+
+运行 `./Tools/check.ps1 district-report` 对照[50 轮轨迹](district-trace.txt)。完整检查包括三类资源各 128 种日期组合，目标替换、逆向推理和关闭机制的反例。详见[边界](district.md)。
