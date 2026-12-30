@@ -1,0 +1,101 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// Only the exterior strip is wet. The shop's terrazzo remains a separate dry surface.
+public sealed class IcePavement : MonoBehaviour
+{
+    const float SurfaceY = -.009f;
+    Camera source, reflection;
+    RenderTexture target;
+    GameObject film;
+    Material finish;
+    float wet;
+    bool soak;
+    bool manualCapture;
+    readonly Plane[] planes=new Plane[6];
+    static readonly Bounds Exposed=new Bounds(new Vector3(0,-.009f,-4.75f),new Vector3(19,.02f,6.5f));
+
+    public void Toggle(){ soak=!soak; }
+
+    public void Preview(bool active){
+        manualCapture=true;
+        soak=active;
+        wet=active?1:0;
+        Refresh();
+    }
+
+    void LateUpdate(){
+        if(manualCapture)return;
+        float next=Mathf.MoveTowards(wet,soak?1:0,Time.deltaTime/(soak?1.8f:7f));
+        if(next==0 && wet==0)return;
+        wet=next;
+        Refresh();
+    }
+
+    void Prepare(){
+        source=GetComponent<Camera>();
+        film=GameObject.CreatePrimitive(PrimitiveType.Quad);
+        film.name="Water below the arcade";
+        film.layer=4;
+        var collider=film.GetComponent<Collider>();
+        collider.enabled=false;
+        Destroy(collider);
+        film.transform.position=new Vector3(0,SurfaceY,-4);
+        film.transform.rotation=Quaternion.Euler(90,0,0);
+        film.transform.localScale=new Vector3(19,8,1);
+        finish=new Material(Resources.Load<Shader>("IceRain"));
+        var r=film.GetComponent<Renderer>();
+        r.sharedMaterial=finish;
+        r.shadowCastingMode=ShadowCastingMode.Off;
+        reflection=new GameObject("IceRoom pavement reflection").AddComponent<Camera>();
+        reflection.enabled=false;
+        target=new RenderTexture(640,360,24){
+            useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear
+        };
+        finish.SetTexture("_ReflectedShop",target);
+    }
+
+    void Refresh(){
+        if(wet<=0){
+            if(film)film.SetActive(false);
+            return;
+        }
+        if(!film)Prepare();
+        GeometryUtility.CalculateFrustumPlanes(source,planes);
+        if(!GeometryUtility.TestPlanesAABB(planes,Exposed)){
+            film.SetActive(false);
+            return;
+        }
+        film.SetActive(true);
+        finish.SetFloat("_Wet",wet);
+        var position=source.transform.position;
+        position.y=2*SurfaceY-position.y;
+        var forward=source.transform.forward;
+        forward.y=-forward.y;
+        reflection.transform.SetPositionAndRotation(position,Quaternion.LookRotation(forward));
+        reflection.clearFlags=CameraClearFlags.SolidColor;
+        reflection.backgroundColor=source.backgroundColor;
+        reflection.nearClipPlane=.03f;
+        reflection.farClipPlane=55;
+        reflection.fieldOfView=source.fieldOfView+4;
+        reflection.aspect=source.aspect;
+        reflection.cullingMask=source.cullingMask & ~(1<<film.layer);
+        reflection.targetTexture=target;
+        reflection.ResetProjectionMatrix();
+        var view=reflection.worldToCameraMatrix;
+        var normal=view.MultiplyVector(Vector3.up);
+        var point=view.MultiplyPoint(new Vector3(0,SurfaceY+.012f,0));
+        var clip=new Vector4(normal.x,normal.y,normal.z,-Vector3.Dot(point,normal));
+        reflection.projectionMatrix=reflection.CalculateObliqueMatrix(clip);
+        finish.SetMatrix("_ReflectionVP",reflection.projectionMatrix*view);
+        reflection.Render();
+    }
+
+    void OnDisable(){if(film)film.SetActive(false);}
+    void OnDestroy(){
+        if(reflection)Destroy(reflection.gameObject);
+        if(film)Destroy(film);
+        if(finish)Destroy(finish);
+        if(target){target.Release();Destroy(target);}
+    }
+}

@@ -61,4 +61,35 @@ foreach ($index in 0..8) {
     if ($values[0]-$values[1] -lt 2) {throw "Inspect lighting at stop $index ($values)"}
     Write-Output "stop $index  day $($values[0])  night $($values[1])"
 }
-Write-Output "ICE_REVIEW_OK 18 frames. $log"
+# Same pose, exposure and time of day. Check the dry arcade and the open
+# pavement separately so an indiscriminate full-screen tint cannot pass.
+foreach ($prefix in 'ice','night') {
+    $pair=@()
+    try {
+        foreach ($state in 'dry','wet') {
+            $path=Join-Path $folder "$state-$($prefix)0.png"
+            if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+            $pair+=[Drawing.Bitmap]::new($path)
+            if ($pair[-1].Width -ne 1280 -or $pair[-1].Height -ne 720) {throw "Unexpected dimensions $path"}
+        }
+        $delta=foreach ($top in 290,480) {
+            $change=0.0
+            $count=0
+            $end=if ($top -lt 400) {330} else {700}
+            for ($y=$top;$y -lt $end;$y+=8) {
+                for ($x=320;$x -lt 960;$x+=8) {
+                    $a=$pair[0].GetPixel($x,$y)
+                    $b=$pair[1].GetPixel($x,$y)
+                    $change+=[math]::Abs($a.R-$b.R)+[math]::Abs($a.G-$b.G)+[math]::Abs($a.B-$b.B)
+                    $count++
+                }
+            }
+            [math]::Round($change/(3*$count),2)
+        }
+        Write-Output "$prefix  sheltered delta $($delta[0])  exposed delta $($delta[1])"
+        if ($delta[0] -gt 1 -or $delta[1] -lt 3) {throw "Inspect arcade wetness ($prefix)"}
+    } finally {
+        foreach ($bitmap in $pair) {$bitmap.Dispose()}
+    }
+}
+Write-Output "ICE_REVIEW_OK 22 frames. $log"

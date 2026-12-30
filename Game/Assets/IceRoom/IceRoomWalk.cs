@@ -12,6 +12,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     float yaw,pitch=-9;
     bool review;
     Transform rotor;
+    IcePavement pavement;
     bool night;
     Light[] pendants;
     GameObject afterDark;
@@ -69,6 +70,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     }
     void Start(){
         PrepareShop();
+        pavement=gameObject.AddComponent<IcePavement>();
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},96);
         lettering=new Material(Resources.Load<Shader>("NanhuiLetter"));
         lettering.mainTexture=font.material.mainTexture;
@@ -98,6 +100,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         var m=Mouse.current;
         if(k==null||m==null)return;
         if(k.tKey.wasPressedThisFrame)SetNight(!night);
+        if(k.rKey.wasPressedThisFrame)pavement.Toggle();
         if(m.leftButton.wasPressedThisFrame) Cursor.lockState=CursorLockMode.Locked;
         if(k.escapeKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
         if(Cursor.lockState==CursorLockMode.Locked){
@@ -137,8 +140,10 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(n%20==0)yield return null;
             }
             yield return null;
-            for(int mode=0;mode<2;mode++){
-                SetNight(mode==1);
+            for(int mode=0;mode<(index==0?6:2);mode++){
+                SetNight(mode%2==1);
+                if(mode==2)transform.rotation=Quaternion.Euler(17,0,0);
+                pavement.Preview(mode>=4);
                 yield return null;
                 cam.Render();
                 RenderTexture.active=targetFrame;
@@ -149,10 +154,12 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
                     Debug.LogError("Blank capture "+index); Application.Quit(4); yield break;
                 }
-                File.WriteAllBytes(Path.Combine(Application.dataPath,"..",(night?"night":"ice")+index+".png"),image.EncodeToPNG());
+                string prefix=mode<2?"":mode<4?"dry-":"wet-";
+                File.WriteAllBytes(Path.Combine(Application.dataPath,"..",prefix+(night?"night":"ice")+index+".png"),image.EncodeToPNG());
                 Destroy(image);
             }
             SetNight(false);
+            pavement.Preview(false);
             index++;
         }
         for(int i=0;i<100;i++)Move(Vector3.forward,.02f);
