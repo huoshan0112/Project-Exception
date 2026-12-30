@@ -1,5 +1,7 @@
 # 南洄市与公交七人
 
+[世界观重构与待解问题](world-brief.md) · [含剧透的编剧档案](story-archive/README.md)
+
 [游戏方式](how-to-play.md) · [人物创作规范](characters.md) · [白塔](tower.md)
 
 ## 城市与时间
