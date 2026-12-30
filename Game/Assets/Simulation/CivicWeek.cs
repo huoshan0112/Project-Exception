@@ -65,12 +65,13 @@ namespace ProjectException
         public CivicWeek Next(params string[] anchors)
         {
             if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
-            var next=social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
+            var next=perspectives ? Perspectives(hearsay,revise,apply,priors,verify) : social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
             foreach(var c in next.cast)
             {
                 var was=Find(c.Id);
                 bool keep=anchors.Contains(c.Id);
                 c.Mind=was.Mind.Next(keep);
+                if(perspectives) next.views[c]=views[was].Next(keep);
                 if(keep) c.Previous.AddRange(was.Diary);
             }
             return next;
@@ -91,8 +92,12 @@ namespace ProjectException
             if(notify!=null) Notify(Find(notify),closePier);
             if(personal && Day==1) Prepare();
             if(social && reserves && Day==1) SoundOut();
+            if(perspectives) Consult();
             Negotiate();
+            if(perspectives) attendance.Add(Day,new Dictionary<string,bool>());
             Work(closePier,revoke);
+            if(perspectives) EndDay();
+            if(perspectives && Day==7) CheckRemaining();
             foreach(var c in cast)
                 Log("进度",c.Name+" · "+(c.Left==0 ? "已完成" : c.Task)+" · "+c.Done+"/"+c.Goal.Total,c);
         }

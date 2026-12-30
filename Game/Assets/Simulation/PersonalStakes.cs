@@ -164,14 +164,17 @@ namespace ProjectException
         int RecallFavor(Citizen h,Citizen c)
         {
             var p=aims[h]; p.Called=true;
+            if(perspectives) ResolveReturn(h,c);
             Log("回访",h.Name+"向"+c.Name+"提起第 "+p.Start+" 天垫过的班，请对方今日回帮",h,c);
             if(c.Mind.Confidence("gift/"+h.Id,true,Day)>0)
             {
                 c.Mind.Observe("reliability/"+h.Id,false,Day,8);
                 Learn(c,h,false);
+                Notice(c,h,Sign.Reversal);
                 Log("识破",c.Name+"记得"+h.Name+"说过不会来讨人情，信任降至 "+Trust(c,h),c);
                 return 55-c.Temper.Caution;
             }
+            Notice(c,h,Sign.CalledIn);
             return c.Temper.Solidarity/2+15;
         }
     }
