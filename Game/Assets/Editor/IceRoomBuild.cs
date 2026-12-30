@@ -153,5 +153,5 @@ public static class IceRoomBuild
         }
     }
 
-    public static void GenerateAndBuild(){ Create(); Build(); }
+    public static void GenerateAndBuild(){ Create(); IceRoomSurfaces.Bake(); Build(); }
 }

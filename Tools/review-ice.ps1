@@ -1,0 +1,64 @@
+param(
+    [string]$Game = (Join-Path $PSScriptRoot '../Game'),
+    [string]$Editor = 'D:\Unity\Hub\Editor\2022.3.62f3\Editor\Unity.exe',
+    [switch]$Build
+)
+$ErrorActionPreference='Stop'
+$Game=(Resolve-Path -LiteralPath $Game).Path
+$folder=Join-Path $Game 'Builds/IceRoom'
+$player=Join-Path $folder 'IceRoom.exe'
+$run=[guid]::NewGuid().ToString('N')
+$log=Join-Path $env:TEMP "IceRoom-$run.log"
+
+function Invoke-IceProcess([string]$Program,[string]$Arguments,[int]$Seconds,[string]$LogPath,[string]$Marker) {
+    $process=Start-Process -PassThru -WindowStyle Hidden -FilePath $Program -ArgumentList ($Arguments+' -logFile "'+$LogPath+'"')
+    if (!$process.WaitForExit($Seconds*1000)) {
+        throw "Timeout. Inspect PID $($process.Id) and $LogPath before retrying."
+    }
+    $output=Get-Content -Raw -LiteralPath $LogPath
+    if ($process.ExitCode -ne 0 -or $output -notmatch $Marker -or
+        $output -match 'Exception:|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
+        throw "IceRoom failed. See $LogPath"
+    }
+}
+if ($Build) {
+    $arguments='-batchmode -quit -projectPath "'+$Game+'" -executeMethod IceRoomBuild.Build'
+    Invoke-IceProcess $Editor $arguments 1200 "$log.build" 'Build Finished, Result: Success'
+}
+if (!(Test-Path -LiteralPath $player -PathType Leaf)) {throw 'Build IceRoom first.'}
+Add-Type -AssemblyName System.Drawing
+$start=[DateTime]::UtcNow
+Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview' 180 $log '(?m)^ICE_OK 9 '
+$hashes=@{}
+foreach ($index in 0..8) {
+    $values=foreach ($prefix in 'ice','night') {
+        $path=Join-Path $folder "$prefix$index.png"
+        $file=Get-Item -LiteralPath $path
+        if ($file.LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+        $hash=(Get-FileHash -LiteralPath $path).Hash
+        if ($hashes.ContainsKey($hash)) {throw "Duplicate captures $path and $($hashes[$hash])"}
+        $hashes[$hash]=$path
+        $image=[Drawing.Bitmap]::new($path)
+        try {
+            if ($image.Width -ne 1280 -or $image.Height -ne 720) {throw "Unexpected dimensions $path"}
+            $sum=0.0
+            $squared=0.0
+            for ($y=8;$y -lt 720;$y+=16) {
+                for ($x=8;$x -lt 1280;$x+=16) {
+                    $c=$image.GetPixel($x,$y)
+                    $luma=.2126*$c.R+.7152*$c.G+.0722*$c.B
+                    $sum+=$luma
+                    $squared+=$luma*$luma
+                }
+            }
+            $mean=$sum/3600
+            if ($squared/3600-$mean*$mean -lt 25) {throw "Low contrast $path"}
+            [Math]::Round($mean,1)
+        } finally {
+            $image.Dispose()
+        }
+    }
+    if ($values[0]-$values[1] -lt 2) {throw "Inspect lighting at stop $index ($values)"}
+    Write-Output "stop $index  day $($values[0])  night $($values[1])"
+}
+Write-Output "ICE_REVIEW_OK 18 frames. $log"

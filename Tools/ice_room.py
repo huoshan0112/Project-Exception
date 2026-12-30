@@ -12,7 +12,8 @@ palette = dict(Lime='d7caa9', Jade='236455', Dark='183633', Brass='bf9047',
                Rose='9d3726', Porcelain='fff3cc', Chrome='9eaba6', Glass='87bcb3',
                Wood='965234', Stone='918c7e', Tile='90b5a1', Lamp='fff3cf',
                Ink='262824', Tea='6b2b17', Canvas='e5be79', Ceiling='dfd6bc',
-               Paint='d4c5a1', Contact='34291e')
+               Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
+               Grout='afaa94', Linen='b16955', Cotton='69897b')
 materials = {}
 for name, rgb in palette.items():
     m = bpy.data.materials.new(name)
@@ -40,14 +41,21 @@ def shade(x,y,r,z=.003):
     for loop,coord in zip(face.loops,[(0,0),(1,0),(1,1),(0,1)]):
         loop[uv].uv=coord
 
-def bar(a,b,r,m):
+def bar(a,b,r,m,n=12):
     v = Vector(b)-Vector(a)
     bm = parts.setdefault((group,m), bmesh.new())
     matrix = Matrix.Translation(Vector(a)+v/2) @ v.to_track_quat('Z','Y').to_matrix().to_4x4()
-    bmesh.ops.create_cone(bm,segments=12,radius1=r,radius2=r,depth=v.length,cap_ends=True,matrix=matrix)
+    bmesh.ops.create_cone(bm,segments=n,radius1=r,radius2=r,depth=v.length,cap_ends=True,matrix=matrix)
 
 group='Shell'
-box(0,4,-.11,8,8,.22,'Stone')
+box(0,4,-.11,8,8,.22,'Terrazzo')
+for i in range(-3,4):
+    box(i*1.2,4,0,.009,7.95,.003,'Brass')
+    box(0,4+i*1.2,0,7.7,.009,.003,'Brass')
+for s in (-1,1):
+    box(s*3.57,4,0,.185,7.96,.004,'Jade')
+box(0,.095,0,7.26,.185,.004,'Jade')
+box(0,.095,.002,1.78,.14,.003,'Brass')
 box(0,-4,-.13,19,8,.24,'Stone')
 box(0,7.95,1.95,8,.2,3.9,'Paint')
 box(0,2.95,3.97,8,10.1,.18,'Ceiling')
@@ -61,6 +69,8 @@ for i in [-2,0,2]:
     box(i,-2.18,4.99,1.84,.4,.105,'Lime')
 for s in [-1,1]:
     box(s*3.9,4,1.95,.2,8,3.9,'Paint')
+    # Raised panels with dark reveals, so a damaged tile reads at grazing angles.
+    box(s*3.795,4,.782,.02,7.95,1.25,'Grout')
     box(s*5.14,-1.8,2,2.33,.45,4,'Lime')
     box(s*3.95,-.94,1.95,.2,2,3.9,'Paint')
     box(s*4.97,-2.05,1.63,1.85,.18,3.26,'Dark')
@@ -70,7 +80,8 @@ for s in [-1,1]:
     box(s*3.78,4,.08,.06,7.95,.16,'Dark')
     for i in range(31):
         for j in range(5):
-            box(s*3.79,.15+i*.25,.285+j*.25,.04,.244,.244,'Tile' if j==4 else 'Porcelain')
+            repaired = (s,i,j) in [(1,11,3),(1,12,3),(-1,7,2)]
+            box(s*3.79,.15+i*.25,.285+j*.25,.04,.247,.247,'Tile' if j==4 or repaired else 'Porcelain')
     box(s*3.6,-1.86,1.85,.48,.51,3.7,'Lime')
     for z,w,h,m in [(.45,.59,.9,'Jade'),(.09,.69,.18,'Dark'),(.95,.65,.105,'Porcelain'),(2.72,.64,.15,'Canvas')]:
         box(s*3.6,-1.86,z,w,w,h,m)
@@ -159,11 +170,24 @@ for i in range(4):
     roundel(x+.22,y,.875,.047,.15,'Dark',1.3)
     for j in range(7):
         bar((x+.22,y,.83),(x+.22+.049*cos(j),y+.049*sin(j),1.11+.012*sin(j)),.005,'Wood')
-    if i!=1:
+    if i in (0,2):
         roundel(x-.12,y-.21,.852,.063,.11,'Porcelain',1.86)
         roundel(x-.12,y-.21,.91,.105,.003,'Tea')
         for k in range(2):
             box(x+.1+k*.02,y-.19,.802,.009,.254,.01,'Wood',.22)
+    if i in (1,2):
+        u,v=x+.02,y-.26 if i==1 else y+.065
+        roundel(u,v,.802,.075,.009,'Wood')
+        roundel(u,v,.899,.047,.187,'Glass',1.2)
+        roundel(u,v,.874,.043,.132,'Tea',1.17)
+        bar((u,v,.875),(u+.06,v+.02,1.064),.004,'Rose')
+        for j in range(3):
+            box(u+.021*cos(j*2.1),v+.021*sin(j*2.1),.942,.029,.029,.023,'Canvas',j)
+        shade(u,v,.12,.797)
+    if i==3:
+        for j in range(3):
+            box(x-.125,y-.14,.799+j*.004,.29,.175,.004,'Ceiling',-.2+j*.19)
+        bar((x-.2,y-.22,.817),(x-.07,y-.12,.817),.006,'Jade')
 group='Service'
 box(.46,6.38,.51,4.7,.75,1.02,'Jade')
 for i in range(31):
@@ -185,6 +209,57 @@ for i in range(12):
     roundel(-1.3+.075*i,6.14,1.164,.034,.134,'Porcelain',1.15)
 roundel(1.73,6.25,1.27,.095,.35,'Rose')
 roundel(1.73,6.25,1.48,.089,.07,'Chrome')
+group='Register'
+box(.43,6.19,1.16,.32,.38,.105,'Ink')
+box(.43,6.285,1.221,.25,.089,.026,'Dark')
+for row in range(4):
+    for col in range(5):
+        box(.32+col*.055,6.054+row*.05,1.22,.045,.042,.023,
+            'Rose' if col==4 else 'Ceiling' if row else 'Jade')
+for i in range(3):
+    box(.91,6.21,1.102+i*.006,.33,.23,.005,'Porcelain',.03+i*.08)
+bar((.78,6.13,1.125),(1,6.18,1.125),.008,'Ink')
+for i in range(9):
+    box(1.025,6.20+i*.009,1.119,.035+.02*sin(i),.003,.001,'Dark')
+for x in [.43,.91,1.73]:
+    shade(x,6.2,.32,1.098)
+
+# Wall clock facing the counter, hands fixed at 16:30 for the art study.
+group='Clock'
+for y,r,m in [(7.78,.39,'Wood'),(7.717,.366,'Brass'),(7.672,.338,'Porcelain')]:
+    bar((-2.89,y,3.01),(-2.89,y-.05,3.01),r,m,48)
+for i in range(12):
+    a=i*pi/6
+    bar((-2.89+.254*sin(a),7.61,3.01+.254*cos(a)),
+        (-2.89+.304*sin(a),7.61,3.01+.304*cos(a)),.012,'Dark')
+bar((-2.89,7.595,3.01),(-2.89,7.595,2.762),.012,'Ink')
+bar((-2.89,7.58,3.01),(-2.76,7.58,2.88),.02,'Ink')
+bar((-2.89,7.565,3.01),(-2.89,7.538,3.01),.026,'Rose')
+
+group='CoatRail'
+box(3.736,3.29,1.89,.105,2.34,.14,'Wood')
+for i in range(7):
+    y=2.32+i*.325
+    bar((3.69,y,1.9),(3.59,y,1.947),.016,'Brass')
+    roundel(3.59,y,1.947,.026,.037,'Brass')
+for i,mat in [(0,'Cotton'),(4,'Linen')]:
+    y=2.32+i*.325
+    bm=parts.setdefault(('Cloth',mat),bmesh.new())
+    rows=[]
+    for j in range(17):
+        row=[]
+        v=j/16
+        for k in range(33):
+            t=k/32-.5
+            width=.046+.32*(1-(1-v)**3)
+            fold=.022*sin(t*21+i+v)*(.32+v)
+            z=1.951-.69*v-.11*abs(t)+.018*v*cos(t*13+i)
+            row.append(bm.verts.new((3.58+fold,y+t*width,z)))
+            if j and k:
+                f=bm.faces.new((rows[-1][k-1],rows[-1][k],row[k],row[k-1]))
+                f.smooth=True
+        rows.append(row)
+    bmesh.ops.solidify(bm,geom=list(bm.faces),thickness=.004)
 for x in [-1.85,1.85]:
     for y in [1.94,4.42]:
         bar((x,y,3.9),(x,y,2.81),.013,'Ink')
@@ -221,7 +296,7 @@ for i in range(-5,6):
 
 for (group,m),bm in parts.items():
     bm.normal_update()
-    if m not in ('Glass','Contact') and group!='Arch':
+    if m not in ('Glass','Contact') and group not in ('Arch','Cloth'):
         edges=[e for e in bm.edges if e.is_manifold and e.calc_face_angle()>.65]
         if edges:
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
