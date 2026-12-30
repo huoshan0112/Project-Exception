@@ -1,0 +1,5 @@
+﻿资产ID,用途,名称,作者,来源URL或自制文件,取得日期,许可与版本,授权证据位置,席位与队员范围,改动,允许公开源文件,允许成品发布,署名要求,替代物,复核人,状态
+ICE-01,建筑与陈设,IceRoom,未至之日团队,Tools/ice_room.py,2026-12-31,项目自制,生成脚本,项目团队,米制建模与UV,是,是,按项目约定,基础体块,Codex,样板
+ICE-02,地面,concrete_pavement_02,Charlotte Baglioni,https://polyhaven.com/a/concrete_pavement_02,2026-12-30,CC0 1.0,https://polyhaven.com/license,不限,复用Diffuse,是,是,无需,灰色材质,Codex,按江湾登记复用
+ICE-03,墙面,rough_plaster_03,Rob Tuytel,https://polyhaven.com/a/rough_plaster_03,2026-12-30,CC0 1.0,https://polyhaven.com/license,不限,复用Diffuse,是,是,无需,灰泥色材质,Codex,按江湾登记复用
+ICE-04,木饰面,wood_table_worn,Dimitrios Savva 与 Rico Cilliers,https://polyhaven.com/a/wood_table_worn,2026-12-30,CC0 1.0,https://polyhaven.com/license,不限,复用Diffuse,是,是,无需,棕色材质,Codex,按江湾登记复用

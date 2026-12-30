@@ -1,0 +1,107 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public sealed class IceRoomWalk : MonoBehaviour
+{
+    CharacterController body;
+    Font font;
+    Material lettering;
+    float yaw,pitch=-9;
+    bool review;
+    void Sign(string title,float x,float y,float z,float h){
+        var label=new GameObject(title).AddComponent<TextMesh>();
+        label.transform.position=new Vector3(x,y,z);
+        label.anchor=TextAnchor.MiddleCenter;
+        label.alignment=TextAlignment.Center;
+        label.font=font;
+        label.fontSize=96;
+        label.characterSize=h/9.6f;
+        label.text=title;
+        label.color=new Color(1,.91f,.68f);
+        label.GetComponent<MeshRenderer>().sharedMaterial=lettering;
+    }
+    void Start(){
+        font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},96);
+        lettering=new Material(Resources.Load<Shader>("NanhuiLetter"));
+        lettering.mainTexture=font.material.mainTexture;
+        Sign("岭 南 冰 室",0,4.2f,-2.29f,.54f);
+        Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
+        Sign("每日鲜制",2.84f,4.2f,-2.29f,.194f);
+        Sign("南  洄    ·    江  湾",0,3.36f,-.16f,.23f);
+        Sign("今 日 供 应\n菠萝油   6     鸳鸯   8     红豆冰   9\n鲜虾云吞面   16       滑蛋饭   18",.46f,2.36f,7.67f,.235f);
+        var rig=new GameObject("Walker");
+        rig.transform.position=transform.position;
+        transform.SetParent(rig.transform,true);
+        body=rig.AddComponent<CharacterController>();
+        body.height=1.8f; body.radius=.29f; body.skinWidth=.022f;
+        body.center=new Vector3(0,-.72f,0); body.stepOffset=.08f;
+        review=!Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-iceReview");
+        Application.targetFrameRate=60;
+        if(review){Application.runInBackground=true;StartCoroutine(Review());}
+    }
+    void OnDestroy(){
+        if(lettering) Destroy(lettering);
+        if(font) Destroy(font);
+    }
+    void Update(){
+        if(review)return;
+        var k=Keyboard.current;
+        var m=Mouse.current;
+        if(k==null||m==null)return;
+        if(m.leftButton.wasPressedThisFrame) Cursor.lockState=CursorLockMode.Locked;
+        if(k.escapeKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
+        if(Cursor.lockState==CursorLockMode.Locked){
+            Vector2 d=m.delta.ReadValue();
+            yaw+=d.x*.11f; pitch=Mathf.Clamp(pitch-d.y*.11f,-80,80);
+        }
+        transform.rotation=Quaternion.Euler(pitch,yaw,0);
+        Vector3 dir=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue());
+        Move(Quaternion.Euler(0,yaw,0)*dir.normalized,Mathf.Min(Time.deltaTime,.05f));
+    }
+    void Move(Vector3 dir,float dt){body.Move((dir*2.4f-Vector3.up*3)*dt);}
+    IEnumerator Review(){
+        yield return null;
+        var targetFrame=new RenderTexture(Screen.width,Screen.height,24);
+        var cam=GetComponent<Camera>();
+        cam.targetTexture=targetFrame;
+        int index=0;
+        foreach(var stop in new[]{
+            new Vector4(0,-6.94f,0,-9),new Vector4(0,-1.44f,0,2),
+            new Vector4(0,1.75f,30,9),new Vector4(0,3.18f,-57,22),
+            new Vector4(-3.34f,3.18f,134,14),new Vector4(-3.34f,.57f,56,8),
+            new Vector4(0,.57f,0,0),new Vector4(0,5.42f,180,6),new Vector4(0,-3,0,0)}){
+            transform.rotation=Quaternion.Euler(stop.w,stop.z,0);
+            Vector3 target=new Vector3(stop.x,0,stop.y);
+            int n=0;
+            while(true){
+                Vector3 delta=target-Vector3.Scale(transform.position,new Vector3(1,0,1));
+                if(delta.magnitude<.05f)break;
+                if(++n>300){Debug.LogError("BLOCKED "+index+" "+transform.position);Application.Quit(2);yield break;}
+                Move(delta.normalized,.02f);
+                if(n%20==0)yield return null;
+            }
+            yield return null;
+            cam.Render();
+            RenderTexture.active=targetFrame;
+            var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+            image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+            image.Apply();
+            RenderTexture.active=null;
+            if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
+                Debug.LogError("Blank capture "+index); Application.Quit(4); yield break;
+            }
+            File.WriteAllBytes(Path.Combine(Application.dataPath,"..","ice"+index+".png"),image.EncodeToPNG());
+            Destroy(image); index++;
+        }
+        for(int i=0;i<100;i++)Move(Vector3.forward,.02f);
+        for(int i=0;i<50;i++)Move(Vector3.left,.02f);
+        if(Mathf.Abs(transform.position.y-1.62f)>.05f || transform.position.x < -1.2f || transform.position.x>-.15f){
+            Debug.LogError("Table collision failed "+transform.position);Application.Quit(3);yield break;
+        }
+        Debug.Log("ICE_OK "+index+" "+transform.position);
+        Application.Quit();
+    }
+}

@@ -1,0 +1,40 @@
+# 岭南冰室 · W0-B1 / B2 首件复验
+
+[美术项目书](art-project.md) · [来源表](art-assets.csv)
+
+用 Unity 2022.3.62f3 打开 Game，双击 Assets/IceRoom/IceRoom.unity 后 Play。点击窗口锁定鼠标，WASD 行走，鼠标环视，Esc 释放。独立第一人称建筑检查，未接入街区、第三人称或存档。Windows 使用系统中文字体，不分发字库。
+
+## 制作与构建
+从仓库根目录运行，以下示例的 $unity 与 $blender 指向本机对应程序。只复验已提交场景时跳过 Blender。用独立工作树运行，关闭该副本的编辑器。
+
+```powershell
+$game=(Resolve-Path Game).Path
+Start-Process -FilePath $unity -ArgumentList "-batchmode -quit -projectPath `"$game`" -executeMethod IceRoomBuild.Build -logFile `"$game/Builds-ice.log`"" -Wait
+$player=Join-Path $game 'Builds/IceRoom/IceRoom.exe'
+$p=Start-Process -FilePath $player -ArgumentList '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview' -PassThru -Wait
+if ($p.ExitCode) { throw "IceRoom review failed $($p.ExitCode)" }
+```
+
+重制模型时用 Blender 4.5.9 LTS 在新目录执行下列命令。脚本从空文件生成 .blend 和 .fbx，以脚本为源，手工修改先另存。保留项目 .meta。用 IceRoomBuild.GenerateAndBuild 替换上面的 IceRoomBuild.Build 会重建场景与预制体，保留已有材质调整。不要直接在手工布置的唯一副本运行。
+
+```powershell
+$out=Join-Path $env:TEMP ("IceRoom-"+[guid]::NewGuid())
+& $blender -b --factory-startup --python-exit-code 1 -P Tools/ice_room.py -- $out
+if ($LASTEXITCODE) { throw "Blender export failed" }
+Copy-Item "$out/IceRoom.fbx" Game/Assets/IceRoom/IceRoom.fbx
+```
+
+坐标原点在门槛，Blender +Y 对应 Unity +Z。8 米开间，桌高约 0.8 米。生成时检查店招宽 7.69 米、中心高 4.16 米、距门面 2.237 米。按构件与材质分组，局部投影 UV。无图集和烘焙 UV 验收。模型与碰撞分离，移桌或改墙需同步调整 IceRoomBuild 的碰撞布局。
+沿用江湾登记的三张 Poly Haven CC0 色图，墙体拱券、木饰与地面分别使用 rough_plaster_03、wood_table_worn 和 concrete_pavement_02。其余为着色参数与局部接触阴影。实际获取时间以原资产日志为准。
+
+## 验收轨迹
+在 Windows 独立包执行 -iceReview。输出在 exe 同目录的 ice0.png 至 ice8.png，依次为店面、拱下、右桌、左桌、桌后、窗边、门内、柜台回望、出门。用同一角色控制器连续移动，额外向左撞桌凳，检查高度和水平位移。退出码 2 表示路径卡住，3 表示碰撞异常，4 表示空画面。非黑检查只排除空帧，还需逐张查看构图与穿插。
+
+初测曾爬上桌，俯仰也会带动控制器。已分离相机与直立碰撞体，桌凳改用盒体。隐藏窗口曾读取到黑帧，改为显式离屏绘制。首件只验进出、绕桌与基础表面。临街两侧为封闭样板边界，后厨、交互、磨损层、水磨石、动态风扇、天气、光照烘焙、正式角色、跨机性能和异场均待验。
+
+## 首轮实测 · 2026-12-31
+Unity 2022.3.62f3、Windows DX11、Intel Arc、1280 × 720。在基线 2c8e233 的独立副本中加入上述资产并构建。九个机位输出、进出与桌凳阻挡通过，日志 ICE_OK 9 (-0.57, 1.64, 1.82)。已修正招牌裁切、反字穿墙和拱底台阶。对街是布景，斜看能见边界。当前没有跨机或帧时间结论。
+
+![入口](ice-review/ice0.png)
+![窗侧望向柜台](ice-review/ice5.png)
+![从柜台望向街道](ice-review/ice7.png)

@@ -1,0 +1,157 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.Build.Reporting;
+using UnityEngine.Rendering;
+
+public static class IceRoomBuild
+{
+    const string Dir = "Assets/IceRoom/";
+    const string Scene = Dir + "IceRoom.unity";
+    const string Scans = "Assets/Riverside/Resources/Surfaces/";
+    static Material Finish(string key, Color color)
+    {
+        string path = Dir + key + ".mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat) return mat; // Preserve adjustments made in the inspector.
+        mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        if(key=="Contact"){
+            mat.shader=Shader.Find("Nanhui/IceRoomContact");
+            AssetDatabase.CreateAsset(mat,path);
+            return mat;
+        }
+        mat.color = color;
+        bool metal = key=="Chrome" || key=="Brass";
+        mat.SetFloat("_Metallic",metal?.78f:0);
+        mat.SetFloat("_Smoothness",metal?.67f:key=="Porcelain"?.49f:key=="Jade"?.35f:.18f);
+        string scan = key=="Stone"?"concrete_pavement_02":key=="Lime"?"rough_plaster_03":
+                      key=="Wood"?"wood_table_worn":null;
+        if(scan!=null){
+            var map=AssetDatabase.LoadAssetAtPath<Texture2D>(Scans+scan+"_Diffuse.jpg");
+            if(!map) throw new Exception("Missing surface "+scan);
+            mat.SetTexture("_BaseMap",map);
+            mat.SetTextureScale("_BaseMap",Vector2.one*(key=="Stone"?.42f:.68f));
+            mat.color=key=="Wood"?new Color(.95f,.72f,.51f):Color.white;
+        }
+        if(key=="Glass"){
+            mat.SetFloat("_Surface",1);
+            mat.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite",0);
+            mat.SetFloat("_Smoothness",.88f);
+            mat.SetOverrideTag("RenderType","Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue=3000;
+            mat.color=new Color(.35f,.64f,.65f,.14f);
+        }
+        if(key=="Lamp"){
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor",new Color(3,2.3f,1.45f));
+        }
+        AssetDatabase.CreateAsset(mat,path);
+        return mat;
+    }
+
+    static void Block(Transform root,float x,float z,float w,float depth,float height)
+    {
+        var box=root.gameObject.AddComponent<BoxCollider>();
+        box.center=new Vector3(x,height/2,z);
+        box.size=new Vector3(w,height,depth);
+    }
+
+    public static void Create()
+    {
+        if(!Application.isBatchMode) throw new Exception("Use a separate batch project");
+        var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var root=new GameObject("Lingnan");
+        var source=AssetDatabase.LoadAssetAtPath<GameObject>(Dir+"IceRoom.fbx");
+        var model=(GameObject)PrefabUtility.InstantiatePrefab(source);
+        model.transform.SetParent(root.transform,false);
+        var fascia=model.transform.Find("Fascia_Rose").GetComponent<Renderer>();
+        if(fascia.bounds.center.z>0) model.transform.Rotate(Vector3.up,180,Space.World);
+        Debug.Log("FASCIA "+fascia.bounds);
+        if(Mathf.Abs(fascia.bounds.size.x-7.69f)>.025f || Mathf.Abs(fascia.bounds.center.y-4.16f)>.02f ||
+           Mathf.Abs(fascia.bounds.center.z+2.237f)>.02f) throw new Exception("FBX axis or scale");
+        foreach(var renderer in model.GetComponentsInChildren<MeshRenderer>()){
+            string key=renderer.name.Split('_')[1];
+            renderer.sharedMaterial=Finish(key,renderer.sharedMaterial.color);
+            if(key=="Glass" || key=="Contact") renderer.shadowCastingMode=ShadowCastingMode.Off;
+            if(key=="Glass"){
+                renderer.sharedMaterial.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                renderer.sharedMaterial.SetFloat("_SpecularHighlights",0);
+                EditorUtility.SetDirty(renderer.sharedMaterial);
+            }
+            if(key=="Stone" || key=="Lime" || key=="Wood")
+                renderer.gameObject.isStatic=true;
+        }
+        var collision=new GameObject("Collision").transform;
+        collision.SetParent(root.transform,false);
+        Block(collision,0,7.95f,8,.2f,4);
+        Block(collision,.46f,6.38f,4.88f,.91f,1.1f);
+        Block(collision,-2.9f,7.12f,1.24f,1.4f,2.22f);
+        for(int s=-1;s<=1;s+=2){
+            Block(collision,s*3.9f,4,.24f,8,4);
+            Block(collision,s*2.36f,0,3.06f,.37f,2.8f);
+            Block(collision,s*3.6f,-1.86f,.69f,.69f,4);
+            Block(collision,s*3.91f,-3.9f,.2f,7.8f,3);
+        }
+        Block(collision,0,-7.6f,8,.1f,3);
+        var floor=collision.gameObject.AddComponent<BoxCollider>();
+        floor.center=new Vector3(0,-.1f,0);
+        floor.size=new Vector3(8,.2f,16);
+        for(int i=0;i<4;i++){
+            float x=i%2==0?-1.85f:1.85f,z=i<2?1.94f:4.42f;
+            for(int j=-1;j<3;j++){
+                float a=j*2*Mathf.PI/3+.31f*i;
+                var c=collision.gameObject.AddComponent<BoxCollider>();
+                float width=j<0?1.04f:.37f;
+                c.size=new Vector3(width,j<0?.8f:.46f,width);
+                c.center=new Vector3(x+(j<0?0:.78f*Mathf.Cos(a)),j<0?.4f:.23f,z+(j<0?0:.78f*Mathf.Sin(a)));
+            }
+        }
+        foreach(float x in new[]{-1.85f,1.85f})
+            foreach(float z in new[]{1.94f,4.42f}){
+                var lamp=new GameObject("Pendant").AddComponent<Light>();
+                lamp.transform.SetParent(root.transform,false);
+                lamp.transform.position=new Vector3(x,2.48f,z);
+                lamp.range=4.6f; lamp.intensity=2.1f; lamp.color=new Color(1,.76f,.49f);
+            }
+        PrefabUtility.SaveAsPrefabAssetAndConnect(root,Dir+"Lingnan.prefab",InteractionMode.AutomatedAction);
+        RenderSettings.ambientMode=AmbientMode.Flat;
+        RenderSettings.ambientLight=new Color(.52f,.57f,.61f);
+        var sun=new GameObject("Afternoon").AddComponent<Light>();
+        sun.type=LightType.Directional;
+        sun.transform.rotation=Quaternion.Euler(32,26,0);
+        sun.color=new Color(1,.88f,.72f);
+        sun.intensity=1.65f; sun.shadows=LightShadows.Soft;
+        RenderSettings.sun=sun;
+        var camera=new GameObject("Walk").AddComponent<Camera>();
+        camera.transform.position=new Vector3(0,1.62f,-6.94f);
+        camera.fieldOfView=59; camera.nearClipPlane=.035f;
+        camera.clearFlags=CameraClearFlags.SolidColor;
+        camera.backgroundColor=new Color(.64f,.79f,.84f);
+        camera.gameObject.AddComponent<IceRoomWalk>();
+        if(!EditorSceneManager.SaveScene(scene,Scene)) throw new Exception("Scene save failed");
+        AssetDatabase.SaveAssets();
+    }
+
+    public static void Build(){
+        if(!Application.isBatchMode) throw new Exception("Batch only");
+        var oldSize=PlayerSettings.resizableWindow; var oldMode=PlayerSettings.fullScreenMode;
+        try {
+        PlayerSettings.resizableWindow=true;
+        PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
+        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+            scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,
+            locationPathName="Builds/IceRoom/IceRoom.exe"});
+        if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
+        } finally {
+            PlayerSettings.resizableWindow=oldSize;
+            PlayerSettings.fullScreenMode=oldMode;
+        }
+    }
+
+    public static void GenerateAndBuild(){ Create(); Build(); }
+}
