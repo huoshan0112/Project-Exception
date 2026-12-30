@@ -103,3 +103,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## E2.18–22
 
 运行 `./Tools/check.ps1 intrigue-report` 对照[完整记录](intrigue-trace.txt)。完整回归包含 32 组开关组合，每组四轮。[验收边界](intrigue.md)
+
+## R0 复现
+
+在仓库根目录用 pwsh 运行 ./Tools/check.ps1，另跑 ./Tools/Foundation/check.ps1。后者分编逻辑、视图，再用独立探针比对 41 组轨迹，差异报告第一组、轮、字段。-Baseline 仅用于 R0 提交，需切到独立 R0 副本。R0 实测 531 项旧检查通过，无输入第 2 轮第 2 天次单未记日，第 3 天冲突，383 个异常日。默认门禁此时必须失败。历史 CSV 只用作预期值，ms 不比较。Unity 验收与逻辑分层，未改场景。

@@ -178,3 +178,8 @@ E2.8 至 E2.12 已有[换班会与例外协商实验](loop-plans.md)。保留原
 ## E2.18–22
 
 [佯动与联合术式实验](intrigue.md) 已验证街区逻辑。多边阵营、其他术式目标和 Unity 现场线索待验证。
+
+
+## R0 · 冻结基线
+
+依本轮重构委托暂停 E2.23。[审计](audit/README.md)与[规划](audit/roadmap.md)冻结于 7c2e25d。工程验证不改变玩法约定。Tools/Foundation/check.ps1 -Baseline 在该实现上比对 41 组重放，预期复现 F01，不能作为修复通过。
