@@ -83,7 +83,7 @@ public static class IceRoomBuild
                 renderer.sharedMaterial.SetFloat("_SpecularHighlights",0);
                 EditorUtility.SetDirty(renderer.sharedMaterial);
             }
-            if(key=="Stone" || key=="Lime" || key=="Wood")
+            if((key=="Stone" || key=="Lime" || key=="Wood") && !renderer.name.StartsWith("Fan_"))
                 renderer.gameObject.isStatic=true;
         }
         var collision=new GameObject("Collision").transform;
@@ -141,12 +141,12 @@ public static class IceRoomBuild
         if(!Application.isBatchMode) throw new Exception("Batch only");
         var oldSize=PlayerSettings.resizableWindow; var oldMode=PlayerSettings.fullScreenMode;
         try {
-        PlayerSettings.resizableWindow=true;
-        PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
-        var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
-            scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,
-            locationPathName="Builds/IceRoom/IceRoom.exe"});
-        if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
+            PlayerSettings.resizableWindow=true;
+            PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
+            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+                scenes=new[]{Scene},target=BuildTarget.StandaloneWindows64,
+                locationPathName="Builds/IceRoom/IceRoom.exe"});
+            if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
         } finally {
             PlayerSettings.resizableWindow=oldSize;
             PlayerSettings.fullScreenMode=oldMode;

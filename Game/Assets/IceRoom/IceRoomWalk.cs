@@ -11,6 +11,50 @@ public sealed class IceRoomWalk : MonoBehaviour
     Material lettering;
     float yaw,pitch=-9;
     bool review;
+    Transform rotor;
+    bool night;
+    Light[] pendants;
+    GameObject afterDark;
+    Color sky,ambient,sunlight;
+    float sunPower;
+    void NightLight(Vector3 position,Color color,float power,float range){
+        var lamp=new GameObject("Evening").AddComponent<Light>();
+        lamp.transform.SetParent(afterDark.transform,false);
+        lamp.transform.position=position;
+        lamp.color=color;
+        lamp.intensity=power;
+        lamp.range=range;
+    }
+    void PrepareShop(){
+        var shop=GameObject.Find("Lingnan");
+        rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
+        pendants=shop.GetComponentsInChildren<Light>();
+        sky=GetComponent<Camera>().backgroundColor;
+        ambient=RenderSettings.ambientLight;
+        sunlight=RenderSettings.sun.color;
+        sunPower=RenderSettings.sun.intensity;
+        afterDark=new GameObject("Evening lights");
+        afterDark.transform.SetParent(shop.transform,false);
+        afterDark.SetActive(false);
+        foreach(float x in new[]{-2.63f,2.63f})
+            NightLight(new Vector3(x,4.6f,-2.93f),new Color(1,.65f,.32f),1.75f,3.9f);
+        NightLight(new Vector3(0,2.6f,-1),new Color(1,.76f,.5f),2.8f,4);
+        NightLight(new Vector3(-2.89f,1.9f,6.1f),new Color(.45f,.85f,1),1.2f,2.6f);
+        NightLight(new Vector3(.6f,2.8f,6.3f),new Color(1,.64f,.31f),2.9f,4.2f);
+        NightLight(new Vector3(-3,3.8f,-12),new Color(.59f,.78f,1),5,9);
+    }
+    void SetNight(bool value){
+        night=value;
+        afterDark.SetActive(value);
+        foreach(var light in pendants)light.intensity=value?3.3f:2.1f;
+        GetComponent<Camera>().backgroundColor=value?new Color(.045f,.083f,.16f):sky;
+        RenderSettings.ambientLight=value?new Color(.16f,.20f,.3f):ambient;
+        RenderSettings.sun.color=value?new Color(.42f,.57f,.9f):sunlight;
+        RenderSettings.sun.intensity=value?.18f:sunPower;
+    }
+    void Spin(float dt){
+        rotor.RotateAround(new Vector3(0,3.135f,3.25f),Vector3.up,138*dt);
+    }
     void Sign(string title,float x,float y,float z,float h){
         var label=new GameObject(title).AddComponent<TextMesh>();
         label.transform.position=new Vector3(x,y,z);
@@ -24,6 +68,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         label.GetComponent<MeshRenderer>().sharedMaterial=lettering;
     }
     void Start(){
+        PrepareShop();
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},96);
         lettering=new Material(Resources.Load<Shader>("NanhuiLetter"));
         lettering.mainTexture=font.material.mainTexture;
@@ -48,9 +93,11 @@ public sealed class IceRoomWalk : MonoBehaviour
     }
     void Update(){
         if(review)return;
+        Spin(Time.deltaTime);
         var k=Keyboard.current;
         var m=Mouse.current;
         if(k==null||m==null)return;
+        if(k.tKey.wasPressedThisFrame)SetNight(!night);
         if(m.leftButton.wasPressedThisFrame) Cursor.lockState=CursorLockMode.Locked;
         if(k.escapeKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
         if(Cursor.lockState==CursorLockMode.Locked){
@@ -68,6 +115,12 @@ public sealed class IceRoomWalk : MonoBehaviour
         var cam=GetComponent<Camera>();
         cam.targetTexture=targetFrame;
         int index=0;
+        var blades=rotor.GetComponent<Renderer>();
+        var initial=rotor.rotation;
+        Spin(.25f);
+        if(blades.isPartOfStaticBatch || Quaternion.Angle(initial,rotor.rotation)<30){
+            Debug.LogError("Fan is static"); Application.Quit(5);yield break;
+        }
         foreach(var stop in new[]{
             new Vector4(0,-6.94f,0,-9),new Vector4(0,-1.44f,0,2),
             new Vector4(0,1.75f,30,9),new Vector4(0,3.18f,-57,22),
@@ -84,17 +137,23 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(n%20==0)yield return null;
             }
             yield return null;
-            cam.Render();
-            RenderTexture.active=targetFrame;
-            var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
-            image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
-            image.Apply();
-            RenderTexture.active=null;
-            if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
-                Debug.LogError("Blank capture "+index); Application.Quit(4); yield break;
+            for(int mode=0;mode<2;mode++){
+                SetNight(mode==1);
+                yield return null;
+                cam.Render();
+                RenderTexture.active=targetFrame;
+                var image=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+                image.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+                image.Apply();
+                RenderTexture.active=null;
+                if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
+                    Debug.LogError("Blank capture "+index); Application.Quit(4); yield break;
+                }
+                File.WriteAllBytes(Path.Combine(Application.dataPath,"..",(night?"night":"ice")+index+".png"),image.EncodeToPNG());
+                Destroy(image);
             }
-            File.WriteAllBytes(Path.Combine(Application.dataPath,"..","ice"+index+".png"),image.EncodeToPNG());
-            Destroy(image); index++;
+            SetNight(false);
+            index++;
         }
         for(int i=0;i<100;i++)Move(Vector3.forward,.02f);
         for(int i=0;i<50;i++)Move(Vector3.left,.02f);
