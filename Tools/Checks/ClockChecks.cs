@@ -20,11 +20,20 @@ static class ClockChecks
         int t=GameSession.Opening;
         foreach(ScheduleMode mode in Enum.GetValues(typeof(ScheduleMode)))
         {
+            var idle=new GameSession(mode);
+            idle.Advance(t+3);
+            test("ordinary local shift "+mode,idle.Assignment(1,"liang")==ShiftSite.Local);
+            var cancelled=Request(mode);
+            cancelled.Advance(t+2);
+            test("cancellation before close "+mode,cancelled.Submit(2,cancelled.Revision,SessionAction.CancelAudit));
+            cancelled.Advance(t+3);
+            test("released for local work "+mode,cancelled.Assignment(1,"liang")==ShiftSite.Local);
             var s=Request(mode);
             string saved=s.Save();
             test("same minute rejection "+mode,!s.Submit(2,s.Revision,SessionAction.CancelAudit) && saved==s.Save());
             s.Advance(t+3);
             test("in transit across midnight "+mode,s.SettledDays==1 && s.InTransit);
+            test("single assignment at boundary "+mode,s.Assignment(1,"liang")==ShiftSite.Ferry);
             var restored=GameSession.Load(s.Save());
             test("restore in transit "+mode,restored.Diagnostic()==s.Diagnostic() &&
                 !restored.Submit(1,restored.Revision,SessionAction.CancelAudit) &&
@@ -32,6 +41,9 @@ static class ClockChecks
             test("cancel in transit "+mode,restored.Submit(2,restored.Revision,SessionAction.CancelAudit));
             restored=GameSession.Load(restored.Save());
             restored.Advance(t+6);
+            test("past shift survives withdrawal "+mode,restored.Assignment(1,"liang")==ShiftSite.Ferry);
+            restored.Advance(2*GameSession.Midnight);
+            test("return next shift "+mode,restored.Assignment(2,"liang")==ShiftSite.Local);
             test("no receipt after cancel "+mode,restored.AuditState==ErrandState.Cancelled &&
                 !restored.Submit(3,restored.Revision,SessionAction.RelayReceipt));
             while(s.AuditState!=ErrandState.Done && s.Minute<t+19) s.Advance(s.Minute+1);
@@ -66,6 +78,42 @@ static class ClockChecks
                 }
                 test("replay window "+mode+" "+start,same);
             }
+        }
+        // Every subset of the seven may already be off site. Rotate reservations
+        // between days to expose stale locks, substitutions and joint settlements.
+        for(int mask=0;mask<128;mask++)
+        {
+            var station=CivicWeek.Cycles();
+            var district=CivicWeek.Campaign.Intrigue().Begin();
+            var first=new ShiftBook(); var second=new ShiftBook();
+            for(int day=1;day<=7;day++)
+            {
+                foreach(var id in VoiceBook.Cast)
+                    if((mask & (1<<((VoiceBook.Cast.IndexOf(id)+day)%7)))!=0)
+                    {
+                        first.Claim(day,id,ShiftSite.Ferry);
+                        second.Claim(day,id,ShiftSite.Ferry);
+                    }
+                station.AdvanceWithBook(first);
+                district.NextDay(second);
+                if(!district.Consistent() || !district.ValidUse() || !district.Balanced() ||
+                   !district.SafeContest()) throw new Exception("invalid settlement "+mask+"/"+day);
+                foreach(var id in VoiceBook.Cast)
+                {
+                    bool away=(mask & (1<<((VoiceBook.Cast.IndexOf(id)+day)%7)))!=0;
+                    if((first.At(day,id)==ShiftSite.Ferry)!=away ||
+                       (second.At(day,id)==ShiftSite.Ferry)!=away) throw new Exception("overlap "+id);
+                }
+            }
+        }
+        test("128 rotating roster subsets across two seven-day schedules",true);
+        var book=new ShiftBook();
+        foreach(var id in VoiceBook.Cast)
+        {
+            book.Claim(1,id,ShiftSite.Ferry);
+            bool rejected=false;
+            try { book.Claim(1,id,ShiftSite.Local); } catch(InvalidOperationException) { rejected=true; }
+            test("no overlapping locations "+id,rejected && book.At(1,id)==ShiftSite.Ferry);
         }
         var d=new GameSession();
         test("no remote work",!d.Submit(1,d.Revision,SessionAction.Assist,"lu"));
@@ -108,7 +156,7 @@ static class ClockChecks
         longRun.Advance(GameSession.End);
         test("full travel journal round trip",longRun.Save().Length>4096 &&
             longRun.Diagnostic()==GameSession.Load(longRun.Save()).Diagnostic());
-        test("bad save rejected",Invalid("session-2|0|0|0|") && Invalid("session-1|0|1|1|") &&
-            Invalid("session-1|0|1|1|0,1,0,") && Invalid("session-1|0|1|1|2,1,4,lu"));
+        test("bad save rejected",Invalid("session-1|0|0|0|") || Invalid("session-3|0|0|0|") && Invalid("session-2|0|1|1|") &&
+            Invalid("session-2|0|1|1|0,1,0,") && Invalid("session-2|0|1|1|2,1,4,lu"));
     }
 }

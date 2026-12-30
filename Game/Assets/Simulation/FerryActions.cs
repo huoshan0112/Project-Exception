@@ -61,7 +61,7 @@ namespace ProjectException
                 !Jobs.Any(j=>j.Worker==Player && j.State==ErrandState.Travelling); }
         }
         public FerryActions(bool leaves=true,int auditMinute=6,int delivery=1,
-            int reliefCost=96,int counterTravel=4,int backupTravel=12,int dutyUntil=31)
+            int reliefCost=96,int counterTravel=4,int backupTravel=12,int dutyUntil=31,bool sessionRoster=false)
         {
             if(auditMinute<2 || auditMinute>=20 || delivery<1 || delivery>30)
                 throw new ArgumentOutOfRangeException();
@@ -70,7 +70,7 @@ namespace ProjectException
             delay=delivery;
             board.Register(new ShiftWorker("近站司机",Drive,4,30,Duty,reliefCost,0,dutyUntil));
             board.Register(new ShiftWorker("远站司机",Drive,backupTravel,55));
-            board.Register(new ShiftWorker("值班员",Duty,counterTravel,45));
+            board.Register(new ShiftWorker(sessionRoster?"liang":"值班员",Duty,counterTravel,45));
         }
         void Note(string text) { trace.Add(Minute.ToString("00")+" "+text); }
         void Flush()

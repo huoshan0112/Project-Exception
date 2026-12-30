@@ -229,6 +229,8 @@ namespace ProjectException
                 foreach(var group in bids.GroupBy(x=>x.Worker))
                 {
                     var c=group.Key;
+                    // The requester can observe a missed response, never the private errand.
+                    if(Away(c)) continue;
                     var old=jobs[c];
                     foreach(var bid in group)
                     {
