@@ -160,7 +160,7 @@ namespace ProjectException
                 }
                 else
                 {
-                    Fooled++; city.Stock["封条"]--; city.Actors[a].Rival=b;
+                    Fooled++; city.Stock.Spend("封条",a.Id,Day); city.Actors[a].Rival=b;
                     Note("中计 "+a.Name+" 用掉一枚封条，"+b.Name+"的预申请没有绑定真实车位");
                 }
                 game.Notices.Remove(b);

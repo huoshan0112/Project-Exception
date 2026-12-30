@@ -49,6 +49,7 @@ namespace ProjectException
         public bool Support { get { return gate.Support; } }
         public bool Collected { get { return gate.Collected; } }
         public bool SeatGiven { get { return gate.SeatGiven; } }
+        internal string SeatHistory { get { return gate.SeatHistory; } }
         public string Outcome { get { return gate.Report; } }
         public bool CanVolunteer
         {
@@ -187,12 +188,14 @@ namespace ProjectException
                 desk.Add(Minute.ToString("00")+" 请求补接一号");
             }
         }
-        public void Advance(int until)
+        internal bool PlayerBoarded { get { return gate.PlayerAboard; } }
+        public void Advance(int until) { Advance(until,true); }
+        internal void Advance(int until,bool presentAtDeparture)
         {
             if(until<Minute || until>30) throw new ArgumentOutOfRangeException();
             while(Minute<until)
             {
-                gate.Advance(1);
+                gate.Advance(1,presentAtDeparture);
                 board.Tick();
                 Flush();
                 Decide();
