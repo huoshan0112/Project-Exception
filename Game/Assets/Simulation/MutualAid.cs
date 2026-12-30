@@ -25,7 +25,7 @@ namespace ProjectException
         }
     }
 
-    internal enum Talent { None, Count, Rehearse }
+    internal enum Talent { None, Count, Rehearse, Ensemble }
 
     internal sealed class Disposition
     {
@@ -38,7 +38,7 @@ namespace ProjectException
             {"luo", new Disposition(75,28,78)},
             {"liang",new Disposition(95,74,70,Talent.Count)},
             {"ji",new Disposition(36,85,38)},
-            {"shen",new Disposition(85,35,80)},
+            {"shen",new Disposition(85,35,80,Talent.Ensemble)},
             {"xu",new Disposition(96,80,65)},
             {"tang",new Disposition(56,72,45)},
             {"lu",new Disposition(31,45,51,Talent.Rehearse)}
