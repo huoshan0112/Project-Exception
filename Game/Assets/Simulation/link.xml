@@ -1,0 +1,3 @@
+<linker>
+  <assembly fullname="ProjectException.Simulation" preserve="all" />
+</linker>

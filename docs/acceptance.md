@@ -132,3 +132,20 @@ pwsh 下依次运行 ./Tools/check.ps1 和 ./Tools/Foundation/check.ps1。557 �
 ## R3.3 复核
 
 ResourceChecks 覆盖最后一席竞争、他人释放、倒序与重复提交、撤销后复用、六人加工作席与七人让座、跨地库存隔离、补给及重置。GameSession 通过召回、让座、发车前后各一分钟和同刻到达，比较跳时与重放。ClockChecks 要求每份非法记录都失败。./Tools/check.ps1 和 ./Tools/Foundation/check.ps1 分别检查完整回归与冻结对照。未改 Unity 场景、未复跑客户端。
+
+## R3 整体复核
+
+按 docs/audit/roadmap.md 的 R3 范围，已迁入的 GameSession 路径通过。运行以下 PowerShell 命令。
+
+```powershell
+./Tools/check.ps1
+./Tools/Foundation/check.ps1
+./Tools/Storage/check.ps1
+./Tools/Storage/check.ps1 -Mono "D:/Unity/Hub/Editor/2022.3.62f3/Editor/Data/MonoBleedingEdge/bin/mono.exe"
+```
+
+- R3.1–3.3 重跑时钟、核票窗口、跨日排他、库存和座位守恒，连同新增检查共 686 项通过。冻结对照 41 组、1720 轮、12040 日通过。冻结对照不计作读档样本。
+- R3.4 在第一日为七人分别写入无法从输入重放生成的私人判断、见闻、日记及 42 个方向的愧疚值。街区另查七份计划、未关闭信件和双方身份。正常开局第 3 天复制后独立推进，接着第 2–6 轮逐日重载。旧格式导入、截断、改动和版本拒绝均通过。
+- R3.5 单独编译模拟程序集。基线进程跳时连续推进，退出后另一个进程逐分钟前进，核对完整存档文本。每轮在午夜、移动途中、第 3 天和第 7 天直接加载基线档，继续核对。两种排程各有无人干预与主动干预路线，每条 12 轮，每轮 13 点。干预交替撤单和转交，另测移动、街区接受协助与站内拒绝。Windows .NET 和 Unity 2022 自带 Mono 各通过 624 点、192 次续读。另验首次创建、替换备份、损坏拒写和临时文件清理。
+- 曾复现 Mono 站内无人干预第 3 轮开局差 4 字节。Chapter.Exchanges 的空数组共享导致编号变化，现统一编码空数组，仍逐字比较。两种运行时各自写读，未测跨运行时互读。
+- 实际 Unity 2022.3.62f3 在临时副本初始化时报告无有效许可证。RuntimeChecks 已加入续跑断言，编辑器编译、构建与实机未验。尚无玩家存档菜单。现有路径通过不代表全部场景迁移、无限轮次、断电安全、V16 全开局可解或 R4 记忆资格正确。

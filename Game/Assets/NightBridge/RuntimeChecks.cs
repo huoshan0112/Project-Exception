@@ -25,6 +25,15 @@ namespace NightBridge
 
         void Exercise()
         {
+            foreach(ScheduleMode mode in Enum.GetValues(typeof(ScheduleMode)))
+            {
+                var live=new GameSession(mode);
+                live.Advance(GameSession.Midnight*3);
+                var restored=GameSession.Load(live.Save());
+                live.Advance(GameSession.End);
+                restored.Advance(GameSession.End);
+                Check(live.NextRound().Save()==restored.NextRound().Save(),"Snapshot continuation "+mode);
+            }
             Check(Inspect()==Clearance.Safe,"Initial visibility");
             foreach(var target in targets)
             {
