@@ -65,7 +65,7 @@ namespace ProjectException
         public CivicWeek Next(params string[] anchors)
         {
             if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
-            var next=personal ? Personal(omitted) : new CivicWeek();
+            var next=social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
             foreach(var c in next.cast)
             {
                 var was=Find(c.Id);
@@ -90,6 +90,7 @@ namespace ProjectException
             if(Day==1) foreach(var c in cast) Log("目标",c.Name+" · "+c.Goal.Prepare+" → "+c.Goal.Finish,c);
             if(notify!=null) Notify(Find(notify),closePier);
             if(personal && Day==1) Prepare();
+            if(social && reserves && Day==1) SoundOut();
             Negotiate();
             Work(closePier,revoke);
             foreach(var c in cast)

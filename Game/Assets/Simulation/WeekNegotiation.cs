@@ -9,7 +9,7 @@ namespace ProjectException
         sealed class Shift
         {
             internal Citizen Worker, Host;
-            internal bool Return, Owed, Sync, Gift, Favor;
+            internal bool Return, Owed, Sync, Gift, Favor, Aware;
             internal int Score, Due;
             internal string Why;
         }
@@ -114,7 +114,7 @@ namespace ProjectException
             bool refused=host.Mind.Confidence("refused/"+c.Id,true,Day)>0;
             int introduction=host.Mind.Confidence("reference/"+c.Id,true,Day);
             int future=host.Preparing && Capacity(host)<=2 && c.Goal.Specialty==host.Goal.Last ? 13 : 0;
-            return Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
+            return (social ? Prediction(host,c)+JointValue(host,c) : 0)+Seek(host,c)+(Allied(host,c) ? 12 : 0)+future+Units(c,host)*25+Trust(host,c)+Familiar(host,c)
                 +(c.Left==0 ? 16 : 0)-(refused ? 48 : 0)+introduction/3;
         }
         readonly List<List<Citizen>> circles=new List<List<Citizen>>();
@@ -187,16 +187,22 @@ namespace ProjectException
                 foreach(var host in cast.Where(x=>x.Left>0))
                 {
                     int enlisted=jobs.Values.Count(j=>j.Host==host && j.Worker!=host && !j.Owed && !j.Gift);
-                    bool recall=cast.Any(x=>Calling(host,x));
+                    bool recall=cast.Any(x=>Calling(host,x) || Backup(host,x));
                     if(personal && !recall && wave>0 && (enlisted>0 || Pressure(host)<=0)) continue;
                     if(enlisted>0 && (Pressure(host)<0 || host.Left<=2)) continue;
                     if(Avoid(host,host)) continue;
                     if(!recall && Pressure(host)<0 && jobs[host].Host==host && host.Temper.Solidarity>60) continue;
                     var target=cast.Where(c=>c!=host && !contacted[host].Contains(c)
                         && !debts.Any(d=>d.Due==Day && d.Worker==c && d.Host==host))
-                        .OrderByDescending(c=>Calling(host,c) ? 1000 : Prospect(host,c)).FirstOrDefault();
+                        .OrderByDescending(c=>Calling(host,c) ? 1000 : Backup(host,c) ? 900 : Prospect(host,c)).FirstOrDefault();
                     if(target==null) continue;
                     contacted[host].Add(target);
+                    if(social)
+                    {
+                        Approach(host,target);
+                        if(JointValue(host,target)>0)
+                            Log("联动",host.Name+"预计与"+target.Name+"对拍可少一次交接，尝试邀请，仍要等本人同意",host);
+                    }
                     int due=Day+1;
                     bool taken=debts.Any(x=>x.Worker==host && x.Due==due)
                         || jobs.Values.Any(x=>x.Host==host && x.Return && x.Due==due);
@@ -221,11 +227,14 @@ namespace ProjectException
                     {
                         var h=bid.Host;
                         int favor=bid.Favor ? RecallFavor(h,c) : 0;
+                        bool contradiction=social && ((bid.Favor && c.Mind.Confidence("gift/"+h.Id,true,Day)>0) || CompareReceipts(bid));
+                        bool requestedReturn=bid.Return;
                         int trust=Trust(c,h);
                         int baseline=Forecast(c,null), projected=Forecast(c,bid);
                         bool nextStage=c.Preparing && Capacity(c)<=bid.Due-Day && h.Goal.Specialty==c.Goal.Last;
                         int value=bid.Return ? (Units(h,c)*18+15+(nextStage ? 13 : 0))*trust/55-(bid.Due-Day-1)*6 : 0;
-                        if(c.Temper.Ability==Talent.Rehearse && bid.Return && wave==0 && rehearsed.Add(c))
+                        if(c.Temper.Ability==Talent.Rehearse && bid.Return && wave==0 &&
+                            !(social && bids.Any(x=>x.Host==c && JointValue(c,x.Worker)>0)) && rehearsed.Add(c))
                         {
                             int solo=Math.Min(Capacity(c),Units(c,c));
                             int repaid=Math.Min(Capacity(c),Units(h,c));
@@ -238,21 +247,25 @@ namespace ProjectException
                         if(baseline==c.Goal.Total && projected<baseline) stakes-=c.Goal.Drive/2;
                         bid.Score=Affinity(c,h)+value+stakes+Impulse(c,h,false)+favor-(bid.Return ? c.Temper.Caution/6 : 0);
                         bid.Why=bid.Favor ? "回报先前的帮助" : bid.Return ? "换第 "+bid.Due+" 天一班" : "自愿支援";
-                        if(Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+histories[c.Id].Need,c);
+                        if(!contradiction && Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+histories[c.Id].Need,c);
                         if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
                             bid.Score=-1;
-                        Log("邀约",h.Name+" → "+c.Name+" · "+h.Task+(bid.Return ? "，承诺第 "+bid.Due+" 天优先回班" : "，请求无偿支援"),h,c);
+                        if(social) Conscience(bid,old,contradiction);
+                        if(contradiction) projected=Forecast(c,bid);
+                        Log("邀约",h.Name+" → "+c.Name+" · "+h.Task+(requestedReturn ? "，承诺第 "+bid.Due+" 天优先回班" : "，请求无偿支援"),h,c);
                         Log("权衡",c.Name+"考虑"+h.Name+" · 信任 "+trust+" · "+(bid.Score<0 ? "婉拒，已有安排、存疑或路阻" :
-                            "评估 "+bid.Score+(personal ? "（经历影响 "+Impulse(c,h,false)+"）" : "")+" / 原计划 "+old.Score+" · 独办与换班预计终点 "+baseline+" / "+projected),c);
+                            "评估 "+bid.Score+(personal && !contradiction ? "（经历影响 "+Impulse(c,h,false)+"）" : "")+" / 原计划 "+old.Score+" · 独办与换班预计终点 "+baseline+" / "+projected),c);
                     }
                     var top=group.OrderByDescending(x=>x.Score).First();
                     if(top.Score>old.Score && group.Count(x=>x.Score==top.Score)==1)
                     {
                         jobs[c]=top;
+                        if(social) top.Host.Mind.Observe("answered/"+c.Id,true,Day,8);
                         Log("结盟",c.Name+"答应支援"+top.Host.Name+"，"+top.Why,c,top.Host);
                     }
                     foreach(var miss in group.Where(x=>x!=jobs[c]))
                     {
+                        if(social) miss.Host.Mind.Observe("answered/"+c.Id,false,Day,8);
                         miss.Host.Mind.Observe("refused/"+c.Id,true,Day,Day+2);
                         Log("拒绝",c.Name+"没有接下"+miss.Host.Name+"的邀请，后者明天会优先另找人",c,miss.Host);
                     }

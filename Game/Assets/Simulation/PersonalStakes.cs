@@ -168,6 +168,7 @@ namespace ProjectException
             if(c.Mind.Confidence("gift/"+h.Id,true,Day)>0)
             {
                 c.Mind.Observe("reliability/"+h.Id,false,Day,8);
+                Learn(c,h,false);
                 Log("识破",c.Name+"记得"+h.Name+"说过不会来讨人情，信任降至 "+Trust(c,h),c);
                 return 55-c.Temper.Caution;
             }
