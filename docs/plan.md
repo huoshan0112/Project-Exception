@@ -186,3 +186,6 @@ E2.8 至 E2.12 已有[换班会与例外协商实验](loop-plans.md)。保留原
 
 
 R1 已修复 F01，见 [验收记录](acceptance.md)。范围为 Campaign 的出工凭据，未统一城市时钟。
+
+
+R2 已迁移四类跨轮交涉判断，详见 [架构](architecture.md) 和 [验收](acceptance.md)。E2.23 继续暂停。R3 统一时钟、存档与跨场所承诺尚未开始。

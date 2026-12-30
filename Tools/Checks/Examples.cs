@@ -59,6 +59,7 @@ class Tests
             Check("order " + a.Id + "/" + b.Id + "/" + c.Id, Resolver.Decide(Slot.Hit,e,a,b,c)==Verdict.Require);
         }
         CivicWeek.Campaign.ShiftChecks(Check);
+        CivicWeek.Campaign.ExchangeChecks(Check);
         SimulationTests.Run(Check);
         BoundaryTests.Run(Check);
         BridgeTests.Run(Check);

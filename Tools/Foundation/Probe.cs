@@ -54,6 +54,23 @@ namespace ProjectException {
   public sealed partial class Campaign {
    internal string Explain(){
     var reasons="";
+    // Frozen Chinese display is an oracle only in this migration test, never in gameplay.
+    foreach(var a in w.cast)
+    foreach(var b in w.cast.Where(x=>x!=a))
+    {
+        foreach(var k in new[]{ExchangeKind.Confront, ExchangeKind.DeadlineChallenge,
+            ExchangeKind.Protest, ExchangeKind.EmptyFiling})
+        {
+            bool outgoing=k==ExchangeKind.Confront || k==ExchangeKind.DeadlineChallenge;
+            var source=outgoing?a:b;
+            var target=outgoing?b:a;
+            string label=k==ExchangeKind.Confront?"对质":k==ExchangeKind.DeadlineChallenge?"质问请托期限":
+                k==ExchangeKind.Protest?"异议":"空单";
+            string fragment=source.Name+" → "+target.Name+" · "+label;
+            if(a.Previous.Any(line=>line.Contains(fragment))!=w.Recalls(a,source,target,k))
+                throw new Exception("migration mismatch "+Round+"/"+Day+"/"+a.Id+"/"+b.Id+"/"+k);
+        }
+    }
     if(!SafeContest())reasons+=" contest";
     if(!Balanced())reasons+=" stock";
     if(!ValidUse())reasons+=" use joint="+joint.Count+" wrong="+spent.Count(x=>!w.Eligible(x.Id))+" empty="+scrutiny.Count(x=>w.Find(x.Split('/')[0]).Previous.Count==0);

@@ -123,7 +123,7 @@ namespace ProjectException
                 // The observer knows confrontations, previous protests and visible public filings only.
                 var t=w.Link(a,other);
                 return 35+AnticipatedRefusal(a,other)+t.Rivalry-Feeling(a,other)+
-                    (a.Previous.Any(x=>x.Contains(other.Name+" → "+a.Name+" · 异议"))?30:0);
+                    (w.Recalls(a,other,a,ExchangeKind.Protest)?30:0);
             }
             bool Lure(Citizen a,Strategy x)
             {
@@ -150,7 +150,7 @@ namespace ProjectException
                 string refId=a.Id+"/"+b.Id;
                 if(!fake && game.VerifiedReal.Contains(refId)) return false;
                 bool check=game.Forecast && (a.Temper.Caution+Risk(a,b)>110 ||
-                    a.Previous.Any(x=>x.Contains(b.Name+" → "+a.Name+" · 空单")));
+                    w.Recalls(a,b,a,ExchangeKind.EmptyFiling));
                 if(!fake && !check) return false;
                 if(check)
                 {
@@ -166,7 +166,7 @@ namespace ProjectException
                 game.Notices.Remove(b);
                 w.Link(a,b).Hurt+=22; w.Link(a,b).Caught=true; w.Link(b,a).Revealed++;
                 a.Mind.Observe("reliability/"+b.Id,false,Day,9);
-                Record(b,a,"空单","预申请没有绑定车位");
+                Record(b,a,"空单","预申请没有绑定车位",ExchangeKind.EmptyFiling);
                 return true;
             }
             void PrepareContest()
