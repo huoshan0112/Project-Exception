@@ -187,3 +187,11 @@ R4.5 使用 CharacterProfiles 按局绑定人物资料。Growth 计算情感倾�
 ## R4.6–R4.7 · 南洄七人
 
 V1 从 Resources/NanHuiV1.txt 经 GameSession 显式注入，主体模拟不依赖 Unity。快照 r47-a 可读 R4.5。旧档不按槽位换人。 见[人物档案与验收](r47-biographies.md)。
+
+## 异场目标架构 · D25
+
+场所定义描述历史分支、可观察线索、参与资格和危险程度。实例维护当轮截止时刻、物品、争夺和裁定。场景、导航和 NPC 日程读取同一结果。正式接入 GameSession 时要求单一时钟、工时互斥、命令幂等和存档一致。局部结果只提供白塔方案的候选事实，执行前另验授权。原型与正式世界分开报告。见[异场设计](fields.md)。
+
+## F0 · [末班车](last-train.md)
+
+GameSession.LastTrain 显式启用 TrainField。GameSession 管理行动版本、移动与时钟，TrainChoices 用人物配置和局面选择行动。界面经 TrainOptions 和 Submit 操作，禁止自行结算。SessionSnapshot 仅对该会话扩展 field1，保留 r47-a 普通会话。

@@ -34,7 +34,7 @@ namespace ProjectException
     }
 
     public enum ScheduleMode { District, Station }
-    public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry, RecallPassenger }
+    public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry, RecallPassenger, Field }
 
     // One clock per session. Never run the two alternative planners against the same cast.
     public sealed partial class GameSession
@@ -122,7 +122,9 @@ namespace ProjectException
         public GameSession NextRound()
         {
             if(Minute!=End) throw new InvalidOperationException("unfinished round");
-            return new GameSession(mode,schedule.Next());
+            var next=new GameSession(mode,schedule.Next());
+            if(train!=null) next.OpenTrain();
+            return next;
         }
         public int Round
         {
@@ -135,7 +137,11 @@ namespace ProjectException
             while(Minute<until)
             {
                 int boundary=(SettledDays+1)*Midnight;
+                int before=Minute;
                 Minute=Math.Min(boundary,until);
+                if(train!=null && before<TrainField.End)
+                    for(int tick=before+1;tick<=Math.Min(Minute,TrainField.End);tick++)
+                        train.Tick(tick,((DistrictSchedule)schedule).week);
                 // Ferry processes every local minute including arrivals before day settlement.
                 if(Minute>Opening)
                     ferry.Advance(Math.Min(30,Minute-Opening),!district && arrival<=Opening+20);
@@ -156,12 +162,23 @@ namespace ProjectException
                 Minute==End || target==null) return false;
             bool ok;
             if(Moving) return false;
-            if(action==SessionAction.TravelToDistrict || action==SessionAction.TravelToFerry)
+            if(action==SessionAction.Field)
+                ok=district && train!=null && train.Play(target,Minute);
+            else if(train!=null && train.Inside) return false;
+            else if(action==SessionAction.TravelToDistrict || action==SessionAction.TravelToFerry)
             {
                 bool destination=action==SessionAction.TravelToDistrict;
-                if(target!="" || district==destination || Minute>End-3) return false;
+                if(district==destination) return false;
+                int cost=CrossingMinutes;
+                if(target!="")
+                {
+                    var road=train==null?null:train.Roads.FirstOrDefault(r=>r.Key==target);
+                    if(road==null || !road.Open) return false;
+                    cost=road.Minutes;
+                }
+                if(Minute>End-cost) return false;
                 district=destination;
-                arrival=Minute+3;
+                arrival=Minute+cost;
                 ok=true;
             }
             else if(action==SessionAction.Assist)

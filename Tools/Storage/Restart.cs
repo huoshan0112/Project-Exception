@@ -23,13 +23,49 @@ static class Restart
         Require(File.ReadAllText("slot")=="damaged" && SessionFiles.Read("slot.bak").Save()==first &&
             Directory.GetFiles(".","*.tmp").Length==0,"failed write");
     }
+    static int TrainRestart(bool write)
+    {
+        var profiles=File.ReadAllText(Path.Combine(Environment.GetEnvironmentVariable("EXCEPTION_VOICES"),"..","NanHuiV1.txt"));
+        int n=0;
+        foreach(bool play in new[]{false,true})
+        {
+            var s=GameSession.LastTrain(profiles);
+            for(int round=1;round<=3;round++)
+            {
+                if(round>1) s=s.NextRound();
+                for(int t=0;t<=18;t++)
+                {
+                    string file="train-"+round+"-"+play+"-"+t;
+                    s.Advance(t);
+                    if(play && t==0) Require(s.Submit(1,s.Revision,SessionAction.TravelToDistrict),file);
+                    if(play && t>=3 && t<=8)
+                    {
+                        var moves=new[]{TrainMove.Ticket,TrainMove.Enter,TrainMove.Read,TrainMove.Tape,TrainMove.East,TrainMove.SignTunnel};
+                        Require(s.Submit(10+t,s.Revision,SessionAction.Field,moves[t-3].ToString()),file);
+                    }
+                    if(play && t==16 && s.Train.Platform=="西")
+                        Require(s.Submit(10+t,s.Revision,SessionAction.Field,"ReplayEast"),file);
+                    if(write) SessionFiles.Write(file,s);
+                    else
+                    {
+                        var resumed=SessionFiles.Read(file);
+                        Require(resumed.Save()==s.Save(),file);
+                        s=resumed;
+                    }
+                    n++;
+                }
+                s.Advance(GameSession.End);
+            }
+        }
+        return n;
+    }
     static int Main(string[] args)
     {
         try
         {
             bool write=args[0]=="write";
             if(write) Disk();
-            int count=0;
+            int count=TrainRestart(write);
             foreach(ScheduleMode mode in Enum.GetValues(typeof(ScheduleMode)))
             foreach(bool canon in new[]{false,true})
             foreach(bool act in new[]{false,true})
