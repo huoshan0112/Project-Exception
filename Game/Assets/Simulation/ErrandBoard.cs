@@ -36,6 +36,7 @@ namespace ProjectException
         internal readonly int Depth;
         internal readonly HashSet<string> Lost=new HashSet<string>();
         internal bool Holding;
+        internal string Recipient;
         internal readonly int Sent;
         internal Errand(string owner,string skill,int deadline,int priority,int sent,Errand parent)
         {
@@ -89,6 +90,12 @@ namespace ProjectException
             var j=new Errand(owner,skill,deadline,priority,Minute,parent);
             jobs.Add(j);
             Log(j,"发出请求，最迟 "+deadline);
+            return j;
+        }
+        internal Errand Appointment(string owner,string skill,string recipient)
+        {
+            var j=Request(owner,skill,Minute+2,50);
+            j.Recipient=recipient;
             return j;
         }
         public void Block(string id) { blocked.Add(id); }
@@ -188,7 +195,7 @@ namespace ProjectException
                     Log(j,w.Id+" 私约结束，主动回电");
                 }
             }
-            foreach(var w in workers.Where(x=>x.Skill==j.Skill && !j.InChain(x.Id) &&
+            foreach(var w in workers.Where(x=>x.Skill==j.Skill && (j.Recipient==null || j.Recipient==x.Id) && !j.InChain(x.Id) &&
                 !unavailable.Contains(x.Id) && !j.Tried.Contains(x.Id) && Minute+x.Travel<=j.Deadline)
                 .OrderBy(x=>x.Travel).ThenBy(x=>x.Id,StringComparer.Ordinal))
                 Answer(j,w);
