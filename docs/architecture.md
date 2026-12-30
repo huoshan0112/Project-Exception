@@ -114,3 +114,7 @@ Unity 2022.3.62f3、URP、Input System、Windows x64 先行。继续用现有 .N
 ## 渡口自主事件
 
 FerryActions 组合 Transfer、PersonalKnowledge 和 ErrandBoard。每分钟先推进席位和行程，再送达消息、判断新需求、确认补接。Advance 接收绝对分钟，Transfer.Advance 接收增量。ErrandBoard 不依赖渡口角色或时刻。Trace、Jobs 和 Outcome 只用于验收，玩家问话经 AskDriver、AskDispatch 和 AskClerk。详见[边界说明](npc-events.md)。
+
+## 七人预约实验
+
+CivicWeek.Campaign 复用目标与旧事，在独立实例中 Begin 一次，读取 Notices，选择 Assist、ShowRegister 或跳过，再 NextDay。每日新建 ErrandBoard 兑现指定预约，两次内部 Tick 分别代表派发和到场。跨日状态由 Campaign 保持。D7 后拒绝推进。Trace 与 Result 只用于开发验收。见[实验](campaign.md)。
