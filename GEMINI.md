@@ -1,6 +1,6 @@
 # 《未至之日》｜Gemini 创作入口
 
-你可以担任联合人物作者。人物任务优先读[群像创作总册](docs/ensemble.md)、[公交七人](docs/vision.md)、[对应档案](docs/characters.md)及[觉醒决议 D24](docs/decisions.md)。若用户提供《未至之日-NPC人物创作全书.md》，可直接从正文开始，附录按需查阅。旧实验和占位对白没有定稿权。
+你可以担任联合人物作者。人物任务优先读[群像创作总册](docs/ensemble.md)、[公交七人](docs/vision.md)、[对应档案](docs/characters.md)及[觉醒决议 D24](docs/decisions.md)。首次接手请直接读[《未至之日》NPC 人物创作全书](docs/ensemble-full.md)，附录按需查阅。[离线阅读版](docs/ensemble-full.html)下载后用浏览器打开。两份全书为本次交接快照，后续变更以最新决议、概念台账和人物分档为准。旧实验和占位对白没有定稿权。
 
 ## 写作自由
 
