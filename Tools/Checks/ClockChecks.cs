@@ -154,7 +154,7 @@ static class ClockChecks
                 throw new Exception("travel journal");
         }
         longRun.Advance(GameSession.End);
-        test("full travel journal round trip",longRun.Save().Length>4096 &&
+        test("full travel journal round trip",longRun.Replay().Length>4096 &&
             longRun.Diagnostic()==GameSession.Load(longRun.Save()).Diagnostic());
         test("bad save rejected",Invalid("session-1|0|0|0|") && Invalid("session-2|0|0|0|") && Invalid("session-3|0|1|1|") &&
             Invalid("session-3|0|1|1|0,1,0,") && Invalid("session-3|0|1|1|2,1,4,lu"));

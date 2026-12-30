@@ -37,7 +37,7 @@ namespace ProjectException
     public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry, RecallPassenger }
 
     // One clock per session. Never run the two alternative planners against the same cast.
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         public const int Midnight=1440, Opening=Midnight-3, End=7*Midnight;
         const string Format="session-3";
@@ -63,13 +63,16 @@ namespace ProjectException
         interface ISchedule
         {
             int Day { get; }
+            ISchedule Next();
             void CloseDay(ShiftBook book);
             bool Assist(string id);
             string State();
         }
         sealed class DistrictSchedule : ISchedule
         {
-            readonly CivicWeek.Campaign week=CivicWeek.Campaign.Intrigue().Begin();
+            internal readonly CivicWeek.Campaign week;
+            internal DistrictSchedule(CivicWeek.Campaign current) { week=current.Begin(); }
+            public ISchedule Next() { return new DistrictSchedule(week.Return()); }
             public int Day { get { return week.Day; } }
             public void CloseDay(ShiftBook book)
             {
@@ -86,7 +89,9 @@ namespace ProjectException
         }
         sealed class StationSchedule : ISchedule
         {
-            readonly CivicWeek week=CivicWeek.Cycles();
+            internal readonly CivicWeek week;
+            internal StationSchedule(CivicWeek current) { week=current; }
+            public ISchedule Next() { return new StationSchedule(week.Returning()); }
             public int Day { get { return week.Day; } }
             public void CloseDay(ShiftBook book) { week.AdvanceWithBook(book); }
             public bool Assist(string id) { return false; }
@@ -96,7 +101,21 @@ namespace ProjectException
         {
             if(!Enum.IsDefined(typeof(ScheduleMode),variant)) throw new ArgumentException("mode");
             mode=variant;
-            schedule=mode==ScheduleMode.District?(ISchedule)new DistrictSchedule():new StationSchedule();
+            schedule=mode==ScheduleMode.District?(ISchedule)new DistrictSchedule(CivicWeek.Campaign.Intrigue()):new StationSchedule(CivicWeek.Cycles());
+        }
+        GameSession(ScheduleMode variant,ISchedule next)
+        {
+            mode=variant; schedule=next;
+        }
+        public GameSession NextRound()
+        {
+            if(Minute!=End) throw new InvalidOperationException("unfinished round");
+            return new GameSession(mode,schedule.Next());
+        }
+        public int Round
+        {
+            get { return mode==ScheduleMode.District?((DistrictSchedule)schedule).week.Round:
+                ((StationSchedule)schedule).week.CurrentRound; }
         }
         public void Advance(int until)
         {
@@ -154,7 +173,7 @@ namespace ProjectException
             return true;
         }
         // Replay only accepted input, never deserialize mutable NPC state or grant a receipt.
-        public string Save()
+        internal string Replay()
         {
             return Format+"|"+N((int)mode)+"|"+N(Minute)+"|"+N(journal.Count)+"|"+String.Join(";",journal);
         }
@@ -165,7 +184,7 @@ namespace ProjectException
                 throw new FormatException("invalid number");
             return value;
         }
-        public static GameSession Load(string data)
+        static GameSession ImportReplay(string data)
         {
             if(data==null || data.Length>262144) throw new FormatException("save size");
             var fields=data.Split('|');
@@ -186,12 +205,12 @@ namespace ProjectException
                     throw new FormatException("rejected action");
             }
             result.Advance(until);
-            if(result.Save()!=data) throw new FormatException("noncanonical save");
+            if(result.Replay()!=data) throw new FormatException("noncanonical save");
             return result;
         }
         internal string Diagnostic()
         {
-            return Save()+"|"+ferry.SeatHistory+"|"+shifts.Summary()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
+            return Replay()+"|"+ferry.SeatHistory+"|"+shifts.Summary()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
                 "|"+ferry.Collected+"|"+ferry.SeatGiven+"|"+String.Join(";",ferry.Jobs.Select(j=>
                     j.State+"/"+j.Worker+"/"+j.Arrival+"/"+j.Deadline));
         }
@@ -210,6 +229,7 @@ namespace ProjectException
             activeBook=book;
             try { Advance(); } finally { activeBook=null; }
         }
+        internal int CurrentRound { get { return cast[0].Mind.Round; } }
         internal string SessionProgress(string id)
         {
             return Find(id).Done+"/"+Eligible(id);
