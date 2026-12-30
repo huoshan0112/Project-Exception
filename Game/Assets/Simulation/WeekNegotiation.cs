@@ -9,7 +9,7 @@ namespace ProjectException
         sealed class Shift
         {
             internal Citizen Worker, Host;
-            internal bool Return, Owed, Sync, Gift, Favor, Aware;
+            internal bool Return, Owed, Sync, Gift, Favor, Aware, Quiet, Sorted, Amends;
             internal int Score, Due;
             internal string Why;
         }
@@ -165,12 +165,12 @@ namespace ProjectException
             foreach(var c in cast)
             {
                 contacted[c]=new HashSet<Citizen>();
-                int score=c.Left==0 ? 0 : Own(c)+Impulse(c,c,false);
+                int score=c.Left==0 ? 0 : Own(c)+Impulse(c,c,false)+SelfWeight(c);
                 var best=new Shift { Worker=c,Host=c,Score=score,Why=c.Left==0 ? "留作候补" :
                     "自办还需 "+Horizon(c,c.Done)+" 班，剩 "+(8-Day)+" 班"};
                 foreach(var d in debts.Where(x=>x.Due==Day && x.Worker==c && x.Host.Left>0 && !Avoid(c,x.Host)))
                 {
-                    d.Score=Affinity(c,d.Host)+c.Temper.Candor/2+22+Impulse(c,d.Host,true);
+                    d.Score=Affinity(c,d.Host)+c.Temper.Candor/2+22+Impulse(c,d.Host,true)+Urge(c,d.Host,true);
                     d.Why="兑现此前答应的班次";
                     Log("抉择",c.Name+" · 还班给"+d.Host.Name+" "+d.Score+" / 自办 "+score+
                         " · "+c.Task+"尚需 "+Horizon(c,c.Done)+" 班，余 "+(8-Day)+" 班",c);
@@ -179,6 +179,7 @@ namespace ProjectException
                 jobs[c]=best;
             }
             if(personal) { Reconsider(); Invest(); }
+            if(inner) SecondThoughts();
             // Two private rounds. Each host makes at most one bid per round.
             // All candidates in a round decide on the same snapshot.
             for(int wave=0;wave<2;wave++)
@@ -186,7 +187,7 @@ namespace ProjectException
                 var bids=new List<Shift>();
                 foreach(var host in cast.Where(x=>x.Left>0))
                 {
-                    int enlisted=jobs.Values.Count(j=>j.Host==host && j.Worker!=host && !j.Owed && !j.Gift);
+                    int enlisted=jobs.Values.Count(j=>!j.Quiet && j.Host==host && j.Worker!=host && !j.Owed && !j.Gift);
                     bool recall=cast.Any(x=>Calling(host,x) || Backup(host,x));
                     if(personal && !recall && wave>0 && (enlisted>0 || Pressure(host)<=0)) continue;
                     if(enlisted>0 && (Pressure(host)<0 || host.Left<=2)) continue;
@@ -200,6 +201,7 @@ namespace ProjectException
                     if(social)
                     {
                         Approach(host,target);
+                        Frame(host,target);
                         if(JointValue(host,target)>0)
                             Log("联动",host.Name+"预计与"+target.Name+"对拍可少一次交接，尝试邀请，仍要等本人同意",host);
                     }
@@ -210,6 +212,11 @@ namespace ProjectException
                     bool lie=!Has(host,Reflex.Consent) && !favor && taken && Day<7 && target.Left>0 &&
                         host.Goal.Drive+Pressure(host)*8>host.Temper.Candor+40;
                     // Reserve tomorrow for a reachable milestone, or honour a prior booking.
+                    if(Changed(host) && lives[host].Repair && lie)
+                    {
+                        Log("克制",host.Name+"放弃把已经许出去的班次再许一次",host);
+                        lie=false;
+                    }
                     if(!lie && Day<6 && (taken || (host.Preparing && Capacity(host)<=Units(host,host)+1
                         && host.Goal.Drive>75))) due++;
                     bool occupied=debts.Any(x=>x.Worker==host && x.Due==due)
@@ -245,7 +252,7 @@ namespace ProjectException
                         }
                         int stakes=(projected-baseline)*c.Goal.Drive/7;
                         if(baseline==c.Goal.Total && projected<baseline) stakes-=c.Goal.Drive/2;
-                        bid.Score=Affinity(c,h)+value+stakes+Impulse(c,h,false)+favor-(bid.Return ? c.Temper.Caution/6 : 0);
+                        bid.Score=Affinity(c,h)+Urge(c,h,false)+value+stakes+Impulse(c,h,false)+favor-(bid.Return ? c.Temper.Caution/6 : 0);
                         bid.Why=bid.Favor ? "回报先前的帮助" : bid.Return ? "换第 "+bid.Due+" 天一班" : "自愿支援";
                         if(!contradiction && Boundary(c,h)) Log("底线",c.Name+"拒绝"+h.Name+"的交易 · "+histories[c.Id].Need,c);
                         if(Boundary(c,h) || Avoid(c,h) || trust<30 || (old.Host!=c && !old.Owed))
@@ -261,11 +268,13 @@ namespace ProjectException
                     if(top.Score>old.Score && group.Count(x=>x.Score==top.Score)==1)
                     {
                         jobs[c]=top;
+                        if(inner) Link(top.Host,c).Accepted++;
                         if(social) top.Host.Mind.Observe("answered/"+c.Id,true,Day,8);
                         Log("结盟",c.Name+"答应支援"+top.Host.Name+"，"+top.Why,c,top.Host);
                     }
                     foreach(var miss in group.Where(x=>x!=jobs[c]))
                     {
+                        if(inner) Link(miss.Host,c).Refused++;
                         if(social) miss.Host.Mind.Observe("answered/"+c.Id,false,Day,8);
                         miss.Host.Mind.Observe("refused/"+c.Id,true,Day,Day+2);
                         Log("拒绝",c.Name+"没有接下"+miss.Host.Name+"的邀请，后者明天会优先另找人",c,miss.Host);

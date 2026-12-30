@@ -22,7 +22,7 @@ namespace ProjectException
                 Log("排演",planner.Name+"花掉观察时段，为"+host.Name+"推演交接。分开做 "+serial+
                     "，同时到场 "+together+(timing && consent && together>serial ? "，建议合奏" : "，保留分班"),members);
             }
-            if(timing && consent && Capacity(host)>=total)
+            if(timing && consent && Capacity(host)>=total && CanSync(host,team))
             {
                 foreach(var j in team) j.Sync=true;
                 Log("合奏",host.Name+"的班组全员自愿，四次对拍后同步开工，省去一次交接",members);
@@ -33,6 +33,7 @@ namespace ProjectException
             int prior=Trust(creditor,debtor);
             creditor.Mind.Observe("reliability/"+debtor.Id,ok,Day,8);
             if(social) debtor.Mind.Observe("receipt/"+creditor.Id,ok,Day,8);
+            if(inner && !ok) Breach(debtor,creditor);
             Learn(creditor,debtor,ok);
             Notice(creditor,debtor,ok ? Sign.Paid : Sign.Missed);
             Log(ok ? "守约" : "背约",debtor.Name+" → "+creditor.Name+" · "+why,creditor,debtor);
@@ -47,9 +48,9 @@ namespace ProjectException
                 var one=jobs[a];
                 var b=one.Host;
                 var two=jobs[b];
-                if(a==b || two.Host!=a || (!one.Owed && !two.Owed) || a.Left==0 || b.Left==0) continue;
+                if(one.Amends || two.Amends || a==b || two.Host!=a || (!one.Owed && !two.Owed) || a.Left==0 || b.Left==0) continue;
                 if(revoke==a.Id || revoke==b.Id || (closed && (a.Need==Skill.Transit || b.Need==Skill.Transit))) continue;
-                if(jobs.Values.Count(j=>j.Host==a || j.Host==b)!=2) continue;
+                if(jobs.Values.Count(j=>!j.Quiet && (j.Host==a || j.Host==b))!=2) continue;
                 if(Step(a,a.Done,a)<=Step(a,a.Done,b) || Step(b,b.Done,b)<=Step(b,b.Done,a)) continue;
                 Log("协商",a.Name+"和"+b.Name+"各自确认，互换各得 1 点，各做本职各得 2 点，双方同意解约",a,b);
                 debts.RemoveAll(d=>d.Due==Day && ((d.Worker==a && d.Host==b) || (d.Worker==b && d.Host==a)));
@@ -65,14 +66,15 @@ namespace ProjectException
                 if(j.Worker==j.Host) continue;
                 if(j.Host.Id==revoke || (closed && j.Host.Need==Skill.Transit))
                 {
-                    Log("受阻",j.Worker.Name+"未能支援"+j.Host.Name+
+                    if(j.Quiet) Log("退件",j.Worker.Name+"的材料未投递，改办自己的事",j.Worker);
+                    else Log("受阻",j.Worker.Name+"未能支援"+j.Host.Name+
                         (j.Host.Id==revoke ? "，对方撤回许可" : "，现场发现封路")+"，改办自己的事",j.Host,j.Worker);
                     Notice(j.Host,j.Worker,Sign.Blocked);
-                    j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Aware=false; j.Return=false; j.Gift=false; j.Sync=false;
+                    j.Host=j.Worker; j.Why="支援受阻，重新安排"; j.Quiet=false; j.Aware=false; j.Return=false; j.Gift=false; j.Sync=false;
                 }
             }
             foreach(var h in cast.Where(x=>x.Left>0 && (!closed || x.Need!=Skill.Transit)))
-                Review(h,jobs.Values.Where(j=>j.Host==h).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray());
+                Review(h,jobs.Values.Where(j=>j.Host==h && !j.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray());
             foreach(var d in debts.Where(x=>x.Due==Day))
             {
                 var w=d.Worker;
@@ -84,8 +86,9 @@ namespace ProjectException
             debts.RemoveAll(x=>x.Due==Day);
             foreach(var h in cast)
             {
-                var team=jobs.Values.Where(x=>x.Host==h).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
-                if(team.Length==0) continue;
+                var parcels=jobs.Values.Where(x=>x.Host==h && x.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
+                var team=jobs.Values.Where(x=>x.Host==h && !x.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
+                if(team.Length==0 && parcels.Length==0) continue;
                 bool stop=closed && h.Need==Skill.Transit;
                 bool handoff=team.Length>1 && !team.All(x=>x.Sync);
                 int units=0;
@@ -97,6 +100,8 @@ namespace ProjectException
                     if(stop || h.Left==0) continue;
                     if(perspectives) attendance[Day].Add(w.Id,w==h);
                     units+=Units(w,h);
+                    if(inner && w!=h) Served(w,h,j.Owed);
+                    if(j.Amends && w!=h) Link(w,h).Helped=true;
                     if(j.Aware) Log("援手",w.Name+"明知承诺有问题，仍把今天唯一的班次给"+h.Name+
                         "，只为「"+h.Task+"」。不记还班，保留不信任",w);
                     if(w!=h && !j.Owed)
@@ -114,6 +119,20 @@ namespace ProjectException
                         h.Mind.Observe("gift/"+w.Id,aims[w].Concealed,Day,8);
                     }
                     if(j.Return) debts.Add(new Shift { Worker=h,Host=w,Owed=true,Due=j.Due });
+                }
+                foreach(var parcel in parcels)
+                {
+                    var donor=parcel.Worker;
+                    Log("行动",donor.Name+" · 匿名备料「"+h.Task+"」 · "+parcel.Why,donor);
+                    var t=Link(donor,h);
+                    t.Helped=true;
+                    int material=parcel.Sorted ? Units(donor,h) : 1;
+                    int usable=Math.Min(material,Math.Max(0,Capacity(h)-units+(handoff ? 1 : 0)));
+                    Log("匿名",donor.Name+"给"+h.Name+"留下材料，未署名、没有回报，投入一班",donor);
+                    if(usable==0 || stop) continue;
+                    units+=usable;
+                    t.Guilt=Math.Max(0,t.Guilt-12);
+                    Log("收件",h.Name+"取用未署名材料 "+usable+" 点，没有获得寄件人信息",h);
                 }
                 if(units==0) continue;
                 // A second consecutive shift at the same desk reuses yesterday's setup.

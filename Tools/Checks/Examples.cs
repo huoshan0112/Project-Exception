@@ -27,7 +27,8 @@ class Tests
         if (args.Length==1 && args[0]=="motives-report") { MotiveTests.Report(); return; }
         if (args.Length==1 && args[0]=="social-report") { SocialTests.Report(); return; }
         if (args.Length==1 && args[0]=="belief-report") { BeliefTests.Report(); return; }
-        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report or cast-report or aid-report or week-report or motives-report or social-report or belief-report");
+        if (args.Length==1 && args[0]=="inner-report") { InnerTests.Report(); return; }
+        if (args.Length > 0) throw new ArgumentException("Expected no arguments or replay <file> or ferry-report or cast-report or aid-report or week-report or motives-report or social-report or belief-report or inner-report");
         var e = new Scope(Method.Throw, Person.A, Person.B);
         var attack = new Rule("reach-now", Slot.Hit, new Scope(Method.Throw, Person.A, Person.Any), true);
         var shield = new Rule("reject", Slot.Hit, new Scope(Method.Flying, Person.Any, Person.B), false);
@@ -66,6 +67,7 @@ class Tests
         MotiveTests.Run(Check);
         SocialTests.Run(Check);
         BeliefTests.Run(Check);
+        InnerTests.Run(Check);
         Console.WriteLine(count + " checks passed");
     }
 }
