@@ -32,6 +32,14 @@ $editor = 'D:\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe'
 
 调试栏导出的文件保存在 Unity 的 persistentDataPath，实际路径写入玩家日志。执行 `./Tools/check.ps1 replay "路径.txt"`。回放验证命令和接受状态，使用记录下的空间观测，不能复现镜头或证明观测来源。
 
+## 人物实验复验
+
+运行 ./Tools/check.ps1 ferry-report。对照无干预、第五分钟向梁素琴报告一号缺席、仅梁素琴保留前一轮经历三条日志，Support 依次为 False、True、True。Trace 记录内部审计，禁止直接用于人物对白。另见[专项计划](npc.md)。
+
+## 七人场景与台词复验
+
+在仓库根目录执行 ./Tools/check.ps1 cast-report 查看 7 × 3 种定向通知的轨迹。逐行显示分钟、角色、首步、实际结果、候选路径、分值和排除原因。省略等待及无关角色个人行动。主检查另跑 7 × 3 × 2 × 3 组有无封路与离场时间组合，逐人检查动作归属、时限与单次结算。以[场景测试](../Tools/Checks/ConcourseTests.cs)、[记忆测试](../Tools/Checks/MemoryTests.cs)、[表演测试](../Tools/Checks/VoiceTests.cs)为准。自动化不能判断文字是否有感染力。
+
 ## 真人验收
 
 三位没看过解法的玩家中，至少两人能预测一组新变体并解释结果。记录首次误解、尝试的行动和改变决定的依据。M3 另按[渡口试演](transfer.md)验证。自动化通过不等于这两轮真人测试通过。
