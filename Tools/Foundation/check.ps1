@@ -13,7 +13,7 @@ if($LASTEXITCODE){throw "sim"}
 if($LASTEXITCODE){throw "view"}
 & $c /nologo /warnaserror /codepage:65001 "/out:$d\Probe.exe" "$src\Simulation\*.cs" "$PSScriptRoot\Probe.cs"
 if($LASTEXITCODE){throw "probe"}
-$options=@('120')
+$options=@('120','frozen')
 if($Baseline){$options+='old'}
 $actual=@(& "$d\Probe.exe" @options | ConvertFrom-Csv)
 if($LASTEXITCODE){throw "Invariant failure"}
@@ -26,7 +26,22 @@ for($i=0;$i -lt $actual.Count;$i++){
         if($a.$key -cne $b.$key){throw "First difference $($b.mode) R$($b.round) $key expected $($b.$key) got $($a.$key)"}
     }
 }
-Write-Output 'PASS 41 configurations, 1720 rounds, 12040 days'
+Write-Output 'PASS frozen 41 configurations, 1720 rounds, 12040 days'
+if (!$Baseline) {
+    $current=@(& "$d\Probe.exe" 120 | ConvertFrom-Csv)
+    if ($LASTEXITCODE -or $current.Count -ne $actual.Count) { throw "R4 invariant failure" }
+    $different=0
+    for($i=0;$i -lt $actual.Count;$i++) {
+        $row=$current[$i]
+        if ($row.mode -cne $actual[$i].mode -or $row.round -ne $actual[$i].round -or [int]$row.bad -ne 0) { throw "R4 sample $i" }
+        if ($row.hash -cne $actual[$i].hash) {
+            if ([int]$row.round -eq 1) { throw "R4 unexpected first life divergence" }
+            $different++
+        }
+    }
+    if (!$different) { throw "R4 had no effect" }
+    Write-Output "PASS R4 41 configurations, 1720 rounds, 12040 days, $different changed traces"
+}
 } finally {$env:EXCEPTION_VOICES=$old
 foreach($f in 'Sim.dll','View.dll','Probe.exe'){ $p=Join-Path $d $f; if(Test-Path -LiteralPath $p){Remove-Item -LiteralPath $p} }
 if(!(Get-ChildItem -LiteralPath $d)){Remove-Item -LiteralPath $d.FullName}

@@ -73,7 +73,7 @@ namespace ProjectException
                 int age=Now-t.LockAt;
                 if (age==3) Trace(t,"crack");
                 if (age<6) return;
-                witnesses.Add(t.Target);
+                RecordHistoricalContact(t.Target);
                 Trace(t,"anomaly: natural result");
                 verdict=Verdict.NoOverride;
             }

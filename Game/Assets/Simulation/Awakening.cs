@@ -36,13 +36,30 @@ namespace ProjectException
             return new Awakening(candidate,Awakened,Threshold<88 || Awakened,Resolved);
         }
 
+        internal bool Reframe(bool defensive)
+        {
+            if(!Active) return false;
+            var form=defensive ? AwakeningForm.Grasping : AwakeningForm.Open;
+            if(form==Form) return false;
+            Form=form;
+            return true;
+        }
+        internal bool Consistent(bool hasException)
+        {
+            return candidate==hasException && (!Awakened || candidate && !Declined) &&
+                (!Resolved || Awakened || Threshold<88) &&
+                (Form!=AwakeningForm.Dormant)==(Awakened && !Resolved);
+        }
+        internal void Close() { ended=true; }
+
         public bool Face(string incident,TurningPoint theme,int affinity,int bond,int stake,
             bool chose,bool defensive,AwakeningChoice choice)
         {
             LastScore=0;
             if(ended || Resolved || Declined || !candidate || String.IsNullOrWhiteSpace(incident) ||
-                theme==TurningPoint.Ordinary || !considered.Add(incident)) return false;
-            if(!Enum.IsDefined(typeof(TurningPoint),theme) || !Enum.IsDefined(typeof(AwakeningChoice),choice)) return false;
+                theme==TurningPoint.Ordinary) return false;
+            if(!Enum.IsDefined(typeof(TurningPoint),theme) || !Enum.IsDefined(typeof(AwakeningChoice),choice) ||
+                (choice==AwakeningChoice.Resolve && !Active) || !considered.Add(incident)) return false;
             if(!chose || affinity<30 || stake<14) return false;
             themes.Add(theme);
             LastScore=Math.Min(40,affinity)+Math.Min(30,Math.Max(0,bond))+
@@ -65,7 +82,7 @@ namespace ProjectException
             bool chose,bool defensive,AwakeningChoice choice)
         {
             bool changed=Face(incident,theme,affinity,bond,stake,chose,defensive,choice);
-            ended=true;
+            Close();
             return changed;
         }
     }

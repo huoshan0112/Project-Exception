@@ -10,11 +10,15 @@ using System.Security.Cryptography;
 
 namespace ProjectException
 {
+    [AttributeUsage(AttributeTargets.Field)]
+    internal sealed class SinceR4Attribute : Attribute {}
+
     public sealed partial class GameSession
     {
         // Closed graph format. No input type names, assembly loading, callbacks or polymorphic construction.
         // Bump version on any change of field layout, action semantics or static story data.
-        const string Header="world-1|r3.4-a|";
+        const string LegacyHeader="world-1|r3.4-a|";
+        const string Header="world-1|r4-a|";
         const int MaxBytes=16*1024*1024;
         static readonly Encoding Utf=new UTF8Encoding(false,true);
         sealed class Graph
@@ -26,9 +30,10 @@ namespace ProjectException
             readonly Type scheduleType;
             readonly Dictionary<Type,FieldInfo[]> layouts=new Dictionary<Type,FieldInfo[]>();
             int budget=2000000;
-            internal Graph(BinaryWriter writer,BinaryReader reader,ScheduleMode mode)
+            readonly bool legacy;
+            internal Graph(BinaryWriter writer,BinaryReader reader,ScheduleMode mode,bool previous)
             {
-                output=writer; input=reader;
+                output=writer; input=reader; legacy=previous;
                 scheduleType=mode==ScheduleMode.District?typeof(DistrictSchedule):typeof(StationSchedule);
             }
             int Int(int n)
@@ -142,6 +147,7 @@ namespace ProjectException
                 if(!layouts.TryGetValue(t,out fields))
                 {
                     fields=t.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)
+                        .Where(x=>!legacy || !x.IsDefined(typeof(SinceR4Attribute),false))
                         .OrderBy(x=>x.Name,StringComparer.Ordinal).ToArray();
                     layouts.Add(t,fields);
                 }
@@ -159,39 +165,45 @@ namespace ProjectException
         {
             using(var sha=SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(bytes));
         }
-        public string Save()
+        public string Save() { return Encode(false); }
+        string Encode(bool legacy)
         {
             using(var buffer=new MemoryStream())
             using(var writer=new BinaryWriter(buffer,Utf))
             {
                 writer.Write((int)mode);
-                new Graph(writer,null,mode).Root(this);
+                new Graph(writer,null,mode,legacy).Root(this);
                 if(buffer.Length>MaxBytes) throw new InvalidOperationException("snapshot too large");
                 var bytes=buffer.ToArray();
-                return Header+Checksum(bytes)+"|"+Convert.ToBase64String(bytes);
+                return (legacy?LegacyHeader:Header)+Checksum(bytes)+"|"+Convert.ToBase64String(bytes);
             }
         }
         public static GameSession Load(string data)
         {
             if(data!=null && data.StartsWith(Format+"|",StringComparison.Ordinal)) return ImportReplay(data);
-            if(data==null || data.Length>MaxBytes*2 || !data.StartsWith(Header,StringComparison.Ordinal))
+            bool legacy=data!=null && data.StartsWith(LegacyHeader,StringComparison.Ordinal);
+            var header=legacy?LegacyHeader:Header;
+            if(data==null || data.Length>MaxBytes*2 || !data.StartsWith(header,StringComparison.Ordinal))
                 throw new FormatException("unsupported snapshot");
-            int pos=Header.Length+44;
+            int pos=header.Length+44;
             if(data.Length<=pos || data[pos]!='|') throw new FormatException("header");
             var bytes=Convert.FromBase64String(data.Substring(pos+1));
-            if(bytes.Length>MaxBytes || Checksum(bytes)!=data.Substring(Header.Length,44)) throw new FormatException("damaged snapshot");
+            if(bytes.Length>MaxBytes || Checksum(bytes)!=data.Substring(header.Length,44)) throw new FormatException("damaged snapshot");
             using(var input=new BinaryReader(new MemoryStream(bytes),Utf))
             {
                 try
                 {
                     var mode=(ScheduleMode)input.ReadInt32();
                     if(!Enum.IsDefined(typeof(ScheduleMode),mode)) throw new FormatException("mode");
-                    var s=new Graph(null,input,mode).Root(null);
+                    var s=new Graph(null,input,mode,legacy).Root(null);
                     if(s==null || s.mode!=mode || input.BaseStream.Position!=bytes.Length ||
                        s.Minute<0 || s.Minute>End || s.SettledDays!=s.Minute/Midnight ||
                        s.ferry.Minute!=Math.Min(30,Math.Max(0,s.Minute-Opening)) ||
-                       s.journal.Count!=s.accepted.Count || s.Save()!=data)
+                       s.journal.Count!=s.accepted.Count || s.Encode(legacy)!=data)
                         throw new FormatException("inconsistent snapshot");
+                    var week=mode==ScheduleMode.Station ? ((StationSchedule)s.schedule).week :
+                        ((DistrictSchedule)s.schedule).week.PersonalWorld;
+                    week.CheckIdentity(legacy);
                     return s;
                 }
                 catch(EndOfStreamException ex) { throw new FormatException("truncated",ex); }

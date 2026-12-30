@@ -6,12 +6,24 @@ namespace ProjectException
 {
     public sealed partial class CivicWeek
     {
+        partial void HistoricalAnchor(Citizen a,ref bool result)
+        {
+            result=achieved.Contains(a) && lives[a].Bonds.Values.Any(t=>t.Latest!=null &&
+                (t.Guilt+t.Longing>=16+5*lives[a].Continuity || t.Hurt+t.Rivalry>=26+5*lives[a].Continuity ||
+                t.Attachment+t.Gratitude>=82+22*lives[a].Continuity || (t.Caught && t.HeardClaim) || t.Lied));
+        }
         internal static CivicWeek BeforeAwakening() { var w=InnerLife(); w.cycles=true; return w; }
         // Old injected-memory experiments exist only in the check executable.
+        bool inject;
+        partial void HistoricalRetention(string[] requested,Citizen was,ref bool keep)
+        {
+            keep=requested.Contains(was.Id) && (cycles ? Anchor(was) : inject);
+        }
         internal CivicWeek HistoricalNext(params string[] ids)
         {
             if(cycles) throw new InvalidOperationException();
-            return ResetWeek(ids,true);
+            inject=true;
+            try { return ResetWeek(ids); } finally { inject=false; }
         }
     }
 }

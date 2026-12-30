@@ -5,7 +5,7 @@ using System.Linq;
 namespace ProjectException
 {
     // Scenario adapter for Transfer. A tick represents one minute at the same boarding gate.
-    public sealed class FerryScene
+    public sealed partial class FerryScene
     {
         enum Choice { Wait, Count, Check, Tell, Ask, Book, Confirm }
         readonly Transfer gate = new Transfer();
@@ -36,10 +36,10 @@ namespace ProjectException
             else trace.Add("00 梁素琴 记得上轮漏接，预留核票时间");
         }
 
-        public FerryScene Next(bool keepClerk,bool keepDriver)
+        public FerryScene Next()
         {
             if (gate.Minute!=30) throw new InvalidOperationException("Complete the dispatch before reset.");
-            return new FerryScene(reliefConsent,round+1,keepClerk?Clerk:null,keepDriver?Driver:null);
+            return new FerryScene(reliefConsent,round+1,null,null);
         }
 
         void Record(FerryMind who,FerryNote kind,string source,string text)

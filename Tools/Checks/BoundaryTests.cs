@@ -64,6 +64,13 @@ static class BoundaryTests
         w.Advance(7);
         check("timeout hit and memory seed",x.State==Phase.Hit && w.Get("b").Health==1 && !w.Get("b").Remembers);
         w.Reset();
+        check("production witness cannot retain",!w.Get("b").Remembers && w.Get("b").Health==2);
+        w=Lane(-1);
+        w.LegacyWitness=true;
+        w.Shield("b",true);
+        x=w.Throw("a","x","b",1);
+        w.Advance(7);
+        w.Reset();
         check("only witness remembers",w.Get("b").Remembers && !w.Get("a").Remembers && w.Get("b").Health==2);
         w=Lane(-1);
         w.BanFlights(6);
@@ -130,5 +137,16 @@ static class BoundaryTests
             cases++;
         }
         check(cases+" timing combinations and replay equivalence",cases==360);
+    }
+}
+
+namespace ProjectException
+{
+    public sealed partial class World
+    {
+        internal bool LegacyWitness;
+        string historicalWitness;
+        partial void RecordHistoricalContact(string id) { if(LegacyWitness) historicalWitness=id; }
+        partial void RestoreHistoricalContact() { if(historicalWitness!=null) actors[historicalWitness].Remembers=true; }
     }
 }

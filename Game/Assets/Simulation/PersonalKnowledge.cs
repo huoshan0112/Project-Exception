@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace ProjectException
 {
-    // Entries must be immutable. Each new round copies at most the preceding perspective.
+    // Immutable entries. CivicWeek rebuilds the accessible history from personal chapters.
     internal sealed class Journal<T>
     {
         internal readonly List<T> Entries = new List<T>();
@@ -68,6 +68,14 @@ namespace ProjectException
             Round=round;
             book=new Journal<Evidence>(previous);
         }
+        internal PersonalKnowledge WithHistory(IEnumerable<Evidence> past)
+        {
+            var history=new Journal<Evidence>(null);
+            history.Entries.AddRange(past.Where(e=>e.Owner==Owner && e.Round<Round));
+            var result=new PersonalKnowledge(Owner,Round,history);
+            result.book.Entries.AddRange(Now);
+            return result;
+        }
         public PersonalKnowledge Next(bool retain)
         {
             return new PersonalKnowledge(Owner,Round+1,retain ? book : null);
@@ -108,7 +116,7 @@ namespace ProjectException
             string topic="reliability/"+other;
             int score=55;
             foreach(var e in Past.Concat(Now.Where(x=>x.Heard<=minute)))
-                if(e.Parent==null && e.Topic==topic) score+=e.Value ? 16 : -35;
+                if(e.Parent==null && e.Topic==topic) score+=(e.Value ? 16 : -35)/Math.Max(1,Round-e.Round);
             return Math.Min(95,Math.Max(5,score));
         }
 

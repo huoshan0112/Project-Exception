@@ -42,7 +42,7 @@ static class CoalitionTests
         Show("无人干预",missed,"liang","luo");
         var lie=Trade(0,true,false);
         Show("先接人，后兑付",lie,"ji","shen");
-        var kept=lie.Next("shen");
+        var kept=lie.HistoricalNext("shen");
         kept.Appointment("ji",3);
         kept.Message("ji",true,Bond.Close);
         Show("只有沈听澜记得",kept,"ji","shen");
@@ -172,7 +172,7 @@ static class CoalitionTests
         check("withdrawal releases duty without a second charge",cancel.Deals.Single().State==DealState.Cancelled &&
             cancel.Trust("ji","shen")==20 && cancel.Recall("shen",false).Count(x=>x.Topic=="pass/redeemed")==1);
         lie.Run(9);
-        var next=lie.Next("shen");
+        var next=lie.HistoricalNext("shen");
         check("retained distrust is one sided not an inherited alliance",next.Trust("shen","ji")==20 &&
             next.Trust("ji","shen")==55 && !next.Deals.Any());
         next.Appointment("ji",3);

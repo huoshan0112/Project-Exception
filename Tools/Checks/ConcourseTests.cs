@@ -75,7 +75,8 @@ static class ConcourseTests
         check("a real meetup follows a relay",relay.Helped);
         quiet.Run(9);
         check("independent schedules without player",quiet.Attended==7 && !quiet.Helped);
-        var one=quiet.Next("luo","liang");
+        check("no roster grant",!quiet.Next().Recall("luo",true).Any());
+        var one=quiet.HistoricalNext("luo","liang");
         check("old experiences carry no new facts",one.Knows("luo")==Belief.Unknown &&
             one.Knows("ji")==Belief.Unknown && one.Decide("ji").Summary==new Concourse().Decide("ji").Summary);
         check("each anchor remembers own actions only",one.Recall("luo",true).Any(x=>x.Topic=="action/Attend")

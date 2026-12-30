@@ -38,10 +38,10 @@ namespace ProjectException
             if(team.Count!=Agenda.Cast.Length) throw new ArgumentException("Expected the full cast");
         }
 
-        public Concourse Next(params string[] anchors)
+        public Concourse Next()
         {
-            if(Minute!=9 || anchors.Any(id=>!team.ContainsKey(id))) throw new InvalidOperationException();
-            var next=new Concourse(team.Keys,this,anchors);
+            if(Minute!=9) throw new InvalidOperationException();
+            var next=new Concourse(team.Keys,this,new string[0]);
             if(coordinating) next.Organize(initialCrowd);
             return next;
         }

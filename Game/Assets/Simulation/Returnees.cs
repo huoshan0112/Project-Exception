@@ -38,13 +38,14 @@ namespace ProjectException
             lives[a].Continuity++;
             foreach(var t in lives[a].Bonds.Values) t.Fade();
         }
-        // Experimental anchor: unfinished emotional business, never a public flag.
+        // D24. The historical fixture is implemented only in Tools/Checks.
+        partial void HistoricalAnchor(Citizen a,ref bool result);
         bool Anchor(Citizen a)
         {
             if(natural) return minds[a].Power.Awakened;
-            return achieved.Contains(a) && lives[a].Bonds.Values.Any(t=>t.Latest!=null &&
-                (t.Guilt+t.Longing>=16+5*lives[a].Continuity || t.Hurt+t.Rivalry>=26+5*lives[a].Continuity ||
-                t.Attachment+t.Gratitude>=82+22*lives[a].Continuity || (t.Caught && t.HeardClaim) || t.Lied));
+            bool result=false;
+            HistoricalAnchor(a,ref result);
+            return result;
         }
         public CivicWeek Returning()
         {

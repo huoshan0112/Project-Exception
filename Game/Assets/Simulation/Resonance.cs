@@ -69,6 +69,7 @@ namespace ProjectException
                 int stake=Math.Max(0,e.Stake-6*Math.Min(3,repeated)-4*similar);
                 int strength=fit+bond+e.Stake;
                 if(fit>=30 && bond>=16 && e.Chose) RecallScene(a,e,strength);
+                Reconsider(a,b,e,fit,bond);
                 if(life.Power.Resolved || life.Power.Declined || Has(a,Reflex.Handoff)) continue;
 
                 bool settled=life.Power.Active && e.Theme==TurningPoint.Truth && !e.Defensive &&
@@ -86,6 +87,7 @@ namespace ProjectException
                 Log(kind,a.Name+" · "+powers[Motif(a)]+" · "+(e.Defensive ? "执守" : "接纳")+" · "+e.Text,a);
             }
             life.Today.Clear();
+            if(Day==7) life.Power.Close();
         }
     }
 }
