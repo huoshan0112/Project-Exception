@@ -179,3 +179,7 @@ GameSession 通过 CivicWeek 与 Campaign 走同一轮回边界。Awakening.Awak
 Continuity.RestorePerspective 仅从本人开放章节重建过往证词与动机印象。转述保留原始观察者，旧证词不参与当天事实查询，跨轮信任和判断按轮距降权。旧记录不能更新本轮授权。RememberedDays 依同一对象、主题和联结强度控制回忆深度。Reconsider 以本人看得见的代价、亲历与情感更新 Repair 和转折日，原有行动打分与变式采用新倾向。例外本质由个人经历保持，Reframe 仅能修改已激活的表现。
 
 快照写入 world-1 / r4-a。r3.4-a 按旧布局校验摘要和重编码一致性后迁移，旧档未保存的证词不补造。旧档在 R4 中按新规则继续，未来行动可能与旧版本不同。同版本续读仍需逐点一致。见 [复核记录](r4-verification.md)。
+
+## R4.5 · 人物成长
+
+R4.5 使用 CharacterProfiles 按局绑定人物资料。Growth 计算情感倾向与机会，Resonance 结算主动选择，RememberedDays 管理章节，SessionSnapshot 按版本导入。详见 [人物创作与成长](r45-growth.md)。

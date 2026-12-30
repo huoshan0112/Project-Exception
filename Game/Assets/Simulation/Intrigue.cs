@@ -56,6 +56,14 @@ namespace ProjectException
                 internal readonly Dictionary<Citizen,Citizen> Partners=new Dictionary<Citizen,Citizen>();
                 internal readonly HashSet<Citizen> Shared=new HashSet<Citizen>();
                 internal readonly Dictionary<Citizen,string> Shapes=new Dictionary<Citizen,string>();
+                // Reused dictionary slots would otherwise reorder a new alliance after loading.
+                internal static void Forget<T>(Dictionary<Citizen,T> map,Citizen key)
+                {
+                    if(!map.Remove(key)) return;
+                    var remaining=map.OrderBy(x=>x.Key.Id,StringComparer.Ordinal).ToArray();
+                    map.Clear();
+                    foreach(var pair in remaining) map.Add(pair.Key,pair.Value);
+                }
                 internal Contest Fresh()
                 {
                     return new Contest { Bait=Bait,Forecast=Forecast,Pact=Pact,Combine=Combine,Adapt=Adapt };
@@ -92,7 +100,7 @@ namespace ProjectException
                     if(!game.Partners.ContainsKey(a)) continue;
                     var b=game.Partners[a];
                     if(city.Actors[a].Goal==city.Actors[b].Goal && Gain(a,b)>=0 && Gain(b,a)>=0) continue;
-                    game.Partners.Remove(a); game.Partners.Remove(b); Dissolved++;
+                    Contest.Forget(game.Partners,a); Contest.Forget(game.Partners,b); Dissolved++;
                     Note("散伙 "+a.Name+" 与"+b.Name+"失去共同目标或信任");
                     Record(a,b,"解约","停止互助");
                 }
@@ -163,7 +171,7 @@ namespace ProjectException
                     Fooled++; city.Stock.Spend("封条",a.Id,Day); city.Actors[a].Rival=b;
                     Note("中计 "+a.Name+" 用掉一枚封条，"+b.Name+"的预申请没有绑定真实车位");
                 }
-                game.Notices.Remove(b);
+                Contest.Forget(game.Notices,b);
                 w.Link(a,b).Hurt+=22; w.Link(a,b).Caught=true; w.Link(b,a).Revealed++;
                 a.Mind.Observe("reliability/"+b.Id,false,Day,9);
                 Record(b,a,"空单","预申请没有绑定车位",ExchangeKind.EmptyFiling);
@@ -172,7 +180,7 @@ namespace ProjectException
             void PrepareContest()
             {
                 foreach(var stale in game.Notices.Where(k=>Day-k.Value>1).Select(k=>k.Key).ToArray())
-                    game.Notices.Remove(stale);
+                    Contest.Forget(game.Notices,stale);
                 Align();
                 foreach(var v in w.cast.Where(x=>w.CanUse(x) && advertised.ContainsKey(x)))
                 {

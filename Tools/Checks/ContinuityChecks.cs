@@ -6,7 +6,8 @@ namespace ProjectException
     public sealed partial class GameSession
     {
         internal CivicWeek Station { get { return ((StationSchedule)schedule).week; } }
-        internal string OldFormat() { return Encode(true); }
+        internal string OldFormat() { return Encode(3); }
+        internal string PreviousFormat() { return Encode(4); }
     }
     public sealed partial class CivicWeek
     {
@@ -105,6 +106,7 @@ namespace ProjectException
                 weary.minds[clerk].Power.Declined && !weary.Eligible(clerk.Id) && !weary.CanUse(clerk));
             CheckResolution(check);
             NaturalHistory(check);
+            GrowthChecks(check);
         }
 
         internal static void NaturalHistory(Action<string,bool> check)
@@ -133,7 +135,7 @@ namespace ProjectException
                         else if(future.Open.Count!=0 || b.Previous.Any() || b.Mind.Past.Any() ||
                             future.Sleeping.Count!=today.Open.Count+today.Sleeping.Count) throw new Exception("unearned recall");
                         if(next.CanUse(b) || future.Power.Awakened || future.Power.Resolved!=today.Power.Resolved ||
-                            histories[b.Id].Memory!=histories[a.Id].Memory) throw new Exception("identity drift");
+                            b.Story.Memory!=a.Story.Memory) throw new Exception("identity drift");
                         if(today.Power.Declined) decline++;
                         if(today.Power.Resolved && today.Power.Awakened) release++;
                     }
@@ -143,7 +145,7 @@ namespace ProjectException
                     w=next;
                 }
             }
-            check("R4 natural 896 person-rounds awake="+awaken+" unused="+noUse+" recall="+recall+
+            check("R4.5 natural 896 person-rounds awake="+awaken+" unused="+noUse+" recall="+recall+
                 " reconsider="+change+" form="+form+" decline="+decline+" release="+release,awaken>0 && noUse>0 && recall>0 && change>0 && form>0);
         }
 

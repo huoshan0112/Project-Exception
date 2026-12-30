@@ -49,6 +49,7 @@ namespace ProjectException
             internal readonly System.Collections.Generic.List<Exchange> Observed=new System.Collections.Generic.List<Exchange>();
             internal bool SawEnsemble;
             internal int Chain, Fatigue;
+            [SinceR45] internal int LastRecall;
             internal readonly System.Collections.Generic.List<Chapter> Open=new System.Collections.Generic.List<Chapter>();
             internal readonly System.Collections.Generic.List<Chapter> Sleeping=new System.Collections.Generic.List<Chapter>();
             internal readonly System.Collections.Generic.List<Moment> Today=new System.Collections.Generic.List<Moment>();
@@ -72,6 +73,7 @@ namespace ProjectException
             var past=minds[a]; var fresh=next.minds[c];
             fresh.Sleeping.AddRange(past.Sleeping);
             fresh.Chain=past.Chain;
+            fresh.LastRecall=past.LastRecall;
             if(keep)
             {
                 fresh.Open.AddRange(past.Open);
@@ -137,6 +139,7 @@ namespace ProjectException
             if(scene.Defensive) t.Fear+=5; else t.Gratitude+=5;
             if(strength>=90 && scene.Theme==TurningPoint.Abandonment && !scene.Chose) t.SawMiss=true;
             if(strength>=90 && scene.Theme==TurningPoint.Promise && scene.Defensive) t.Missed=true;
+            life.LastRecall=(a.Mind.Round-1)*7+Day;
             Log("唤回",a.Name+" · "+b.Name+" · "+depth+" · 第 "+chapter.Round+" 轮 · "+scene.Text,a);
         }
     }

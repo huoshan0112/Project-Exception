@@ -60,7 +60,7 @@ namespace ProjectException
         // Priors are an observer's habits, never a lookup by the person being judged.
         static int[] Lens(Citizen c)
         {
-            switch(histories[c.Id].Trigger)
+            switch(c.Story.Trigger)
             {
                 case Reflex.Handoff:return new[]{2,0,0,2};
                 case Reflex.Recount:return new[]{0,2,1,0};

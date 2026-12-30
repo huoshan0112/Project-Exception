@@ -18,17 +18,22 @@ namespace ProjectException
             views[a].Restore(chapters.SelectMany(x=>x.Impressions ?? new MotiveView.Note[0]));
         }
 
-        internal void CheckIdentity(bool legacy)
+        internal void CheckIdentity(bool legacy,bool oldProfile=false)
         {
             if(!natural || cast.Count()!=7 || minds.Count!=7 || !cast.Select(x=>x.Id).SequenceEqual(plans.Keys.OrderBy(x=>x,StringComparer.Ordinal)))
                 throw new FormatException("cast");
             foreach(var a in cast)
             {
+                if(oldProfile) a.Story=defaults[a.Id];
+                if(a.Story.Traits.Any(x=>x<0 || x>100) || a.Story.Id!=a.Id || a.Story.Sensitivity.Length!=6 || a.Story.Sensitivity.Any(x=>x<0 || x>40) ||
+                    !a.Story.Traits.SequenceEqual(new[]{a.Temper.Candor,a.Temper.Caution,a.Temper.Solidarity}))
+                    throw new FormatException("profile mismatch");
                 Life life;
                 if(!minds.TryGetValue(a,out life) || a.Mind.Owner!=a.Id || a.Mind.Round!=CurrentRound ||
                     !views.ContainsKey(a) || views[a].Owner!=a.Id || views[a].Round!=CurrentRound ||
                     !life.Power.Consistent(!Has(a,Reflex.Handoff)))
                     throw new FormatException("identity");
+                if(life.LastRecall<0 || life.LastRecall>(CurrentRound-1)*7+Day) throw new FormatException("recall time");
                 var all=life.Open.Concat(life.Sleeping).ToArray();
                 if(all.Select(x=>x.Round).Distinct().Count()!=all.Length) throw new FormatException("duplicate chapter");
                 foreach(var c in all)
@@ -94,7 +99,7 @@ namespace ProjectException
             self.TurningDay=Day;
             self.Changes++;
             Log("转折",a.Name+" · "+b.Name+" · "+past.Text+" → "+now.Text+" · "+
-                (repair?releases[Motif(a)]:needs[Motif(a)]),a);
+                (repair?a.Story.Alternative:a.Story.Desire),a);
             if(life.Power.Reframe(!repair))
                 Log("变式",a.Name+" · "+powers[Motif(a)]+(repair?" · 接纳":" · 执守"),a);
         }

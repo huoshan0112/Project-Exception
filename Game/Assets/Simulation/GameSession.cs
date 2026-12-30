@@ -97,11 +97,23 @@ namespace ProjectException
             public bool Assist(string id) { return false; }
             public string State() { return String.Join(",",VoiceBook.Cast.Select(id=>week.SessionProgress(id))); }
         }
-        public GameSession(ScheduleMode variant=ScheduleMode.District)
+        public GameSession(ScheduleMode variant=ScheduleMode.District) : this(variant,(string)null) {}
+        public GameSession(ScheduleMode variant,string profiles)
         {
             if(!Enum.IsDefined(typeof(ScheduleMode),variant)) throw new ArgumentException("mode");
             mode=variant;
-            schedule=mode==ScheduleMode.District?(ISchedule)new DistrictSchedule(CivicWeek.Campaign.Intrigue()):new StationSchedule(CivicWeek.Cycles());
+            if(mode==ScheduleMode.District)
+            {
+                var campaign=CivicWeek.Campaign.Intrigue();
+                if(profiles!=null) campaign.PersonalWorld.Configure(profiles);
+                schedule=new DistrictSchedule(campaign);
+            }
+            else
+            {
+                var station=CivicWeek.Cycles();
+                if(profiles!=null) station.Configure(profiles);
+                schedule=new StationSchedule(station);
+            }
         }
         GameSession(ScheduleMode variant,ISchedule next)
         {

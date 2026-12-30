@@ -19,7 +19,7 @@ static class SnapshotChecks
             s.Advance(GameSession.Midnight*3);
             string data=s.Save();
             test("legacy import "+mode,GameSession.Load(s.Replay()).Save()==data);
-            foreach(string invalid in new[]{data.Substring(0,data.Length-4),data.Replace("r4-a","unknown"),
+            foreach(string invalid in new[]{data.Substring(0,data.Length-4),data.Replace("r45-a","unknown"),
                 data.Substring(0,data.Length-8)+"AAAA"+data.Substring(data.Length-4)})
             {
                 bool failed=false;

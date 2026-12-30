@@ -78,7 +78,12 @@ static class DistrictTests
         test("cleared review is not a seat",baseline[1].Blocks>0 && baseline[1].SeatCount==3 && baseline[1].Won<7);
         test("night cooperation is optional",baseline.Sum(s=>s.Favours)>0 && Run("夜间禁用例外").All(s=>s.Favours==0));
         test("counter switch",Run("关闭反制").All(s=>s.ChallengesMade==0));
-        test("real alternative goal",baseline[0].Aim("shen")!=Run("固定初衷").First().Aim("shen"));
+        CivicWeek.OldGrowth=true;
+        try { test("real alternative goal",Run("旁观").First().Aim("shen")!=Run("固定初衷").First().Aim("shen")); }
+        finally { CivicWeek.OldGrowth=false; }
+        var fixedGoals=Run("固定初衷").ToArray();
+        test("R4.5 personal experience changes goal next life",baseline[0].Aim("shen")==fixedGoals[0].Aim("shen") &&
+            baseline[1].Aim("shen")!=fixedGoals[1].Aim("shen") && baseline[1].Aim("xu")!=fixedGoals[1].Aim("xu"));
         test("later consequences after intervention ends",baseline[1].Aim("shen")!=player[1].Aim("shen") &&
             !player[1].Trace.Any(l=>l.Contains("玩家递交")));
         test("personal confrontation changes subsequent aim",baseline[0].Awake("shen") &&

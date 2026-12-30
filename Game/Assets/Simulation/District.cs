@@ -162,7 +162,7 @@ namespace ProjectException
                     && !x.Refused.Contains(v.Id)))
                 {
                     int cost=Feeling(a,b)<-10?5:1;
-                    switch(histories[b.Id].Trigger)
+                    switch(b.Story.Trigger)
                     {
                         case Reflex.Include:
                             yield return new Route("同步核签/"+b.Name,File,Signature|Proof,cost,null,b.Id); break;
@@ -240,7 +240,7 @@ namespace ProjectException
                         }
                         if(op.Stock!=null) city.Stock.Spend(op.Stock,a.Id,Day);
                         if((x.Facts&Alarm)!=0 && op.Adds==Shield) Blocks++;
-                        if(game!=null && op.Adds==Permit) game.Notices.Remove(a);
+                        if(game!=null && op.Adds==Permit) Contest.Forget(game.Notices,a);
                         x.Facts|=op.Adds;
                         x.Moves++;
                         x.Expected=path.Count>1?path[1].Name:null;
