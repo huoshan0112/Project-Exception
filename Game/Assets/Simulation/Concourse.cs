@@ -6,7 +6,7 @@ namespace ProjectException
 {
     // Small off-screen planning exercise, independent of the anonymous seat ledger.
     // The planner receives no world flags, other minds or execution results in advance.
-    public sealed class Concourse
+    public sealed partial class Concourse
     {
         sealed class Actor
         {
@@ -41,13 +41,16 @@ namespace ProjectException
         public Concourse Next(params string[] anchors)
         {
             if(Minute!=9 || anchors.Any(id=>!team.ContainsKey(id))) throw new InvalidOperationException();
-            return new Concourse(team.Keys,this,anchors);
+            var next=new Concourse(team.Keys,this,anchors);
+            if(coordinating) next.Organize(initialCrowd);
+            return next;
         }
         public Zone Location(string id) { return team[id].At; }
         public Belief Knows(string id) { return team[id].Memory.Read(StationPlanner.Need,Minute); }
         public StationPlan Decide(string id)
         {
             var a=team[id];
+            if(coordinating) return Coordinate(a);
             return StationPlanner.Choose(a.Profile,a.Memory,a.At,Minute);
         }
         public void BlockPassage() { blocked=true; }
@@ -76,7 +79,12 @@ namespace ProjectException
         }
         // Accepted commitments and revocations are explicit fixture inputs.
         public void Promise(string id) { team[id].Memory.Observe(StationPlanner.Pact,true,Minute,10); }
-        public void Withdraw(string id) { team[id].Memory.Observe("shift/revoked",true,Minute,10); }
+        public void Withdraw(string id)
+        {
+            if(Minute>=9) throw new InvalidOperationException();
+            team[id].Memory.Observe("shift/revoked",true,Minute,10);
+            if(coordinating) Revoke(id);
+        }
 
         public void Run(int until)
         {
@@ -123,7 +131,8 @@ namespace ProjectException
                     case TaskStep.Call:
                         var source=mind.Now.Last(e=>e.Topic==StationPlanner.Need && e.Parent==null);
                         var contact=team[actor.Profile.Partner];
-                        deliveries.Add(()=>contact.Memory.Receive(source,Minute,85));
+                        int credibility=coordinating ? contact.Memory.TrustFor(actor.Profile.Id,Minute-1) : 85;
+                        deliveries.Add(()=>contact.Memory.Receive(source,Minute,credibility));
                         mind.Observe(StationPlanner.Called,true,Minute,10);
                         note="转告 "+contact.Profile.Id;
                         break;
@@ -144,9 +153,14 @@ namespace ProjectException
                         break;
                 }
                 // The actor keeps only its own action and outcome, never the omniscient trace.
-                mind.Observe("action/"+step,succeeded,Minute,10);
+                if(step!=TaskStep.Count && step!=TaskStep.Rehearse)
+                {
+                    held.Remove(pair.Key);
+                    mind.Observe("action/"+step,succeeded,Minute,10);
+                }
                 trace.Add(Minute+" "+pair.Key+" "+step+" "+note+" | "+plan.Summary);
             }
+            if(coordinating) ApplyCoordination(batch);
             foreach(var deliver in deliveries) deliver();
             if(meeting.Count!=0)
             {
@@ -156,6 +170,7 @@ namespace ProjectException
                 foreach(var a in meeting)
                     a.Memory.Observe(StationPlanner.Need,false,Minute,10);
             }
+            if(coordinating) CloseDeals(meeting);
             // The station announces the final count to everyone. It discloses no individual plans.
             if(Minute==9)
                 foreach(var a in team.Values)
