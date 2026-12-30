@@ -5,6 +5,34 @@ using System.Linq;
 
 namespace ProjectException
 {
+    internal enum ShiftSite { Free, Ferry, Local }
+    // A key identifies a single settlement, not a permanent assignment or permission.
+    internal sealed class ShiftBook
+    {
+        readonly Dictionary<string,ShiftSite> slots=new Dictionary<string,ShiftSite>();
+        static string Key(int day,string id)
+        {
+            if(day<1 || day>7 || !VoiceBook.Cast.Contains(id)) throw new ArgumentException("shift key");
+            return day.ToString(CultureInfo.InvariantCulture)+"/"+id;
+        }
+        internal ShiftSite At(int day,string id)
+        {
+            ShiftSite result;
+            slots.TryGetValue(Key(day,id),out result);
+            return result;
+        }
+        internal void Claim(int day,string id,ShiftSite site)
+        {
+            if(site!=ShiftSite.Local && site!=ShiftSite.Ferry) throw new ArgumentException("site");
+            if(At(day,id)!=ShiftSite.Free) throw new InvalidOperationException("overlapping shift");
+            slots.Add(Key(day,id),site);
+        }
+        internal string Summary()
+        {
+            return String.Join(",",slots.OrderBy(k=>k.Key,StringComparer.Ordinal).Select(k=>k.Key+"="+k.Value));
+        }
+    }
+
     public enum ScheduleMode { District, Station }
     public enum SessionAction { RequestAudit, CancelAudit, RelayReceipt, OfferSeat, Assist, TravelToDistrict, TravelToFerry }
 
@@ -12,9 +40,11 @@ namespace ProjectException
     public sealed class GameSession
     {
         public const int Midnight=1440, Opening=Midnight-3, End=7*Midnight;
-        const string Format="session-1";
+        const string Format="session-2";
         readonly ScheduleMode mode;
-        readonly FerryActions ferry=new FerryActions();
+        readonly FerryActions ferry=new FerryActions(sessionRoster:true);
+        readonly ShiftBook shifts=new ShiftBook();
+        internal ShiftSite Assignment(int day,string id) { return shifts.At(day,id); }
         readonly List<string> journal=new List<string>();
         readonly HashSet<int> accepted=new HashSet<int>();
         readonly ISchedule schedule;
@@ -32,7 +62,7 @@ namespace ProjectException
         interface ISchedule
         {
             int Day { get; }
-            void CloseDay();
+            void CloseDay(ShiftBook book);
             bool Assist(string id);
             string State();
         }
@@ -40,9 +70,9 @@ namespace ProjectException
         {
             readonly CivicWeek.Campaign week=CivicWeek.Campaign.Intrigue().Begin();
             public int Day { get { return week.Day; } }
-            public void CloseDay()
+            public void CloseDay(ShiftBook book)
             {
-                week.NextDay();
+                week.NextDay(book);
                 if(!week.Consistent() || !week.Balanced() || !week.SafeContest() || !week.ValidUse())
                     throw new InvalidOperationException("invalid district settlement");
             }
@@ -57,7 +87,7 @@ namespace ProjectException
         {
             readonly CivicWeek week=CivicWeek.Cycles();
             public int Day { get { return week.Day; } }
-            public void CloseDay() { week.Advance(); }
+            public void CloseDay(ShiftBook book) { week.AdvanceWithBook(book); }
             public bool Assist(string id) { return false; }
             public string State() { return String.Join(",",VoiceBook.Cast.Select(id=>week.SessionProgress(id))); }
         }
@@ -76,7 +106,14 @@ namespace ProjectException
                 Minute=Math.Min(boundary,until);
                 // Ferry processes every local minute including arrivals before day settlement.
                 if(Minute>Opening) ferry.Advance(Math.Min(30,Minute-Opening));
-                if(Minute==boundary) schedule.CloseDay();
+                if(Minute==boundary)
+                {
+                    int day=SettledDays+1;
+                    if(ferry.Minute<30)
+                        foreach(var j in ferry.Jobs.Where(x=>x.State==ErrandState.Travelling &&
+                            VoiceBook.Cast.Contains(x.Worker))) shifts.Claim(day,j.Worker,ShiftSite.Ferry);
+                    schedule.CloseDay(shifts);
+                }
             }
         }
         static string N(int i) { return i.ToString(CultureInfo.InvariantCulture); }
@@ -151,7 +188,7 @@ namespace ProjectException
         }
         internal string Diagnostic()
         {
-            return Save()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
+            return Save()+"|"+shifts.Summary()+"|"+district+"|"+arrival+"|"+SettledDays+"|"+schedule.State()+"|"+ferry.Minute+"|"+ferry.Support+
                 "|"+ferry.Collected+"|"+ferry.SeatGiven+"|"+String.Join(";",ferry.Jobs.Select(j=>
                     j.State+"/"+j.Worker+"/"+j.Arrival+"/"+j.Deadline));
         }
@@ -159,6 +196,17 @@ namespace ProjectException
 
     public sealed partial class CivicWeek
     {
+        ShiftBook activeBook;
+        bool Away(Citizen c) { return activeBook!=null && activeBook.At(Day,c.Id)==ShiftSite.Ferry; }
+        void LocalWork(Citizen c)
+        {
+            if(activeBook!=null) activeBook.Claim(Day,c.Id,ShiftSite.Local);
+        }
+        internal void AdvanceWithBook(ShiftBook book)
+        {
+            activeBook=book;
+            try { Advance(); } finally { activeBook=null; }
+        }
         internal string SessionProgress(string id)
         {
             return Find(id).Done+"/"+Eligible(id);

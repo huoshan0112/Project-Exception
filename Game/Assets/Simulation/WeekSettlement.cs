@@ -69,6 +69,13 @@ namespace ProjectException
         }
         void Work(bool closed,string revoke)
         {
+            // Keep jobs indexed for the debt/relationship pass. An absence is neither a
+            // delivered parcel nor a present witness.
+            foreach(var c in cast.Where(Away))
+            {
+                jobs[c]=new Shift { Worker=c, Host=c, Quiet=true, Why="另有值班" };
+                Log("缺席","本班另有安排",c);
+            }
             Release(closed,revoke);
             foreach(var j in jobs.Values.OrderBy(x=>x.Worker.Id,StringComparer.Ordinal))
             {
@@ -96,7 +103,7 @@ namespace ProjectException
             debts.RemoveAll(x=>x.Due==Day);
             foreach(var h in cast)
             {
-                var parcels=jobs.Values.Where(x=>x.Host==h && x.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
+                var parcels=jobs.Values.Where(x=>x.Host==h && x.Quiet && !Away(x.Worker)).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
                 var team=jobs.Values.Where(x=>x.Host==h && !x.Quiet).OrderBy(x=>x.Worker.Id,StringComparer.Ordinal).ToArray();
                 if(team.Length==0 && parcels.Length==0) continue;
                 if(cycles) team=Prioritize(team,h,closed);
@@ -109,6 +116,7 @@ namespace ProjectException
                     Log("行动",w.Name+" · "+(stop ? "封路等待" : h.Left==0 ? "留守" :
                         (w==h ? "自办" : "支援"+h.Name)+"「"+h.Task+"」")+" · "+j.Why,w);
                     if(stop || h.Left==0) continue;
+                    LocalWork(w);
                     if(perspectives) attendance[Day].Add(w.Id,w==h);
                     units+=Units(w,h);
                     if(inner && w!=h) Served(w,h,j.Owed);
@@ -134,6 +142,7 @@ namespace ProjectException
                 foreach(var parcel in parcels)
                 {
                     var donor=parcel.Worker;
+                    LocalWork(donor);
                     Log("行动",donor.Name+" · 匿名备料「"+h.Task+"」 · "+parcel.Why,donor);
                     var t=Link(donor,h);
                     t.Helped=true;

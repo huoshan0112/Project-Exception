@@ -347,7 +347,7 @@ namespace ProjectException
                 if(w.Has(c,Reflex.Consent) && Will(c,a) && w.Trust(c,a)>=55 && Value(old,Day)>0)
                 {
                     var proxy=w.cast.Where(x=>x!=b && x!=a && x!=c && x.Goal.Specialty==old.Need &&
-                        !Reserved(x,Day) && w.Trust(c,x)>=55 && w.Trust(x,c)>=55 &&
+                        !w.Away(x) && !Reserved(x,Day) && w.Trust(c,x)>=55 && w.Trust(x,c)>=55 &&
                         x.Temper.Solidarity+Feeling(x,c)>=Drive(x)/2).FirstOrDefault();
                     if(proxy!=null)
                     {

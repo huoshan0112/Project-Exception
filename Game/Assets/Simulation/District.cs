@@ -202,7 +202,7 @@ namespace ProjectException
                 foreach(var a in w.cast.OrderByDescending(v=>Drive(v)+v.Habit.Relay/3).ThenBy(v=>v.Id,StringComparer.Ordinal))
                 {
                     var x=city.Actors[a];
-                    if(x.Finished) continue;
+                    if(x.Finished || w.Away(a)) continue;
                     if(game!=null && (Together(a,x) || Lure(a,x) || Copy(a,x))) { x.Moves++; continue; }
                     if(Intercept(a,x)) { x.Moves++; continue; }
                     // A refusal is observed only on asking. Retry another route before spending stock.

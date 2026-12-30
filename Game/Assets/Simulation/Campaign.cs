@@ -268,11 +268,23 @@ namespace ProjectException
                 Book(); return this;
             }
             bool started;
-            public void NextDay()
+            public void NextDay() { NextDay(null); }
+            internal void NextDay(ShiftBook book)
+            {
+                w.activeBook=book;
+                try { SettleDay(); } finally { w.activeBook=null; }
+            }
+            void SettleDay()
             {
                 if(!started || Day>=7) throw new InvalidOperationException();
                 w.Day++; acted=false;
-                var busy=new HashSet<Citizen>();
+                var busy=new HashSet<Citizen>(w.cast.Where(w.Away));
+                foreach(var l in letters.Where(x=>!x.Closed && x.Slot==Day && w.Away(x.To)))
+                {
+                    l.Closed=true;
+                    Note(l.To.Name+" 未到班，释放预约");
+                    w.Log("缺席","未等到"+l.To.Name,l.Sender);
+                }
                 if(w.cycles) ResolveOffers();
                 var board=new ErrandBoard();
                 foreach(var b in w.cast) board.Register(new ShiftWorker(b.Id,b.Goal.Specialty.ToString(),1,60));
@@ -291,6 +303,7 @@ namespace ProjectException
                 foreach(var l in letters.Where(x=>shifts.ContainsKey(x)))
                 {
                     var a=l.Sender; var b=l.To;
+                    w.LocalWork(b);
                     Settle(l,shifts[l]);
                     if(w.cycles) Deliver(l);
                     if(l.Masked) Note(b.Name+" 接受只列工种的任务，交件时才知道用途");
@@ -312,12 +325,14 @@ namespace ProjectException
                     if(suspect==null) continue;
                     int doubt=b.Temper.Caution+Day*5+55-w.Trust(b,suspect.Sender);
                     if(b.Left>0 && doubt<Drive(b)) continue;
+                    w.LocalWork(b);
                     Investigations++;
                     busy.Add(b);
                     Check(suspect,"又收到同一人的请求，"+b.Name+"花一天回查旧单");
                 }
                 foreach(var a in w.cast.Where(x=>!busy.Contains(x) && x.Left>0))
                 {
+                    w.LocalWork(a);
                     if(w.cycles) w.Log("自办",a.Task,a);
                     Note(a.Name+" 自办「"+a.Task+"」");
                     Apply(a,!a.Preparing,a.Need==a.Goal.Specialty?2:1);
