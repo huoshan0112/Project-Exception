@@ -99,3 +99,7 @@ python Tools/chronicle.py "$env:TEMP/awakening.txt" "$env:TEMP/awakening.html"
 ## E2.13–17
 
 运行 `./Tools/check.ps1 district-report` 对照[50 轮轨迹](district-trace.txt)。完整检查包括三类资源各 128 种日期组合，目标替换、逆向推理和关闭机制的反例。详见[边界](district.md)。
+
+## E2.18–22
+
+运行 `./Tools/check.ps1 intrigue-report` 对照[完整记录](intrigue-trace.txt)。完整回归包含 32 组开关组合，每组四轮。[验收边界](intrigue.md)

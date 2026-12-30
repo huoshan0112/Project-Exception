@@ -38,3 +38,7 @@
 ## 复验
 
 运行 `./Tools/check.ps1` 和 `./Tools/check.ps1 district-report`。回放内 trace 为完整日志的 JSON 字符串。玩家界面暂未接入 Unity，双栏为开发者全知视角。
+
+## 后续实验
+
+[预申请与联合协作](intrigue.md) 保留原实验，新增可选入口。

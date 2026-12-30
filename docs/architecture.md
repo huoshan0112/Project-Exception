@@ -126,3 +126,7 @@ CivicWeek.Campaign.Loop() 开启新实验。Begin 后读取 Challenges 与 Invit
 ## 街区实验
 
 Campaign.DistrictLoop 开启晚间规划。Begin 分配目标，Supply 或 ReleaseRecord 与白天干预共用窗口。NextDay 在出工后、反思前执行 Evening。Return 仅复制机制开关，重新分配库存与目标。普通 Loop 入口保持原行为。详见[规则](district.md)。
+
+## 佯动与术式
+
+Campaign.Intrigue 复用 DistrictLoop 生命周期，临时同盟与假单每轮清空。Composition.Discover 在至多四位不同持有人中搜连接，Together 统一询问并结算。普通街区沿用原入口与验证。[约束](intrigue.md)

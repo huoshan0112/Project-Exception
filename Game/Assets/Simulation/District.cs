@@ -177,13 +177,14 @@ namespace ProjectException
                 if(!city.Counters || city.Stock["封条"]<=0 || city.Stock["车位"]<=0 ||
                     (x.Facts&(Phone|File))==0 || x.Rival!=null) return false;
                 // Only public application notices are visible. A change of heart can make the inference wrong.
-                var threat=city.Actors.Where(k=>k.Key!=a && (k.Value.Facts&(Permit|Alarm|Passage))==Permit)
+                var threat=city.Actors.Where(k=>k.Key!=a && Visible(a,k.Key,k.Value))
                     .OrderByDescending(k=>AnticipatedRefusal(a,k.Key)-Feeling(a,k.Key))
                     .ThenBy(k=>k.Key.Id,StringComparer.Ordinal).FirstOrDefault();
                 if(threat.Key==null) return false;
                 if((x.Facts&Permit)!=0 && x.Goal==Passage && city.Stock["车位"]==1) return false;
                 int pressure=Drive(a)+w.Link(a,threat.Key).Hurt-Feeling(a,threat.Key);
                 if(pressure<60 || x.Goal!=Passage && !w.Link(a,threat.Key).Caught) return false;
+                if(game!=null && InspectNotice(a,threat.Key)) return true;
                 city.Stock["封条"]--;
                 x.Rival=threat.Key;
                 threat.Value.Facts|=Alarm;
@@ -197,15 +198,17 @@ namespace ProjectException
             {
                 Announce();
                 foreach(var a in w.cast) Rethink(a,city.Actors[a]);
+                if(game!=null) PrepareContest();
                 foreach(var a in w.cast.OrderByDescending(v=>Drive(v)+v.Habit.Relay/3).ThenBy(v=>v.Id,StringComparer.Ordinal))
                 {
                     var x=city.Actors[a];
                     if(x.Finished) continue;
+                    if(game!=null && (Together(a,x) || Lure(a,x) || Copy(a,x))) { x.Moves++; continue; }
                     if(Intercept(a,x)) { x.Moves++; continue; }
                     // A refusal is observed only on asking. Retry another route before spending stock.
                     for(int trial=0;trial<=w.cast.Count;trial++)
                     {
-                        var path=Route.Plan(x.Facts,x.Goal,Choices(a,x).Where(k=>k.Stock==null || city.Stock[k.Stock]>0),8-Day);
+                        var path=Route.Plan(x.Facts,x.Goal,Choices(a,x).Select(k=>Shape(a,k)).Where(k=>k.Stock==null || city.Stock[k.Stock]>0),8-Day);
                         if(path==null || path.Count==0)
                         {
                             if(x.Expected!=null) Note("受阻 "+a.Name+" 余下时间或资源不足，无法继续"+x.Expected);
@@ -232,6 +235,7 @@ namespace ProjectException
                         }
                         if(op.Stock!=null) city.Stock[op.Stock]--;
                         if((x.Facts&Alarm)!=0 && op.Adds==Shield) Blocks++;
+                        if(game!=null && op.Adds==Permit) game.Notices.Remove(a);
                         x.Facts|=op.Adds;
                         x.Moves++;
                         x.Expected=path.Count>1?path[1].Name:null;
