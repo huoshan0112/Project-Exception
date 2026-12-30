@@ -183,3 +183,7 @@ Continuity.RestorePerspective 仅从本人开放章节重建过往证词与动�
 ## R4.5 · 人物成长
 
 R4.5 使用 CharacterProfiles 按局绑定人物资料。Growth 计算情感倾向与机会，Resonance 结算主动选择，RememberedDays 管理章节，SessionSnapshot 按版本导入。详见 [人物创作与成长](r45-growth.md)。
+
+## R4.6–R4.7 · 南洄七人
+
+V1 从 Resources/NanHuiV1.txt 经 GameSession 显式注入，主体模拟不依赖 Unity。快照 r47-a 可读 R4.5。旧档不按槽位换人。 见[人物档案与验收](r47-biographies.md)。

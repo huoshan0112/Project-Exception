@@ -60,6 +60,7 @@ namespace ProjectException
         // Priors are an observer's habits, never a lookup by the person being judged.
         static int[] Lens(Citizen c)
         {
+            if(c.Story.Bio!=null) return c.Story.Bio.Prior;
             switch(c.Story.Trigger)
             {
                 case Reflex.Handoff:return new[]{2,0,0,2};
@@ -82,6 +83,9 @@ namespace ProjectException
             if(!view.Add(f,Trust(c,Find(f.Source)),Day)) return;
             var after=view.Read(f.Subject,Day);
             string source=f.Source==c.Id ? (f.Day==Day ? "亲历" : "核实第 "+f.Day+" 天") : "听"+Find(f.Source).Name+"转述第 "+f.Day+" 天的事";
+            if(c.Story.Bio!=null && f.Source==c.Id && f.Sign==c.Story.Bio.Echo.Cue &&
+                !view.Witnessed.Any(x=>x.Sign==f.Sign && x!=f))
+                Log("联想",c.Name+" · "+Find(f.Subject).Name+f.Text+" · "+c.Story.Memory+" · "+after.Label,c);
             string prefix=c.Name+"看"+Find(f.Subject).Name+" · ";
             Log(before.Count==0 ? "初见" : before.Lead==after.Lead ? "补证" : "改观",
                 prefix+source+"「"+f.Text+"」 · "+(before.Count>0 ? before.Label+" → " : "")+

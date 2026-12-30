@@ -96,7 +96,7 @@ namespace ProjectException
             {
                 foreach(var a in w.cast)
                 {
-                    int protect=a.Temper.Caution+w.Impulse(a,a,false)/2;
+                    int protect=a.Temper.Caution+w.Impulse(a,a,false)/2+(a.Story.Bio==null?0:a.Story.Bio.PublicBias);
                     int claim=a.Goal.Drive+a.Habit.Meet/4;
                     var x=new Strategy { Goal=protect>=claim?Public:Passage };
                     city.Actors.Add(a,x);

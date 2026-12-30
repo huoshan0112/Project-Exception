@@ -92,7 +92,7 @@ namespace ProjectException
             void Note(string msg) { log.Add("D"+Day+" "+msg); }
             int Drive(Citizen a)
             {
-                int baseValue=a.Id==quiet?10:a.Goal.Drive;
+                int baseValue=a.Id==quiet?10:a.Goal.Drive+w.Conviction(a);
                 return !w.cycles || !w.Changed(a) ? baseValue :
                     Math.Max(5,Math.Min(100,baseValue+(w.lives[a].Repair?-18:15)));
             }
@@ -132,6 +132,19 @@ namespace ProjectException
                     .ThenBy(b=>b.Id,StringComparer.Ordinal).FirstOrDefault();
                 if(target==null || urge<48 || (!future && Day>=Due(a,false))) return null;
                 int due=Due(a,future);
+                // A useful specialist may still be too risky. Delay optional solicitations
+                // when this observer expects a debt trap and still has time to work alone.
+                if(a.Story.Bio!=null && due>Day+1 && w.Appraisal(a,target)<0)
+                {
+                    int riskOfDebt=-w.Appraisal(a,target)+a.Temper.Caution/4+Owes(a,target)*10;
+                    int benefit=gap*3+Math.Max(0,Day+gap-due)*6+w.Familiar(a,target);
+                    if(riskOfDebt>benefit)
+                    {
+                        Note(a.Name+" 暂缓求助"+target.Name+" · "+w.views[a].Read(target.Id,Day).Label+
+                            "，先保留自己办事的余地");
+                        return null;
+                    }
+                }
                 // An actor knows their own history of being challenged, never the other ledger.
                 int risk=letters.Count(x=>x.Sender==a && x.Checked && x.Claim!=x.Due)*30;
                 int resistance=letters.Count(x=>x.Sender==a && x.To==target && (x.Slot==0 || x.Secondary))*6;
@@ -162,6 +175,7 @@ namespace ProjectException
                 l.Checked=true;
                 if(w.cycles) Reaction(l,voluntary);
                 bool honest=l.Due==l.Claim;
+                if(l.To.Story.Bio!=null) w.Notice(l.To,l.Sender,honest?Sign.Verified:Sign.Inflated);
                 if(!honest) Exposed++;
                 l.To.Mind.Observe("reliability/"+l.Sender.Id,honest,Day,9);
                 Note(source+"，"+l.To.Name+"核实"+l.Sender.Name+(honest?"所言属实":"虚报期限")+(honest?"":"并向发信人质问")+"，信任 "+w.Trust(l.To,l.Sender));
@@ -172,9 +186,11 @@ namespace ProjectException
                 int trust=w.Trust(b,a);
                 int urgency=(l.Checked?l.Due:l.Claim)<=slot ? 30 : 0;
                 int cost=b.Left==0?0:Drive(b)/2+Math.Max(0,b.Left-(8-slot))*3;
+                if(b.Story.Bio!=null) cost=Math.Max(cost,w.PersonalPull(b)/2);
                 int leverage=Owes(b,a)*27+((b.Left>0 && b.Need==a.Goal.Specialty)?18:0);
                 // A private task cannot trigger empathy for a purpose the recipient never saw.
                 int affinity=l.Masked ? 8-b.Temper.Caution/3 : w.Impulse(b,a,false)/2;
+                if(l.Masked) affinity+=w.Appraisal(b,a);
                 return b.Temper.Solidarity+trust-55+Feeling(b,a)+urgency+affinity+
                     w.Familiar(b,a)+leverage-cost-(l.Checked && l.Claim!=l.Due ? 28:0);
             }
@@ -191,7 +207,7 @@ namespace ProjectException
                     var inbox=letters.Where(l=>l.To==b && l.Sent==Day).ToList();
                     if(w.cycles) FollowUp(b,inbox);
                     foreach(var l in inbox)
-                        if(l.Claim==Day+1 && b.Temper.Caution>w.Trust(b,l.Sender)+12 &&
+                        if(l.Claim==Day+1 && b.Temper.Caution-w.Appraisal(b,l.Sender)>w.Trust(b,l.Sender)+12 &&
                             !letters.Any(x=>x.To==b && x.Sent==Day && x.Checked))
                             Check(l,"用去今日一次事前核验",true);
                     for(int slot=Day+1;slot<=7 && inbox.Count>0;slot++)
@@ -330,12 +346,16 @@ namespace ProjectException
                         x.Claim<=x.Slot && letters.Any(y=>y.Sender==x.Sender && y.To==b && y.Sent>=x.Slot))
                         .OrderBy(x=>x.Slot).FirstOrDefault();
                     if(suspect==null) continue;
-                    int doubt=b.Temper.Caution+Day*5+55-w.Trust(b,suspect.Sender);
+                    int doubt=b.Temper.Caution-w.Appraisal(b,suspect.Sender)+Day*5+55-w.Trust(b,suspect.Sender);
                     if(b.Left>0 && doubt<Drive(b)) continue;
                     w.LocalWork(b);
                     Investigations++;
                     busy.Add(b);
                     Check(suspect,"又收到同一人的请求，"+b.Name+"花一天回查旧单",true);
+                }
+                foreach(var a in w.cast.Where(x=>!busy.Contains(x)))
+                {
+                    if(w.TakeTime(a,Drive(a))) busy.Add(a);
                 }
                 foreach(var a in w.cast.Where(x=>!busy.Contains(x) && x.Left>0))
                 {

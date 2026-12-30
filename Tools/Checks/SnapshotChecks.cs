@@ -7,6 +7,7 @@ static class SnapshotChecks
     internal static void Run(Action<string,bool> test)
     {
         CivicWeek.ContinuityChecks(test);
+        CivicWeek.CanonChecks(test,false);
         foreach(ScheduleMode mode in Enum.GetValues(typeof(ScheduleMode)))
         {
             var marked=new GameSession(mode);
@@ -19,7 +20,7 @@ static class SnapshotChecks
             s.Advance(GameSession.Midnight*3);
             string data=s.Save();
             test("legacy import "+mode,GameSession.Load(s.Replay()).Save()==data);
-            foreach(string invalid in new[]{data.Substring(0,data.Length-4),data.Replace("r45-a","unknown"),
+            foreach(string invalid in new[]{data.Substring(0,data.Length-4),data.Replace("r47-a","unknown"),
                 data.Substring(0,data.Length-8)+"AAAA"+data.Substring(data.Length-4)})
             {
                 bool failed=false;

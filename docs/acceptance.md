@@ -157,3 +157,7 @@ ResourceChecks 覆盖最后一席竞争、他人释放、倒序与重复提交�
 ## R4.5 · 人物成长
 
 R4.5 复用 R3 的四条验收命令。Foundation 会依次运行冻结、R4 和当前规则。[逐人结果、迁移与边界](r45-growth.md)。
+
+## R4.6–R4.7 · 南洄七人
+
+运行 ./Tools/check.ps1 canon 复现三轮。跨进程检查扩展到每运行时 936 点，Unity 编辑器另验。 见[人物档案与验收](r47-biographies.md)。

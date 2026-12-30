@@ -38,6 +38,7 @@ namespace ProjectException
             internal Disposition Temper;
             internal PersonalKnowledge Mind;
             internal int Done;
+            [SinceR47] internal int PrivateDays;
             internal int Left { get { return Goal.Total-Done; } }
             internal bool Preparing { get { return Done<Goal.Gate; } }
             internal Skill Need { get { return Preparing ? Goal.First : Goal.Last; } }
@@ -78,6 +79,7 @@ namespace ProjectException
             {
                 var prior=Find(c.Id);
                 c.Story=prior.Story;
+                c.Goal=prior.Goal; c.Habit=prior.Habit;
                 c.Temper=prior.Temper;
             }
             next.cycles=cycles;

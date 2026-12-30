@@ -13,6 +13,7 @@ class Tests
     }
     static void Main(string[] args)
     {
+        if(args.Length==1 && args[0]=="canon") { CivicWeek.CanonChecks(Check,true); return; }
         if (args.Length==2 && args[0]=="replay")
         {
             var s=BridgeSession.Replay(System.IO.File.ReadLines(args[1]));

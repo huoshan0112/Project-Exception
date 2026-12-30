@@ -66,7 +66,7 @@ namespace ProjectException
         }
         bool KnownEnsemble(Citizen a,Citizen b) { return !natural || (a!=b && minds[a].SawEnsemble); }
         bool Guarded(Citizen a) { return natural && minds[a].Power.Form==AwakeningForm.Grasping; }
-        bool CanUse(Citizen a) { return !Away(a) && (!natural || minds[a].Power.Active); }
+        bool CanUse(Citizen a) { return a.Story.Bio==null && !Away(a) && (!natural || minds[a].Power.Active); }
 
         void PassOn(Citizen a,CivicWeek next,Citizen c,bool keep)
         {

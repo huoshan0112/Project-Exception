@@ -85,7 +85,7 @@ namespace ProjectException
         int Own(Citizen c)
         {
             if(c.Left==0) return 0;
-            return c.Goal.Drive/2+Units(c,c)*9+Math.Max(-20,Math.Min(38,Pressure(c)*14));
+            return c.Goal.Drive/2+Conviction(c)+PersonalPull(c)/4+Units(c,c)*9+Math.Max(-20,Math.Min(38,Pressure(c)*14));
         }
         int Affinity(Citizen a,Citizen b)
         {

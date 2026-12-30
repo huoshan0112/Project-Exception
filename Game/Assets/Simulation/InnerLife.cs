@@ -139,11 +139,12 @@ namespace ProjectException
                 // The same event has different lasting consequences. A former
                 // negotiator protects signed commitments; a conductor stops
                 // automatically volunteering to rescue a familiar partner.
-                if(Has(a,Reflex.Consent) && owed) affection+=12;
-                if(Has(a,Reflex.Include) && !owed && t.Reliance>0) affection-=9;
-                if(Has(a,Reflex.Handoff) && owed && t.Gratitude>0) affection+=9;
-                if(Has(a,Reflex.Recount) && !owed && t.Hurt>0) affection-=9;
-                if(Has(a,Reflex.Witness) && !owed && !Allied(a,b)) affection-=9;
+                if(a.Story.Bio!=null) affection+=Appraisal(a,b)/2;
+                else if(Has(a,Reflex.Consent) && owed) affection+=12;
+                else if(Has(a,Reflex.Include) && !owed && t.Reliance>0) affection-=9;
+                else if(Has(a,Reflex.Handoff) && owed && t.Gratitude>0) affection+=9;
+                else if(Has(a,Reflex.Recount) && !owed && t.Hurt>0) affection-=9;
+                else if(Has(a,Reflex.Witness) && !owed && !Allied(a,b)) affection-=9;
                 if(!lives[a].Repair && !owed && t.Hurt>0) affection-=30;
             }
             return Math.Min(35,Math.Max(-45,affection+image));
