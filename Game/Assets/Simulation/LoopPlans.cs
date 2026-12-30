@@ -140,6 +140,7 @@ namespace ProjectException
             {
                 var a=l.Sender; var b=l.To;
                 var t=w.Link(a,b); var u=w.Link(b,a);
+                if(a.Story.Bio!=null) w.Notice(a,b,Sign.Paid);
                 t.Gratitude+=20; t.Attachment+=12; t.Respect+=10; t.Received++; t.Accepted++;
                 u.Sent++; u.Attachment+=12; u.Delivered++;
                 if(b.Left>0) u.Longing+=9;
@@ -163,6 +164,8 @@ namespace ProjectException
                 {
                     string kind=line.Split('|')[0];
                     if(kind=="转折" || kind=="成长") Turns++;
+                    if(kind=="联想" || kind=="取舍" || kind=="私事" || (w.cast[0].Story.Bio!=null && (kind=="初见" || kind=="改观" || kind=="补证")))
+                        Note(kind+" · "+line.Substring(line.LastIndexOf('|')+1));
                     if(kind=="成长" || kind=="变式" || kind=="转折" || kind=="觉醒" || kind=="唤回" || kind=="释怀" || kind=="放弃觉醒")
                         Note(kind+" · "+line.Substring(line.LastIndexOf('|')+1));
                 }

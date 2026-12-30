@@ -84,7 +84,7 @@ namespace ProjectException
                 trace.Add("触动|"+Day+"|"+audit+" · 共鸣 "+fit+"，情感 "+bond+"，代价 "+stake+"，近似经历 "+repeated);
                 if(!changed) continue;
                 string kind=life.Power.Resolved ? "释怀" : life.Power.Declined ? "放弃觉醒" : "觉醒";
-                Log(kind,a.Name+" · "+powers[Motif(a)]+" · "+(guarded ? "执守" : "接纳")+" · "+e.Text,a);
+                Log(kind,a.Name+" · "+AbilityName(a)+" · "+(guarded ? "执守" : "接纳")+" · "+e.Text,a);
             }
             life.Today.Clear();
             if(Day==7) life.Power.Close();

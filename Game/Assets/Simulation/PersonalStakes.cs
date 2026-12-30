@@ -24,6 +24,13 @@ namespace ProjectException
             bool own=c==h;
             bool close=Trust(c,h)>55 || Familiar(c,h)>0;
             bool hurt=c.Mind.Past.Concat(c.Mind.Now).Any(x=>x.Topic=="reliability/"+h.Id && !x.Value);
+            if(c.Story.Bio!=null)
+            {
+                if(own) return Conviction(c);
+                int fit=c.Story.Fit(promise ? TurningPoint.Promise :
+                    hurt ? TurningPoint.Truth : close ? TurningPoint.Trust : TurningPoint.Sacrifice);
+                return (hurt ? -fit : fit-20)+Appraisal(c,h);
+            }
             switch(c.Story.Trigger)
             {
                 case Reflex.Handoff: return promise ? 36 : own ? -12 : h.Need==Skill.Transit ? 29 : 7;
@@ -42,6 +49,9 @@ namespace ProjectException
             if(!personal || a.Id==omitted) return 0;
             bool saidNo=a.Mind.Confidence("refused/"+b.Id,true,Day)>0;
             bool close=Familiar(a,b)>0 || Allied(a,b);
+            if(a.Story.Bio!=null)
+                return Appraisal(a,b)+(close?a.Story.Fit(TurningPoint.Trust)/2:0)-
+                    (saidNo?a.Story.Fit(TurningPoint.Abandonment):0);
             switch(a.Story.Trigger)
             {
                 case Reflex.Handoff: return close ? 42 : b.Need==Skill.Transit ? 12 : 0;

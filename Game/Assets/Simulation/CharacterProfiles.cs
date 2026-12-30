@@ -21,6 +21,7 @@ lu|Control|改了临场规则保住队伍，却让候补的人没再上场|想�
         {
             internal readonly string Id, Memory, Need, Desire, Alternative;
             internal readonly Reflex Trigger;
+            [SinceR47] internal readonly Biography Bio;
             internal readonly int[] Traits, Sensitivity;
 
             static int[] Numbers(string source,int count,int max)
@@ -32,12 +33,13 @@ lu|Control|改了临场规则保住队伍，却让候补的人没再上场|想�
             internal History(string line)
             {
                 var x=line.Split('|').Select(a=>a.Trim()).ToArray();
-                if(x.Length!=8 || x.Any(String.IsNullOrWhiteSpace) || !VoiceBook.Cast.Contains(x[0]) ||
+                if((x.Length!=8 && x.Length!=24) || x.Any(String.IsNullOrWhiteSpace) || !VoiceBook.Cast.Contains(x[0]) ||
                     !Enum.IsDefined(typeof(Reflex),x[1])) throw new FormatException("profile row");
                 Id=x[0]; Trigger=(Reflex)Enum.Parse(typeof(Reflex),x[1]);
                 Memory=x[2]; Need=x[3]; Desire=x[4]; Alternative=x[5];
                 Traits=Numbers(x[6],3,100);
                 Sensitivity=Numbers(x[7],6,40);
+                if(x.Length==24) Bio=new Biography(x);
             }
             internal int Fit(TurningPoint theme) { return theme==TurningPoint.Ordinary?0:Sensitivity[(int)theme-1]; }
         }
@@ -45,13 +47,14 @@ lu|Control|改了临场规则保住队伍，却让候补的人没再上场|想�
         static Dictionary<string,History> Profiles(string text)
         {
             var result=new Dictionary<string,History>(StringComparer.Ordinal);
-            foreach(string row in text.TrimStart('\uFEFF').Split('\n').Where(x=>!String.IsNullOrWhiteSpace(x)))
+            foreach(string row in text.TrimStart('\uFEFF').Split('\n').Where(x=>!String.IsNullOrWhiteSpace(x) && !x.TrimStart().StartsWith("#",StringComparison.Ordinal)))
             {
                 var story=new History(row);
                 if(result.ContainsKey(story.Id)) throw new FormatException("duplicate profile "+story.Id);
                 result.Add(story.Id,story);
             }
             if(result.Count!=VoiceBook.Cast.Count) throw new FormatException("incomplete profiles");
+            ValidateCast(result.Values);
             return result;
         }
         static readonly Dictionary<string,History> defaults=Profiles(DefaultProfiles);
@@ -59,7 +62,7 @@ lu|Control|改了临场规则保住队伍，却让候补的人没再上场|想�
         static Disposition ProfileTemper(History story)
         {
             var t=story.Traits;
-            return new Disposition(t[0],t[1],t[2],Disposition.Of(story.Id).Ability);
+            return new Disposition(t[0],t[1],t[2],story.Bio==null?Disposition.Of(story.Id).Ability:Talent.None);
         }
 
         internal void Configure(string text)
@@ -69,8 +72,9 @@ lu|Control|改了临场规则保住队伍，却让候补的人没再上场|想�
             foreach(var a in cast)
             {
                 a.Story=data[a.Id];
+                if(a.Story.Bio!=null) Equip(a,data.Values);
                 a.Temper=ProfileTemper(a.Story);
-                if(perspectives) views[a]=new MotiveView(a.Id,1,revise,priors?Lens(a):new int[4]);
+                if(perspectives) views[a]=new MotiveView(a.Id,1,revise,priors?Lens(a):new int[4],a.Story.Bio==null?null:a.Story.Bio.Echo);
             }
             minds.Clear();
             StartLives();

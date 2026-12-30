@@ -66,7 +66,7 @@ namespace ProjectException
             // A current exception can follow a changed intention. Handoff has no active power.
             if(Changed(a) && s.Repair==repair && (linked || prior>0) && Math.Abs(direction)>=28 &&
                 weight>=76 && l.Power.Reframe(!repair))
-                Log("变式",a.Name+" · "+b.Name+" · "+e.Text+" · "+powers[Motif(a)]+
+                Log("变式",a.Name+" · "+b.Name+" · "+e.Text+" · "+AbilityName(a)+
                     (repair?" · 接纳":" · 执守"),a);
         }
 

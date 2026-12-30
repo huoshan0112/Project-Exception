@@ -26,7 +26,7 @@ namespace ProjectException
         internal readonly string Id, Errand, Partner;
         internal readonly Zone Destination;
         internal readonly int Duty, Meet, Relay, ViaDesk;
-        Agenda(string id,string errand,Zone destination,int duty,int meet,int relay,int viaDesk,string partner)
+        internal Agenda(string id,string errand,Zone destination,int duty,int meet,int relay,int viaDesk,string partner)
         {
             Id=id; Errand=errand; Destination=destination; Duty=duty;
             Meet=meet; Relay=relay; ViaDesk=viaDesk; Partner=partner;

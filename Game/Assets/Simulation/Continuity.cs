@@ -25,9 +25,14 @@ namespace ProjectException
             foreach(var a in cast)
             {
                 if(oldProfile) a.Story=defaults[a.Id];
+                if(!oldProfile && a==cast[0]) ValidateCast(cast.Select(x=>x.Story));
                 if(a.Story.Traits.Any(x=>x<0 || x>100) || a.Story.Id!=a.Id || a.Story.Sensitivity.Length!=6 || a.Story.Sensitivity.Any(x=>x<0 || x>40) ||
                     !a.Story.Traits.SequenceEqual(new[]{a.Temper.Candor,a.Temper.Caution,a.Temper.Solidarity}))
                     throw new FormatException("profile mismatch");
+                var bio=a.Story.Bio;
+                if(a.PrivateDays<0 || a.PrivateDays>Day || (bio==null ? a.PrivateDays!=0 :
+                    a.PrivateDays>bio.Days || a.Goal!=bio.Work || !cast.Any(x=>x.Id==a.Habit.Partner && x.Story.Bio.Key==bio.Partner)))
+                    throw new FormatException("personal time");
                 Life life;
                 if(!minds.TryGetValue(a,out life) || a.Mind.Owner!=a.Id || a.Mind.Round!=CurrentRound ||
                     !views.ContainsKey(a) || views[a].Owner!=a.Id || views[a].Round!=CurrentRound ||
@@ -87,7 +92,7 @@ namespace ProjectException
                 // The intention may already have changed while the defensive reflex lags behind.
                 if(life.Open.Any(c=>c.Scenes.Any(x=>x.Other==b.Id && x.Chose && x.Stake>=18)) &&
                     life.Power.Reframe(!repair))
-                    Log("变式",a.Name+" · "+b.Name+" · "+now.Text+" · "+powers[Motif(a)]+
+                    Log("变式",a.Name+" · "+b.Name+" · "+now.Text+" · "+AbilityName(a)+
                         (repair?" · 接纳":" · 执守"),a);
                 return;
             }
@@ -101,7 +106,7 @@ namespace ProjectException
             Log("转折",a.Name+" · "+b.Name+" · "+past.Text+" → "+now.Text+" · "+
                 (repair?a.Story.Alternative:a.Story.Desire),a);
             if(life.Power.Reframe(!repair))
-                Log("变式",a.Name+" · "+powers[Motif(a)]+(repair?" · 接纳":" · 执守"),a);
+                Log("变式",a.Name+" · "+AbilityName(a)+(repair?" · 接纳":" · 执守"),a);
         }
     }
 }
