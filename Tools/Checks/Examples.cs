@@ -58,6 +58,7 @@ class Tests
             var c = three.Single(x=>x!=a && x!=b);
             Check("order " + a.Id + "/" + b.Id + "/" + c.Id, Resolver.Decide(Slot.Hit,e,a,b,c)==Verdict.Require);
         }
+        ClockChecks.Run(Check);
         CivicWeek.Campaign.ShiftChecks(Check);
         CivicWeek.Campaign.ExchangeChecks(Check);
         SimulationTests.Run(Check);
