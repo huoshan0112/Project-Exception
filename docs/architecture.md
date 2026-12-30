@@ -122,3 +122,7 @@ CivicWeek.Campaign 复用目标与旧事，在独立实例中 Begin 一次，读
 ## 跨轮预约入口
 
 CivicWeek.Campaign.Loop() 开启新实验。Begin 后读取 Challenges 与 Invitations，Protect 或 Warn 消耗同一玩家窗口。NextDay 执行现场协商、定向出工、情感与共鸣，再安排后续请求。第七天结束后 Return 生成下一轮，再 Begin。独立 Campaign 构造保留旧行为。详见[运行边界](loop-plans.md)。
+
+## 街区实验
+
+Campaign.DistrictLoop 开启晚间规划。Begin 分配目标，Supply 或 ReleaseRecord 与白天干预共用窗口。NextDay 在出工后、反思前执行 Evening。Return 仅复制机制开关，重新分配库存与目标。普通 Loop 入口保持原行为。详见[规则](district.md)。

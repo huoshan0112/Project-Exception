@@ -223,6 +223,7 @@ namespace ProjectException
                 started=true;
                 foreach(var a in w.cast) Note(a.Name+" · "+(w.omitted==a.Id?"旧事反应关闭":histories[a.Id].Need)+" · "+a.Goal.Prepare+" → "+a.Goal.Finish);
                 if(w.cycles) Wake();
+                if(city!=null) OpenDistrict();
                 Book(); return this;
             }
             bool started;
@@ -283,6 +284,7 @@ namespace ProjectException
                 }
                 foreach(var l in letters.Where(x=>!x.Closed && Gap(x.Sender,x.Future)==0))
                 { l.Closed=true; Note(l.Sender.Name+" 提前撤回第"+l.Slot+"日预约，通知"+l.To.Name); }
+                if(city!=null) Evening();
                 if(w.cycles) Reflect();
                 if(Day<7) Book();
             }
