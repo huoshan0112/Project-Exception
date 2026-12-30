@@ -177,8 +177,8 @@ namespace ProjectException
             {
                 bool missing=gate.Missing.Contains(1);
                 driver.Observe(Absent,missing,Minute,31);
-                desk.Add(Minute.ToString("00")+" 未上车 "+String.Join(",",gate.Missing));
-                Note("发车核对，未上车 "+String.Join(",",gate.Missing));
+                desk.Add(Minute.ToString("00")+" 未上车 "+(gate.Missing.Any()?String.Join(",",gate.Missing):"无"));
+                Note("发车核对，未上车 "+(gate.Missing.Any()?String.Join(",",gate.Missing):"无"));
             }
             var belief=driver.Read(Absent,Minute);
             if(Ride==null && Minute<29 && (belief==Belief.Likely || belief==Belief.Yes))
