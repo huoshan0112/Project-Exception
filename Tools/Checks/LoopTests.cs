@@ -91,9 +91,23 @@ static class LoopTests
         test("no premature carry",early);
         test("remembered private intention prompts fresh check",baseRun[0].FollowUps==0 &&
             baseRun[1].FollowUps>0 && baseRun[1].Trace.Any(x=>x.Contains("依照亲历优先复核")));
-        var sixth=baseRun.Last().Return();
+        var current=baseRun.Last().Return();
+        test("R4 sixth round follows personal qualification",VoiceBook.Cast.All(id=>
+            (current.Memories(id)>0)==baseRun.Last().Awake(id) && !current.Awake(id)));
+        CivicWeek.Campaign sixth;
+        CivicWeek.Frozen=true;
+        try { sixth=RunMode("旁观").Last().Return(); } finally { CivicWeek.Frozen=false; }
         test("continuity cannot replace awakening",VoiceBook.Cast.All(id=>sixth.Memories(id)==0) &&
             sixth.Begin().FollowUps==0);
         test("128 intervention calendars across three lives",Sweep());
+    }
+}
+
+namespace ProjectException
+{
+    public sealed partial class CivicWeek
+    {
+        internal static bool Frozen;
+        partial void HistoricalComparison(ref bool frozen) { frozen=Frozen; }
     }
 }

@@ -37,12 +37,13 @@ static class FerryMindTests
         no.Say("一号不在");
         no.Advance(30);
         check("consent cannot be fabricated", !no.Support && no.Trace.Count(x=>x.Contains("请求接班"))==1);
-        var prior = quiet.Next(true,false);
+        check("ferry reset grants no history",!quiet.Next().Clerk.Past.Any() && !quiet.Next().Driver.Past.Any());
+        var prior = quiet.HistoricalNext(true,false);
         check("previous perspective not authority", prior.Clerk.Past.Any() && !prior.Driver.Past.Any()
             && !prior.Clerk.ConfirmedMissing && !prior.Booked);
         prior.Advance(30);
         check("memory prompts a fresh check", prior.Support && prior.CountDelta == null);
-        var reset = quiet.Next(false,false);
+        var reset = quiet.HistoricalNext(false,false);
         reset.Advance(30);
         check("ordinary reset repeatable", quiet.Trace.SequenceEqual(reset.Trace));
         var call=Start();
@@ -53,7 +54,7 @@ static class FerryMindTests
         check("driver asks for human verification", call.Clerk.Pending && !call.Driver.ConfirmedMissing);
         call.Advance(30);
         check("driver initiated independent help", call.Support);
-        var anchored=quiet.Next(false,true);
+        var anchored=quiet.HistoricalNext(false,true);
         anchored.Advance(30);
         check("driver remembers and initiates", anchored.Support && !anchored.Clerk.Past.Any());
         var refused=Start(false);
@@ -120,7 +121,7 @@ static class FerryMindTests
         quiet.Advance(30);
         var warned=Start();
         warned.Say("一号不在");
-        foreach(var s in new[]{quiet,warned,quiet.Next(true,false)})
+        foreach(var s in new[]{quiet,warned,quiet.HistoricalNext(true,false)})
         {
             s.Advance(30);
             foreach(var line in s.Trace) Console.WriteLine(line);

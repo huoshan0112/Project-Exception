@@ -152,7 +152,7 @@ namespace ProjectException
                 {
                     string kind=line.Split('|')[0];
                     if(kind=="转折") Turns++;
-                    if(kind=="转折" || kind=="觉醒" || kind=="唤回" || kind=="释怀" || kind=="放弃觉醒")
+                    if(kind=="变式" || kind=="转折" || kind=="觉醒" || kind=="唤回" || kind=="释怀" || kind=="放弃觉醒")
                         Note(kind+" · "+line.Substring(line.LastIndexOf('|')+1));
                 }
                 traceCursor=w.trace.Count;

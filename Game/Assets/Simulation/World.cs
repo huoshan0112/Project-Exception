@@ -6,7 +6,8 @@ namespace ProjectException
 {
     public sealed partial class World
     {
-        readonly HashSet<string> witnesses = new HashSet<string>(StringComparer.Ordinal);
+        partial void RecordHistoricalContact(string id);
+        partial void RestoreHistoricalContact();
         int banUntil;
         readonly Entity[] initial;
         readonly int length;
@@ -43,7 +44,7 @@ namespace ProjectException
             foreach (var t in events.Where(x=>x.Pending)) t.State=Phase.Cancelled;
             events.Clear();
             actors=initial.ToDictionary(x=>x.Id,x=>x.Copy(),StringComparer.Ordinal);
-            foreach(var id in witnesses) actors[id].Remembers=true;
+            RestoreHistoricalContact();
             banUntil=0;
             Round++;
             Now=0;

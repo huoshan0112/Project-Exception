@@ -7,6 +7,7 @@ using ProjectException;
 class Probe {
  static void Main(string[] args){
   Console.OutputEncoding=new UTF8Encoding(false);
+  CivicWeek.Frozen=args.Contains("frozen");
   int errors=0,undated=0,calendar=0;
   Console.WriteLine("mode,round,accepted,bad,awake,mem,won,seats,feint,fooled,verify,pacts,transfer,ritual,variant,change,daywork,ms,hash,aims");
   var names=VoiceBook.Cast;
@@ -42,7 +43,7 @@ class Probe {
     s=next;
    }
   }
-  bool baseline=args.Length>1;
+  bool baseline=args.Contains("old");
   Console.Error.WriteLine("days={0} undated={1} calendar={2}",errors,undated,calendar);
   if(errors!=(baseline?383:0)||undated!=(baseline?251:0)||calendar!=(baseline?165:0)) Environment.ExitCode=1;
  }
@@ -86,4 +87,13 @@ namespace ProjectException {
    }
   }
  }
+}
+
+namespace ProjectException
+{
+    public sealed partial class CivicWeek
+    {
+        internal static bool Frozen;
+        partial void HistoricalComparison(ref bool frozen) { frozen=Frozen; }
+    }
 }

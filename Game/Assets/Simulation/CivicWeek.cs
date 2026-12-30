@@ -66,9 +66,10 @@ namespace ProjectException
         // Historical test fixtures alone retain the old mask semantics.
         public CivicWeek Next(params string[] anchors)
         {
-            return ResetWeek(anchors,false);
+            return ResetWeek(anchors);
         }
-        CivicWeek ResetWeek(string[] anchors,bool historicalFixture)
+        partial void HistoricalRetention(string[] requested,Citizen was,ref bool keep);
+        CivicWeek ResetWeek(string[] anchors)
         {
             if(Day!=7 || anchors.Any(id=>!plans.ContainsKey(id))) throw new InvalidOperationException();
             var next=inner ? InnerLife(mirror,feelings,change,adapt,stage) : perspectives ? Perspectives(hearsay,revise,apply,priors,verify) : social ? Social(allowMercy,infer,reserves,anticipate) : personal ? Personal(omitted) : new CivicWeek();
@@ -77,7 +78,8 @@ namespace ProjectException
             foreach(var c in next.cast)
             {
                 var was=Find(c.Id);
-                bool keep=natural ? Anchor(was) : anchors.Contains(c.Id) && (cycles ? Anchor(was) : historicalFixture);
+                bool keep=natural && Anchor(was);
+                if(!natural) HistoricalRetention(anchors,was,ref keep);
                 c.Mind=was.Mind.Next(keep);
                 if(perspectives) next.views[c]=views[was].Next(keep);
                 if(inner && keep) next.lives[c]=lives[was].Carry();

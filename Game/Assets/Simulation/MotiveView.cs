@@ -36,7 +36,7 @@ namespace ProjectException
             new[]{0,7,1,2},new[]{4,7,-2,0},new[]{-3,-1,5,8},new[]{9,1,2,0},
             new[]{-4,-2,12,4},new[]{1,4,3,0},new[]{1,1,0,1},new[]{5,4,-5,-6},new[]{-2,0,-2,9}
         };
-        sealed class Note
+        internal sealed class Note
         {
             internal Incident Fact;
             internal int Strength, Heard;
@@ -49,6 +49,16 @@ namespace ProjectException
         internal MotiveView(string owner,int round,bool update,int[] prior)
         {
             Owner=owner; Round=round; revise=update; bias=prior.ToArray();
+        }
+        internal IEnumerable<Note> Prior() { return notes.Where(n=>n.Fact.Round<Round); }
+        internal Note[] At(int round) { return notes.Where(n=>n.Fact.Round==round).ToArray(); }
+        internal Note[] Current() { return At(Round); }
+        internal void Restore(IEnumerable<Note> past)
+        {
+            var current=Current();
+            notes.Clear();
+            notes.AddRange(past.Where(n=>n.Fact.Round<Round));
+            notes.AddRange(current);
         }
         internal MotiveView Next(bool keep)
         {
@@ -93,7 +103,7 @@ namespace ProjectException
                 if(revise && f.Sign==Sign.Missed && notes.Any(other=>other.Fact.Subject==subject &&
                     other.Fact.Round==f.Round && (f.Round<Round || other.Heard<=day) && other.Fact.Day==f.Day &&
                     (other.Fact.Sign==Sign.Reassigned || other.Fact.Sign==Sign.SelfDuty))) continue;
-                int age=!revise ? 100 : f.Round<Round ? 42 : Math.Max(50,100-9*(day-f.Day));
+                int age=!revise ? 100 : f.Round<Round ? Math.Max(4,42/(Round-f.Round)) : Math.Max(50,100-9*(day-f.Day));
                 for(int i=0;i<4;i++) scores[i]+=weights[(int)f.Sign][i]*n.Strength*age/100;
                 count++;
                 if(!revise) break;

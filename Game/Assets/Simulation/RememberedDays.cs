@@ -40,6 +40,8 @@ namespace ProjectException
             internal string[] Entries;
             internal Exchange[] Exchanges;
             internal Moment[] Scenes;
+            [SinceR4] internal Evidence[] Statements;
+            [SinceR4] internal MotiveView.Note[] Impressions;
         }
         sealed class Life
         {
@@ -74,6 +76,7 @@ namespace ProjectException
             {
                 fresh.Open.AddRange(past.Open);
                 fresh.Open.Add(new Chapter { Round=a.Mind.Round, Chain=past.Chain,
+                    Statements=a.Mind.Now.ToArray(), Impressions=views[a].Current(),
                     Exchanges=past.Observed.ToArray(), Entries=a.Diary.ToArray(),Scenes=past.Scenes.ToArray() });
                 fresh.Fatigue=Math.Min(10,past.Fatigue+past.Scenes.Count(x=>x.Defensive));
                 fresh.Echoes.UnionWith(past.Echoes);
@@ -94,6 +97,7 @@ namespace ProjectException
                 }
             }
             fresh.Power=past.Power.NextLife();
+            next.RestorePerspective(c);
         }
 
         void RecallScene(Citizen a,Moment encounter,int strength)
@@ -121,6 +125,7 @@ namespace ProjectException
                     life.Sleeping.Remove(part);
                     life.Open.Add(part);
                 }
+                RestorePerspective(a);
                 life.Echoes.RemoveWhere(key=>recovered.Any(part=>part.Scenes.Any(m=>m.Key==key)));
                 a.Previous.Clear();
                 foreach(var part in life.Open.OrderBy(x=>x.Round)) a.Previous.AddRange(part.Entries);
@@ -130,8 +135,8 @@ namespace ProjectException
             var b=Find(encounter.Other);
             var t=Link(a,b);
             if(scene.Defensive) t.Fear+=5; else t.Gratitude+=5;
-            if(scene.Theme==TurningPoint.Abandonment && !scene.Chose) t.SawMiss=true;
-            if(scene.Theme==TurningPoint.Promise && scene.Defensive) t.Missed=true;
+            if(strength>=90 && scene.Theme==TurningPoint.Abandonment && !scene.Chose) t.SawMiss=true;
+            if(strength>=90 && scene.Theme==TurningPoint.Promise && scene.Defensive) t.Missed=true;
             Log("唤回",a.Name+" · "+b.Name+" · "+depth+" · 第 "+chapter.Round+" 轮 · "+scene.Text,a);
         }
     }
