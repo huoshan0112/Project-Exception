@@ -1,5 +1,7 @@
 # 人物创作与自主行动
 
+> 初始阵容和人物生平请先读[世界观与七人正稿 V1（含完整剧透）](canon/world-and-cast-v1.md)。本页保留旧版资料，沿用创作方法时请核对[版本说明](canon/README.md)。
+
 [公交七人](vision.md) · [能力规范](abilities.md) · [架构](architecture.md)
 
 ## 角色分档
