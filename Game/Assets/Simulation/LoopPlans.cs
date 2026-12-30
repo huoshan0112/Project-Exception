@@ -25,6 +25,7 @@ namespace ProjectException
                 foreach(var key in intentions)
                     if(Awake(key.Split('/')[0])) next.scrutiny.Add(key);
                 if(city!=null) next.city=new District {Counters=city.Counters,Changes=city.Changes,Magic=city.Magic};
+                if(game!=null) next.game=game.Fresh();
                 return next;
             }
             public int Round { get { return w.cast.First().Mind.Round; } }
