@@ -9,7 +9,7 @@ sealed class IceGlass
     sealed class Surface
     {
         public Renderer pane;
-        public RenderTexture texture,full,far;
+        public RenderTexture texture,full,far,band;
         public Material material;
         public bool frontage, silvered, cooler, valid, reflectsFan;
         public Quaternion rotor,heading;
@@ -121,7 +121,17 @@ sealed class IceGlass
                 far.Create();
                 target.Create();
             }
-            surfaces.Add(new Surface{pane=part,texture=target,full=target,far=far,
+            RenderTexture band=null;
+            if(front && !original && System.Array.IndexOf(args,"-iceFerry")>=0){
+                // Inside the dining room, fit just the window belt. This
+                // texture covers both sides of the open doorway on a turn.
+                band=new RenderTexture(896,240,24,format){
+                    name="Dining window belt",useMipMap=true,autoGenerateMips=false,
+                    filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
+                };
+                band.Create();
+            }
+            surfaces.Add(new Surface{pane=part,texture=target,full=target,far=far,band=band,
                 material=m,frontage=front,silvered=wall,cooler=cold});
         }
         if(surfaces.Count!=4)Debug.LogError("Incomplete glazing planes "+surfaces.Count);
@@ -271,13 +281,17 @@ sealed class IceGlass
             if(changed || weight<=0)s.valid=false;
             if(weight<=0)continue;
             if(s.frontage || s.silvered){
-                bool distant;
+                bool distant,band=false;
                 if(s.frontage){
                     // Match at least the original texels per metre. Keep
                     // the entrance and the outside glazing on the old path.
                     float ppu=.5f*s.full.height/Mathf.Tan(.5f*mirror.fieldOfView*Mathf.Deg2Rad);
                     float minimum=ppu*Mathf.Max((bounds.size.x+.032f)/s.far.width,(bounds.size.y+.032f)/s.far.height);
                     distant=!fullWindow && distance>Mathf.Max(4.85f,minimum)*(s.texture==s.far?1:1.12f);
+                    if(!distant && !fullWindow && s.band){
+                        float fit=ppu*Mathf.Max((bounds.size.x+.032f)/s.band.width,(bounds.size.y+.032f)/s.band.height);
+                        band=distance>fit*(s.texture==s.full?1.07f:1);
+                    }
                 }else{
                     // Vertical focal length times width bounds the projected
                     // detail. Use the nearest point and a hysteresis band.
@@ -286,7 +300,7 @@ sealed class IceGlass
                     float limit=s.texture==s.far?s.far.width:s.far.width*.88f;
                     distant=bounds.SqrDistance(position)*limit*limit>extent*extent;
                 }
-                var next=distant?s.far:s.full;
+                var next=distant?s.far:band?s.band:s.full;
                 if(next!=s.texture){
                     s.texture=next;
                     s.material.SetTexture("_PaneReflection",next);
@@ -302,7 +316,7 @@ sealed class IceGlass
             // The wall and counter window use fixed off-axis projectors.
             // A turn alone cannot expose uncaptured glass. Do not delay
             // close-ups, large steps, time changes or a newly visible pane.
-            bool distantProjector=s.texture==s.far || (s.silvered && bounds.SqrDistance(position)>9);
+            bool distantProjector=s.texture==s.far || s.texture==s.band || (s.silvered && bounds.SqrDistance(position)>9);
             if(!original && distantProjector && s.valid && s.texture.IsCreated() &&
                Time.frameCount==s.captured+1 && Time.unscaledDeltaTime<.025f &&
                (position-s.origin).sqrMagnitude<.045f*.045f &&
@@ -353,6 +367,11 @@ sealed class IceGlass
         }
     }
 
+    public bool DiningProjection(bool band){
+        var window=surfaces.Find(s=>s.frontage);
+        return window!=null && window.valid && window.texture==(band?window.band:window.full);
+    }
+
     public bool CheckFrontage(string path,bool distant=false){
         var window=surfaces.Find(s=>s.frontage);
         if(window==null || window.material.GetFloat("_PlanarWeight")<.99f)return false;
@@ -389,6 +408,7 @@ sealed class IceGlass
         foreach(var s in surfaces){
             if(s.full){s.full.Release();Object.Destroy(s.full);}
             if(s.far){s.far.Release();Object.Destroy(s.far);}
+            if(s.band){s.band.Release();Object.Destroy(s.band);}
             Object.Destroy(s.material);
         }
     }

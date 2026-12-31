@@ -104,6 +104,51 @@ public sealed partial class IceRoomWalk
         }
     }
 
+    // Compare both projectors at the same eye, with a third view of the
+    // panes without reflection to measure the visible contribution.
+    bool TeaWindow(Camera cam,RenderTexture rt,string name,float yaw){
+        var saved=transform.rotation;
+        var pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+        var data=cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        bool post=data.renderPostProcessing;
+        try{
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            data.SetRenderer(1);
+            data.renderPostProcessing=false;
+            byte[] Draw(){
+                cam.Render();
+                ReadDisplay(rt,pixels);
+                return pixels.GetRawTextureData();
+            }
+            glass.Render(fullWindow:true);
+            if(!glass.DiningProjection(false))return false;
+            var wide=Draw();
+            var control=Draw();
+            glass.Render();
+            if(!glass.DiningProjection(true))return false;
+            var band=Draw();
+            glass.Render(false);
+            var clear=Draw();
+            long error=0,signal=0,drift=0;
+            int visible=0;
+            for(int i=0;i<wide.Length;i++){
+                error+=Mathf.Abs(wide[i]-band[i]);
+                drift+=Mathf.Abs(wide[i]-control[i]);
+                int gain=Mathf.Abs(wide[i]-clear[i]);
+                signal+=gain;
+                if(gain>8)visible++;
+            }
+            Debug.Log($"ICE_TEA_GLASS {name} {visible} {error} {signal} {drift}");
+            return visible>1000 && drift*100<signal && error*4<signal;
+        }finally{
+            transform.rotation=saved;
+            data.SetRenderer(0);
+            data.renderPostProcessing=post;
+            Destroy(pixels);
+            glass.Render();
+        }
+    }
+
     IEnumerator TeaReview(){
         yield return null;
         var cam=GetComponent<Camera>();
@@ -135,6 +180,11 @@ public sealed partial class IceRoomWalk
                 if(Mathf.Abs(transform.position.y-1.62f-node.floor.y)>.1f){
                     Debug.LogError($"Tea level mismatch {pass} leg {i} at {transform.position} toward {node.floor}");
                     Application.Quit(56);yield break;
+                }
+                if(pass==1 && (i==31 || i==32) &&
+                   !TeaWindow(cam,rt,i==31?"turn":"aisle",i==31?163:180)){
+                    Debug.LogError("Dining projection mismatch "+i);
+                    Application.Quit(68);yield break;
                 }
                 if(node.frame==null || pass==1)continue;
                 transform.rotation=Quaternion.Euler(node.tilt,node.heading,0);

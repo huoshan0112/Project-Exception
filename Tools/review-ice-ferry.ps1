@@ -29,6 +29,7 @@ if($Studio){
     $views='front','row','shop','lobby','inside','bellows','roof','lens','set','store','reverse','strip','file'
 }elseif($Tea){
     if(!($rows -match '^ICE_PAIR tea 88$') -or
+       !($rows -match '^ICE_TEA_GLASS turn ') -or !($rows -match '^ICE_TEA_GLASS aisle ') -or
        @($rows -match '^ICE_DOOR (room|tower) ').Count -ne 2 -or
        @($rows -match '^ICE_TEA_PATH [01] 37 ').Count -ne 2 -or
        !($rows -match '^ICE_TEA_PATH 2 11 ') -or
