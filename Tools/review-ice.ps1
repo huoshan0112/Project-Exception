@@ -1,7 +1,8 @@
 param(
     [string]$Game = (Join-Path $PSScriptRoot '../Game'),
     [string]$Editor = 'D:\Unity\Hub\Editor\2022.3.62f3\Editor\Unity.exe',
-    [switch]$Build
+    [switch]$Build,
+    [switch]$Benchmark
 )
 $ErrorActionPreference='Stop'
 $Game=(Resolve-Path -LiteralPath $Game).Path
@@ -125,3 +126,17 @@ if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runo
     throw 'Inspect rain, motion and eaves'
 }
 Write-Output "ICE_REVIEW_OK 26 frames. $log"
+if ($Benchmark) {
+    Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
+    $lines=Get-Content -LiteralPath "$log.bench"
+    $lines | Where-Object {$_ -match '^ICE_DEVICE '}
+    foreach ($mode in 'dry','wet','storm','reuse') {
+        $rows=@($lines | Where-Object {$_ -match "^ICE_TIMING [0-3] $mode "})
+        if ($rows.Count -ne 4) {throw "Missing timing samples for $mode"}
+        $times=@($rows | ForEach-Object {[double]::Parse(($_ -split ' ')[4],[cultureinfo]::InvariantCulture)} | Sort-Object)
+        $median=[Math]::Round(($times[1]+$times[2])/2,3)
+        $renders=$rows | ForEach-Object {($_ -split ' ')[3]}
+        Write-Output "$mode ms/frame $times median $median reflection passes $renders"
+    }
+    Write-Output "ICE_BENCH_OK $log.bench"
+}

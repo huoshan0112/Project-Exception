@@ -13,20 +13,27 @@ public sealed class IcePavement : MonoBehaviour
     bool soak, raining;
     readonly IceShower shower=new IceShower();
     bool manualCapture;
+    bool hasReflection;
+    float lastUpdate;
+    Vector3 lastPosition;
+    Quaternion lastHeading;
+    Color lastSky;
+    float lastAspect,lastFov;
+    internal int ReflectionCount { get; private set; }
     readonly Plane[] planes=new Plane[6];
     static readonly Bounds Exposed=new Bounds(new Vector3(0,-.009f,-4.75f),new Vector3(19,.02f,6.5f));
 
     public void Toggle(){ raining=false; soak=!soak; }
     public void ToggleShower(){ raining=!raining; soak=raining; }
 
-    public void Preview(bool active,float intensity=0,float drips=0,float time=0){
+    public void Preview(bool active,float intensity=0,float drips=0,float time=0,bool forceReflection=true){
         manualCapture=true;
         soak=active;
         wet=active?1:0;
         rain=intensity;
         runoff=drips;
         seconds=time;
-        Refresh();
+        Refresh(forceReflection);
     }
 
     void LateUpdate(){
@@ -79,15 +86,17 @@ public sealed class IcePavement : MonoBehaviour
         finish.SetTexture("_ReflectedShop",target);
     }
 
-    void Refresh(){
+    void Refresh(bool forceReflection=false){
         shower.Show(seconds,rain,runoff);
         if(wet<=0){
+            hasReflection=false;
             if(film)film.SetActive(false);
             return;
         }
         if(!film)Prepare();
         GeometryUtility.CalculateFrustumPlanes(source,planes);
         if(!GeometryUtility.TestPlanesAABB(planes,Exposed)){
+            hasReflection=false;
             film.SetActive(false);
             return;
         }
@@ -96,6 +105,19 @@ public sealed class IcePavement : MonoBehaviour
         finish.SetFloat("_Rain",rain);
         finish.SetFloat("_Seconds",seconds);
         var position=source.transform.position;
+        // The puddles and rain still animate every frame. Only reuse the
+        // reflected scene while the eye and the lighting preset are unchanged.
+        if(!forceReflection && hasReflection && target.IsCreated() &&
+           seconds>=lastUpdate && seconds-lastUpdate<1f/15 &&
+           position==lastPosition && source.transform.rotation==lastHeading &&
+           source.backgroundColor==lastSky && source.aspect==lastAspect &&
+           source.fieldOfView==lastFov)return;
+        lastPosition=position;
+        lastHeading=source.transform.rotation;
+        lastSky=source.backgroundColor;
+        lastAspect=source.aspect;
+        lastFov=source.fieldOfView;
+        lastUpdate=seconds;
         position.y=2*SurfaceY-position.y;
         var forward=source.transform.forward;
         forward.y=-forward.y;
@@ -116,9 +138,11 @@ public sealed class IcePavement : MonoBehaviour
         reflection.projectionMatrix=reflection.CalculateObliqueMatrix(clip);
         finish.SetMatrix("_ReflectionVP",reflection.projectionMatrix*view);
         reflection.Render();
+        hasReflection=true;
+        ReflectionCount++;
     }
 
-    void OnDisable(){if(film)film.SetActive(false);shower.Show(0,0,0);}
+    void OnDisable(){hasReflection=false;if(film)film.SetActive(false);shower.Show(0,0,0);}
     void OnDestroy(){
         shower.Dispose();
         if(reflection)Destroy(reflection.gameObject);

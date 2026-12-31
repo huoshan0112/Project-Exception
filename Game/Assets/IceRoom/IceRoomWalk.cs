@@ -87,7 +87,12 @@ public sealed class IceRoomWalk : MonoBehaviour
         body.center=new Vector3(0,-.72f,0); body.stepOffset=.08f;
         review=!Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-iceReview");
         Application.targetFrameRate=60;
-        if(review){Application.runInBackground=true;StartCoroutine(Review());}
+        if(review){
+            Application.runInBackground=true;
+            if(System.Environment.GetCommandLineArgs().Contains("-iceBench"))
+                StartCoroutine(Benchmark());
+            else StartCoroutine(Review());
+        }
     }
     void OnDestroy(){
         if(lettering) Destroy(lettering);
@@ -113,6 +118,67 @@ public sealed class IceRoomWalk : MonoBehaviour
         Move(Quaternion.Euler(0,yaw,0)*dir.normalized,Mathf.Min(Time.deltaTime,.05f));
     }
     void Move(Vector3 dir,float dt){body.Move((dir*2.4f-Vector3.up*3)*dt);}
+    IEnumerator Benchmark(){
+        Application.targetFrameRate=-1;
+        QualitySettings.vSyncCount=0;
+        var cam=GetComponent<Camera>();
+        cam.enabled=false;
+        var frame=new RenderTexture(1280,720,24);
+        cam.targetTexture=frame;
+        var pixel=new Texture2D(1,1,TextureFormat.RGB24,false);
+        transform.rotation=Quaternion.Euler(17,0,0);
+        SetNight(true);
+        yield return null;
+        // Force completion at batch boundaries, not on every frame.
+        void Drain(){
+            var old=RenderTexture.active;
+            RenderTexture.active=frame;
+            pixel.ReadPixels(new Rect(640,360,1,1),0,0,false);
+            RenderTexture.active=old;
+        }
+        Debug.Log($"ICE_DEVICE {SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} 1280x720");
+        var labels=new[]{"dry","wet","storm","reuse"};
+        const int frames=60;
+        for(int round=0;round<4;round++){
+            for(int slot=0;slot<labels.Length;slot++){
+                int mode=(slot+round)%labels.Length;
+                float rain=mode>=2?1:0;
+                void Draw(int n){
+                    pavement.Preview(mode>0,rain,rain,n/60f,mode!=3);
+                    Spin(1/60f);
+                    cam.Render();
+                }
+                for(int i=0;i<12;i++)Draw(i);
+                Drain();
+                int before=pavement.ReflectionCount;
+                var timer=System.Diagnostics.Stopwatch.StartNew();
+                for(int i=0;i<frames;i++)Draw(i+12);
+                Drain();
+                timer.Stop();
+                int draws=pavement.ReflectionCount-before;
+                if(mode==0?draws!=0:mode==3?draws<10||draws>16:draws!=frames){
+                    Debug.LogError($"Reflection count failed {labels[mode]} {draws}");
+                    Application.Quit(7);yield break;
+                }
+                Debug.Log(System.FormattableString.Invariant($"ICE_TIMING {round} {labels[mode]} {draws} {timer.Elapsed.TotalMilliseconds/frames:F3}"));
+                yield return null;
+            }
+        }
+        // Movement and lighting changes must bypass the cache even at the same time.
+        int count=pavement.ReflectionCount;
+        transform.Rotate(0,2,0);
+        pavement.Preview(true,1,1,71/60f,false);
+        SetNight(false);
+        pavement.Preview(true,1,1,71/60f,false);
+        if(pavement.ReflectionCount!=count+2){
+            Debug.LogError("Reflection invalidation failed");Application.Quit(8);yield break;
+        }
+        cam.targetTexture=null;
+        frame.Release();
+        Destroy(frame);Destroy(pixel);
+        Debug.Log("ICE_BENCH_OK");
+        Application.Quit();
+    }
     IEnumerator Review(){
         yield return null;
         if(!pavement.CheckCycle()){
