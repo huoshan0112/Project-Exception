@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-labelledby="title desc">
+  <title id="title">未至之日 · 江湾旧城五大核心建筑与街巷总图</title>
+  <desc id="desc">从老城区深处经渡运职工宿舍分三路，分别经市场、屋顶、照相馆到达骑楼、冰室与百货。从榕树广场经上街、石阶或轮渡楼抵达旧码头。图示规划连接。</desc>
+  <style>
+    text{font:19px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;fill:#253f38}
+    .hero{font-weight:700;fill:white;font-size:20px}.num{font-size:16px;fill:#fff7d9}
+    .title{font-size:34px;font-weight:700}.task{font-size:22px;font-weight:700}.body{font-size:18px;fill:#4c524b}.tiny{font-size:16px;fill:#545e54}
+  </style>
+  <rect width="1400" height="1080" fill="#f8f5ec"/>
+  <text x="36" y="53" class="title">江湾旧城　五大核心建筑与街巷总图</text>
+  <text x="38" y="87" class="tiny">未至之日　／　南洄　　CITY-16　　规划连接关系，非等比施工图。图的上方通老城，下方临江。</text>
+  <rect x="18" y="107" width="875" height="388" rx="9" fill="#eeeada"/>
+  <rect x="18" y="503" width="875" height="218" rx="9" fill="#f3e6d5"/>
+  <rect x="18" y="729" width="875" height="229" rx="9" fill="#e6ebe0"/>
+  <rect x="18" y="966" width="875" height="86" rx="9" fill="#bcdedb"/>
+  <text x="48" y="148" class="task">住家与市集</text>
+  <text x="48" y="182" class="tiny">市场石巷</text><text x="48" y="208" class="tiny">屋顶回路</text><text x="48" y="234" class="tiny">商业连廊</text>
+  <text x="48" y="668" class="task">骑楼与广场</text><text x="48" y="771" class="task">高低街与渡口</text>
+  <text x="449" y="1018" class="task" text-anchor="middle">江　　面</text>
+  <g fill="none" stroke="#497769" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path id="inner-home" d="M503 143L503 223"/>
+    <path id="home-market" d="M503 223H260L260 306"/>
+    <path id="home-roof" d="M503 223L503 306" stroke="#825088" stroke-dasharray="8 8"/>
+    <path id="home-studio" d="M503 223H762L762 306"/>
+    <path id="market-lane" d="M260 306L260 422"/>
+    <path id="lane-arcade" d="M260 422L260 548"/>
+    <path id="roof-yard" d="M503 306L503 422" stroke="#825088" stroke-dasharray="8 8"/>
+    <path id="yard-tea" d="M503 422L503 548"/>
+    <path id="studio-store" d="M762 306L762 422"/>
+    <path id="store-walk" d="M762 422L762 548" stroke="#825088" stroke-dasharray="8 8"/>
+    <path id="stop-arcade" d="M96 548L260 548"/>
+    <path id="arcade-tea" d="M260 548L503 548"/>
+    <path id="tea-walk" d="M503 548L762 548" stroke="#825088" stroke-dasharray="8 8"/>
+    <path id="walk-pier" d="M762 548L762 673" stroke="#825088" stroke-dasharray="8 8"/>
+    <path id="tea-fig" d="M503 548L503 673"/>
+    <path id="fig-pier" d="M503 673L762 673"/>
+    <path id="fig-upper" d="M503 673L320 799"/>
+    <path id="fig-stair" d="M503 673L550 799"/>
+    <path id="pier-hall" d="M762 673L762 799"/>
+    <path id="upper-house" d="M320 799L320 913"/>
+    <path id="house-lower" d="M320 913L550 913"/>
+    <path id="stair-lower" d="M550 799L550 913"/>
+    <path id="lower-quay" d="M550 913L762 913"/>
+    <path id="hall-quay" d="M762 799L762 913"/>
+  </g>
+  <g id="inner" transform="translate(503,143)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">老城区深处</text>
+  </g>
+  <g id="home" transform="translate(503,223)">
+    <rect x="-108" y="-26" width="216" height="52" rx="5" fill="#87542c" stroke="#87542c"/>
+    <text x="-93" y="6" class="num">04</text><text x="14" y="7" text-anchor="middle" class="hero">渡运职工宿舍</text>
+  </g>
+  <g id="market" transform="translate(260,306)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">菜市场</text>
+  </g>
+  <g id="roof" transform="translate(503,306)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">屋顶连桥</text>
+  </g>
+  <g id="studio" transform="translate(762,306)">
+    <rect x="-108" y="-26" width="216" height="52" rx="5" fill="#4e507e" stroke="#4e507e"/>
+    <text x="-93" y="6" class="num">05</text><text x="14" y="7" text-anchor="middle" class="hero">老照相馆</text>
+  </g>
+  <g id="lane" transform="translate(260,422)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">狭窄石巷</text>
+  </g>
+  <g id="yard" transform="translate(503,422)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">内院</text>
+  </g>
+  <g id="store" transform="translate(762,422)">
+    <rect x="-108" y="-26" width="216" height="52" rx="5" fill="#a74864" stroke="#a74864"/>
+    <text x="-93" y="6" class="num">03</text><text x="14" y="7" text-anchor="middle" class="hero">江湾老百货</text>
+  </g>
+  <g id="stop" transform="translate(96,548)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">江湾路北站</text>
+  </g>
+  <g id="arcade" transform="translate(260,548)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">骑楼街</text>
+  </g>
+  <g id="tea" transform="translate(503,548)">
+    <rect x="-108" y="-26" width="216" height="52" rx="5" fill="#993e29" stroke="#993e29"/>
+    <text x="-93" y="6" class="num">02</text><text x="14" y="7" text-anchor="middle" class="hero">岭南冰室</text>
+  </g>
+  <g id="walk" transform="translate(762,548)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">空中连廊</text>
+  </g>
+  <g id="fig" transform="translate(503,673)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">榕树广场</text>
+  </g>
+  <g id="pier" transform="translate(762,673)">
+    <rect x="-108" y="-26" width="216" height="52" rx="5" fill="#245868" stroke="#245868"/>
+    <text x="-93" y="6" class="num">01</text><text x="14" y="7" text-anchor="middle" class="hero">江湾旧轮渡大楼</text>
+  </g>
+  <g id="upper" transform="translate(320,799)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">上街</text>
+  </g>
+  <g id="stair" transform="translate(550,799)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">石阶</text>
+  </g>
+  <g id="hall" transform="translate(762,799)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">候船大厅</text>
+  </g>
+  <g id="house" transform="translate(320,913)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">临江住宅</text>
+  </g>
+  <g id="lower" transform="translate(550,913)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">下街</text>
+  </g>
+  <g id="quay" transform="translate(762,913)">
+    <rect x="-72" y="-21" width="144" height="42" rx="5" fill="#fefcf7" stroke="#929885"/>
+    <text x="0" y="7" text-anchor="middle">旧码头</text>
+  </g>
+  <path d="M915 107V1052" stroke="#c6beae"/>
+  <text x="943" y="135" class="task">五栋楼，五种走法</text>
+  <g transform="translate(944 196)">
+    <text class="task" style="fill:#245868">01　旧轮渡大楼</text>
+    <text y="33" class="body">两层挑高候船厅，临江钢窗</text><text y="60" class="body">高街进廊、低街进厅，可穿楼回街</text>
+    <path d="M0 88H408" stroke="#d5cdbb"/>
+  </g>
+  <g transform="translate(944 332)">
+    <text class="task" style="fill:#993e29">02　岭南冰室</text>
+    <text y="33" class="body">老宅骑楼、翻新铺面、天井木梯</text><text y="60" class="body">从前厅转入后院，楼上回望站台</text>
+    <path d="M0 88H408" stroke="#d5cdbb"/>
+  </g>
+  <g transform="translate(944 468)">
+    <text class="task" style="fill:#a74864">03　江湾老百货</text>
+    <text y="33" class="body">玻璃砖、五层中庭、环栏扶梯</text><text y="60" class="body">营业层往上渐静，货梯另接员工区</text>
+    <path d="M0 88H408" stroke="#d5cdbb"/>
+  </g>
+  <g transform="translate(944 604)">
+    <text class="task" style="fill:#87542c">04　渡运职工宿舍</text>
+    <text y="33" class="body">红砖楼、外廊、加建的钢桥</text><text y="60" class="body">从院中上楼，换一栋楼下到另一街</text>
+    <path d="M0 88H408" stroke="#d5cdbb"/>
+  </g>
+  <g transform="translate(944 740)">
+    <text class="task" style="fill:#4e507e">05　老照相馆</text>
+    <text y="33" class="body">窄铺、斜天窗、底片库与暗房</text><text y="60" class="body">由暗入明，核对街景和旧照片</text>
+    <path d="M0 88H408" stroke="#d5cdbb"/>
+  </g>
+  <path d="M945 875H1012" stroke="#497769" stroke-width="5"/>
+  <text x="1030" y="881" class="body">街、院、石阶和穿楼通路</text>
+  <path d="M945 917H1012" stroke="#825088" stroke-width="5" stroke-dasharray="8 8"/>
+  <text x="1030" y="923" class="body">屋顶连桥和空中连廊</text>
+  <text x="944" y="973" class="tiny">两种线型均为已确认的建设目标。</text>
+  <text x="944" y="1003" class="tiny">门禁、桥面标高及营业时间在试走中核定。</text>
+  <text x="944" y="1033" class="tiny">关店后仍应能沿公共街巷返回北站。</text>
+</svg>

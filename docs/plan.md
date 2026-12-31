@@ -1,6 +1,6 @@
 # 《未至之日》项目构造书
 
-**当前美术制作**　按 [CITY-15 开发规划](audit/roadmap.md) 返工江湾旧城 JW4。先用岭南冰室、榕树埕、旧轮渡大楼验证建筑差异、可探索纵深、清晨光影和核显行走，再复核照相馆与首片回路。江湾路北站承接开场公交下车，正式 NPC 与转场排在样区之后。[南洄美术项目书](art-project.md) · [实机复验](ice-room.md) · [验收矩阵](verification.md)
+**当前美术制作**　按 [CITY-16](audit/roadmap.md) 建设江湾旧城。[五大核心建筑与街巷总图](ice-review/jiangwan-five.svg)确定冰室、旧轮渡楼、老照相馆、老百货和渡运职工宿舍的空间关系。先重做冰室至轮渡的样段，再逐栋补齐全区。江湾路北站承接开场公交，正式乘客与转场排在首片之后。[美术项目书](art-project.md) · [实机复验](ice-room.md) · [验收矩阵](verification.md)
 
 **第 2.3 版 · 正篇设计与制作基线**　｜　[游戏概览](../README.md)　｜　[设计决策](decisions.md)　｜　[验收矩阵](verification.md)
 
