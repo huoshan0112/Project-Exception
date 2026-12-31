@@ -12,7 +12,8 @@ sealed class IceGlass
         public RenderTexture texture;
         public Material material;
         public bool frontage, silvered, valid, reflectsFan;
-        public Quaternion rotor;
+        public Quaternion rotor,heading;
+        public Vector3 origin;
     }
 
     readonly Camera eye, mirror;
@@ -21,7 +22,7 @@ sealed class IceGlass
     readonly Material side;
     readonly List<Material> drinks=new List<Material>();
     readonly Transform fan;
-    Matrix4x4 lastView;
+
     Color lastSky;
     int lastMask;
     float lastFov,lastAspect;
@@ -36,7 +37,7 @@ sealed class IceGlass
         mirror.clearFlags=CameraClearFlags.Skybox;
         mirror.nearClipPlane=.02f;
         mirror.farClipPlane=64;
-        mirrorData=mirror.GetUniversalAdditionalCameraData();
+        mirrorData=IceOptics.Secondary(mirror);
         curved=new Material(Resources.Load<Shader>("IceGlass"));
         curved.SetFloat("_Reflectivity",1);
         side=new Material(curved);
@@ -111,11 +112,10 @@ sealed class IceGlass
     }
 
     public void Render(bool reflectWindow=true){
-        // A camera or light change invalidates every view, including hidden ones.
-        bool changed=!lastView.Equals(eye.worldToCameraMatrix) ||
-            !lastSky.Equals(eye.backgroundColor) || lastMask!=eye.cullingMask ||
+        // Each reflection stores its own projector and reference pose. Compare
+        // with the last render, not the previous frame, so slow motion accumulates.
+        bool changed=!lastSky.Equals(eye.backgroundColor) || lastMask!=eye.cullingMask ||
             lastFov!=eye.fieldOfView || lastAspect!=eye.aspect;
-        lastView=eye.worldToCameraMatrix;
         lastSky=eye.backgroundColor;
         lastMask=eye.cullingMask;
         lastFov=eye.fieldOfView;
@@ -123,7 +123,7 @@ sealed class IceGlass
         GeometryUtility.CalculateFrustumPlanes(eye,planes);
         mirror.cullingMask=eye.cullingMask & ~(1<<4);
         mirror.backgroundColor=eye.backgroundColor;
-        mirror.fieldOfView=eye.fieldOfView+3;
+        mirror.fieldOfView=eye.fieldOfView+7;
         mirror.aspect=eye.aspect;
         foreach(var s in surfaces){
             var bounds=s.pane.bounds;
@@ -136,10 +136,17 @@ sealed class IceGlass
             if(!reflect || !GeometryUtility.TestPlanesAABB(planes,bounds))weight=0;
             s.material.SetFloat("_Reflectivity",reflect?1:0);
             s.material.SetFloat("_PlanarWeight",weight);
-            if(changed)s.valid=false;
+            if(changed || weight<=0)s.valid=false;
             if(weight<=0)continue;
+            // Project the saved texture in world space. Rotation does not
+            // change the virtual eye. Leave a margin around the visible frame.
+            float tolerance=s.silvered?.019f:Mathf.Min(.111f,Mathf.Abs(distance)*.035f);
             if(s.valid && s.texture.IsCreated() &&
+               (position-s.origin).sqrMagnitude<tolerance*tolerance &&
+               Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f &&
                (!s.reflectsFan || (fan && s.rotor.Equals(fan.rotation))))continue;
+            s.origin=position;
+            s.heading=eye.transform.rotation;
             var normal=axis*Mathf.Sign(distance);
             position-=axis*(2*distance);
             mirror.transform.SetPositionAndRotation(position,

@@ -16,6 +16,36 @@ sealed class IceOptics
     readonly UniversalRenderPipelineAsset shopPipeline;
     readonly RenderPipelineAsset previousPipeline;
     public readonly int Samples;
+    readonly UniversalAdditionalCameraData eye;
+    public bool Temporal {get; private set;}
+    // Only the main eye needs screen-space occlusion, camera depth and opaque
+    // colour. Keep full resolution, forward+ lighting and the same sky in mirrors.
+    public static UniversalAdditionalCameraData Secondary(Camera camera){
+        var data=camera.GetUniversalAdditionalCameraData();
+        data.SetRenderer(1);
+        data.requiresColorOption=CameraOverrideOption.Off;
+        data.requiresDepthOption=CameraOverrideOption.Off;
+        data.renderPostProcessing=false;
+        data.renderShadows=false;
+        camera.allowMSAA=false;
+        return data;
+    }
+    public void ResetEye(){
+        if(Temporal)eye.resetHistory=true;
+    }
+    public void SetTemporal(bool enable){
+        Temporal=enable && Samples==1;
+        eye.antialiasing=Temporal?AntialiasingMode.TemporalAntiAliasing:
+            AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+        if(Temporal){
+            eye.taaSettings.quality=TemporalAAQuality.High;
+            eye.taaSettings.baseBlendFactor=.84f;
+            eye.taaSettings.varianceClampScale=.83f;
+            eye.taaSettings.mipBias=0;
+            eye.taaSettings.contrastAdaptiveSharpening=0;
+            ResetEye();
+        }
+    }
     // Match this project's 32-bit PC HDR setting also during manual draws.
     public readonly RenderTextureFormat FrameFormat=SystemInfo.SupportsRenderTextureFormat(
         RenderTextureFormat.RGB111110Float)?RenderTextureFormat.RGB111110Float:RenderTextureFormat.DefaultHDR;
@@ -23,24 +53,30 @@ sealed class IceOptics
     public Texture Dining => probes[0].texture;
     public Texture Service => probes[1].texture;
 
-    public IceOptics(Transform root){
-        // Leave the shared renderer asset untouched. Secondary cameras render to
-        // single-sample textures. Only the main view pays for edge coverage.
+    public IceOptics(Transform root,Camera view){
+        // The single-storey study uses an isolated pipeline. Neither cameras
+        // elsewhere nor the shared PC resource are modified in the editor.
         previousPipeline=QualitySettings.renderPipeline;
-        var source=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        shopPipeline=Object.Instantiate(Resources.Load<UniversalRenderPipelineAsset>("IceShopPipeline"));
+        var args=System.Environment.GetCommandLineArgs();
+        bool Flag(string name){return System.Array.IndexOf(args,name)>=0;}
+        // One-shot diagnostic images change view or exposure several times per
+        // frame. Their history must not be mixed. Tours use the play settings.
+        bool spatial=Flag("-iceMSAA") || (Flag("-iceReview") && !Flag("-iceTour"));
         Samples=1;
-        if(source && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-iceSingleSample")){
+        if(spatial && !Flag("-iceSingleSample")){
             var descriptor=new RenderTextureDescriptor(1280,720,FrameFormat,24){msaaSamples=4};
             Samples=Mathf.Max(1,SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
-            if(Samples>1){
-                shopPipeline=Object.Instantiate(source);
-                shopPipeline.msaaSampleCount=Samples;
-                QualitySettings.renderPipeline=shopPipeline;
-            }
         }
-        Debug.Log("ICE_COVERAGE "+Samples);
+        shopPipeline.msaaSampleCount=Samples;
+        QualitySettings.renderPipeline=shopPipeline;
+        eye=view.GetUniversalAdditionalCameraData();
+        view.allowMSAA=Samples>1;
+        SetTemporal(!spatial && !Flag("-iceSingleSample"));
+        Debug.Log("ICE_COVERAGE "+Samples+" "+eye.antialiasing);
         captureCamera=new GameObject("Interior capture").AddComponent<Camera>();
         captureCamera.enabled=false;
+        Secondary(captureCamera);
         captureCamera.clearFlags=CameraClearFlags.Skybox;
         captureCamera.nearClipPlane=.07f;
         captureCamera.farClipPlane=35;
@@ -79,6 +115,7 @@ sealed class IceOptics
     public void Apply(int period,Color sky){
         if(lastPeriod==period)return;
         lastPeriod=period;
+        ResetEye();
         bool night=period==1;
         Palette.Apply(period);
         daylight.Apply(period);

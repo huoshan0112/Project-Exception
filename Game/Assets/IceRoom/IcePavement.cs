@@ -75,6 +75,7 @@ public sealed class IcePavement : MonoBehaviour
         Strip("Water across the street",-15,SurfaceY,2);
         reflection=new GameObject("IceRoom pavement reflection").AddComponent<Camera>();
         reflection.enabled=false;
+        IceOptics.Secondary(reflection);
         target=new RenderTexture(640,360,24){
             useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear
         };
@@ -118,11 +119,12 @@ public sealed class IcePavement : MonoBehaviour
         finish.SetFloat("_Rain",rain);
         finish.SetFloat("_Seconds",seconds);
         var position=source.transform.position;
-        // The puddles and rain still animate every frame. Only reuse the
-        // reflected scene while the eye and the lighting preset are unchanged.
+        // Animation runs every frame. Reproject the old image for brief
+        // sub-steps only, and invalidate immediately on a cut or a look change.
         if(!forceReflection && hasReflection && target.IsCreated() &&
            seconds>=lastUpdate && seconds-lastUpdate<1f/15 &&
-           position==lastPosition && source.transform.rotation==lastHeading &&
+           (position-lastPosition).sqrMagnitude<.125f*.125f &&
+           Quaternion.Angle(source.transform.rotation,lastHeading)<1.8f &&
            source.backgroundColor==lastSky && source.aspect==lastAspect &&
            source.fieldOfView==lastFov)return;
         lastPosition=position;
@@ -139,7 +141,7 @@ public sealed class IcePavement : MonoBehaviour
         reflection.backgroundColor=source.backgroundColor;
         reflection.nearClipPlane=.03f;
         reflection.farClipPlane=55;
-        reflection.fieldOfView=source.fieldOfView+4;
+        reflection.fieldOfView=source.fieldOfView+8;
         reflection.aspect=source.aspect;
         reflection.cullingMask=source.cullingMask & ~(1<<film.layer);
         reflection.targetTexture=target;

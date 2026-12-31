@@ -46,8 +46,8 @@ public sealed class IceRoomWalk : MonoBehaviour
         var shop=GameObject.Find("Lingnan");
         rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
         pendants=shop.GetComponentsInChildren<Light>().Where(l=>l.name=="Pendant").ToArray();
+        optics=new IceOptics(shop.transform,GetComponent<Camera>());
         glass=new IceGlass(shop.transform,GetComponent<Camera>());
-        optics=new IceOptics(shop.transform);
         // Diffuse daylight returned by the paving under the arcade.
         streetBounce=new GameObject("Street bounce").AddComponent<Light>();
         streetBounce.transform.SetParent(shop.transform,false);
@@ -269,10 +269,16 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(k==null||m==null)return;
         if(k.tKey.wasPressedThisFrame)SetNight(!night);
         if(k.yKey.wasPressedThisFrame)SetLook((look+1)%4);
-        if(k.fKey.wasPressedThisFrame)optics.Palette.Show(!optics.Palette.Enabled);
+        if(k.fKey.wasPressedThisFrame){
+            optics.Palette.Show(!optics.Palette.Enabled);
+            optics.ResetEye();
+        }
+        if(k.vKey.wasPressedThisFrame && optics.Samples==1)
+            optics.SetTemporal(!optics.Temporal);
         if(k.pKey.wasPressedThisFrame){
             var data=GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             data.renderPostProcessing=!data.renderPostProcessing;
+            optics.ResetEye();
         }
         if(k.rKey.wasPressedThisFrame)pavement.Toggle();
         if(k.gKey.wasPressedThisFrame)pavement.ToggleShower();
@@ -284,7 +290,14 @@ public sealed class IceRoomWalk : MonoBehaviour
         }
         transform.rotation=Quaternion.Euler(pitch,yaw,0);
         Vector3 dir=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue());
-        Move(Quaternion.Euler(0,yaw,0)*dir.normalized,Mathf.Min(Time.deltaTime,.05f));
+        Walk(Quaternion.Euler(0,yaw,0)*dir.normalized,Time.deltaTime);
+    }
+    // Preserve elapsed walking time through ordinary stalls. Never teleport
+    // through a doorway after a debugger break or a suspended window.
+    void Walk(Vector3 dir,float dt){
+        dt=Mathf.Min(dt,.15f);
+        int steps=Mathf.Clamp(Mathf.CeilToInt(dt*60),1,9);
+        for(int i=0;i<steps;i++)Move(dir,dt/steps);
     }
     void Move(Vector3 dir,float dt){body.Move((dir*2.4f-Vector3.up*3)*dt);}
     IEnumerator Benchmark(){
@@ -407,6 +420,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         // when sampling frame times. The path itself still advances by 1/24 s.
         double[] ms=null;
         var timer=new System.Diagnostics.Stopwatch();
+        int initialGlass=glass.Draws,initialWet=pavement.ReflectionCount;
         if(measure){
             ms=new double[frames.Sum()];
             transform.rotation=Quaternion.Euler(tilt,heading,0);
@@ -416,6 +430,8 @@ public sealed class IceRoomWalk : MonoBehaviour
                 yield return null;
             }
             Debug.Log($"ICE_PACE_DEVICE {SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
+            initialGlass=glass.Draws;
+            initialWet=pavement.ReflectionCount;
             timer.Start();
         }
         for(int s=0;s<path.Length;s++){
@@ -426,13 +442,13 @@ public sealed class IceRoomWalk : MonoBehaviour
                 Vector2 goal=Vector2.Lerp(from,to,t);
                 var pos=transform.position;
                 Vector3 offset=new Vector3(goal.x-pos.x,0,goal.y-pos.z);
-                Move(Vector3.ClampMagnitude(offset/(2.4f*dt),1),dt);
+                Walk(Vector3.ClampMagnitude(offset/(2.4f*dt),1),dt);
                 if(offset.magnitude>.19f || pos.y<1.42f || pos.y>1.74f){
                     Debug.LogError("Tour deviated "+frame+" "+pos);Application.Quit(16);yield break;
                 }
                 transform.rotation=Quaternion.Euler(Mathf.SmoothStep(tilt,stop.w,t),Mathf.SmoothStep(heading,stop.z,t),0);
                 Spin(dt);
-                pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt,!measure);
+                pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt,false);
                 cam.Render();
                 if(measure){
                     yield return null;
@@ -449,6 +465,7 @@ public sealed class IceRoomWalk : MonoBehaviour
             heading=stop.z;
             tilt=stop.w;
         }
+        Debug.Log($"ICE_DRAWS {frame} {glass.Draws-initialGlass} {pavement.ReflectionCount-initialWet}");
         if(measure){
             System.Array.Sort(ms);
             double Percentile(float fraction){return ms[Mathf.CeilToInt(fraction*frame)-1];}
