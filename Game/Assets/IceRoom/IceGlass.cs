@@ -33,7 +33,7 @@ sealed class IceGlass
         eye=source;
         mirror=new GameObject("Glazing capture").AddComponent<Camera>();
         mirror.enabled=false;
-        mirror.clearFlags=CameraClearFlags.SolidColor;
+        mirror.clearFlags=CameraClearFlags.Skybox;
         mirror.nearClipPlane=.02f;
         mirror.farClipPlane=64;
         mirrorData=mirror.GetUniversalAdditionalCameraData();

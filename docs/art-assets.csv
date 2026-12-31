@@ -13,3 +13,5 @@ ICE-GLASS-04,玻璃反射,IceGlass,未至之日团队,Game/Assets/Resources/IceG
 ICE-TOOLS-05,过滤与调饮设备,Strainer Malt Condiments,未至之日团队,Tools/ice_room.py,2026-12-31,项目自制,生成脚本,项目团队,曲面壳体金属杯织物泵头及软管,是,是,按项目约定,旧茶档,项目团队,单店复验
 ICE-FOOD-05,杯饮和点心,Infusion Cubes Tumbler Confection Muslin,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,渲染脚本与程序贴图,项目团队,透光近似和食品图集滤布纹理,是,是,按项目约定,旧素色材质,项目团队,单店复验
 ICE-AO-05,室内固定遮蔽,IceOcclusion,未至之日团队,Tools/ice_occlusion.py,2026-12-31,项目自制,Blender 半球采样,项目团队,九块接收面线性遮蔽图,是,是,按项目约定,径向软影,项目团队,移动家具需重烘
+ICE-LOOK-06,南洄调色与树影,NanhuiPalette HarbourLight,未至之日团队,Game/Assets/IceRoom/IceOptics.cs,2026-12-31,项目自制,运行时生成四条颜色查找表与树冠遮挡,项目团队,日夜光色和树影,是,是,按项目约定,第五轮固定后期,项目团队,单店复验
+ICE-SKY-06,南洄天空,HarbourSky,未至之日团队,Game/Assets/Resources/HarbourSky.shader,2026-12-31,项目自制,程序天空着色器,项目团队,四种时段与反射共享天空,是,是,按项目约定,单色背景,项目团队,单店复验

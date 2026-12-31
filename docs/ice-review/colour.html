@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>南洄 · 岭南冰室光色对照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0a1719;color:#f8ead0;margin:0;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(94vw,1280px,calc((100vh - 215px)*16/9));min-width:min(94vw,640px);margin:2vh auto}
+header,footer,nav,.set{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,footer,nav{justify-content:space-between}
+header{border-top:1px solid #b89460;padding:10px 0}
+h1{font:600 25px SimSun,serif;letter-spacing:.11em;margin:0}
+small{letter-spacing:.12em;color:#a1bcb6}
+button{font:inherit;font-size:14px;color:#c2d6cf;padding:5px 11px;border-radius:4px;background:#14292a;border:1px solid #284543;cursor:pointer}
+button:hover{border-color:#c59b63}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{color:#ffebc9;background:#87342e;border-color:#cb7c5e}
+figure{margin:14px 0 11px;aspect-ratio:16 / 9;position:relative;overflow:hidden;background:#11272b;--cut:38%}
+img{width:100%;height:100%;display:block;position:absolute;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+i{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#fff4cd;box-shadow:0 0 6px #000}
+i:before{content:"‹ ›";position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);border:2px solid #fff2d6;border-radius:50%;width:32px;text-align:center;line-height:32px;background:#173b38ee;font:24px/32px serif;white-space:nowrap}
+input{position:absolute;inset:0;background:none;margin:0;appearance:none;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y}
+input::-webkit-slider-thumb{appearance:none;width:1px;height:100%;background:none}
+input::-moz-range-thumb{border:0;opacity:0}
+input:focus-visible{outline:2px solid white;outline-offset:-3px}
+footer{color:#abc2b7}
+#note{color:#a8c4bf;font-size:14px;margin:10px 0 0}
+@media(max-width:680px){small{font-size:10px}button{font-size:13px;padding:5px 8px}h1{font-size:21px}.set{gap:5px}footer{font-size:12px}}
+</style>
+<main>
+<header><h1>南洄 · 岭南冰室</h1><small>江湾路 128 号　/　UNITY 实机　1280 × 720</small></header>
+<nav>
+<div class="set" aria-label="观察位置">
+<button data-view="9">骑楼</button><button data-view="5">客席</button><button data-view="7">回望街道</button><button data-view="10">雨夜街角</button>
+</div>
+<div class="set" aria-label="时段"><button data-time="ice">午后</button><button data-time="night">夜间</button></div>
+</nav>
+<figure>
+<img id="right" alt="新版完整光色"><img id="left" alt="对照画面">
+<i aria-hidden="true"></i>
+<input type="range" min="0" max="100" value="38" aria-label="左侧对照画面占比">
+</figure>
+<footer>
+<div class="set">左侧<button data-mode="before">上一版</button><button data-mode="plain">关滤镜</button><button data-mode="raw">关后期</button></div>
+<span>左右拖动　/　右侧为本版实机</span>
+</footer>
+<p id="note" aria-live="polite"></p>
+</main>
+<script>
+const find=s=>document.querySelector(s)
+const slider=find('input')
+const state={view:'5',time:'ice',mode:'before'}
+const buttons=Array.from(document.querySelectorAll('button'))
+function update(){
+  const storm=state.view==='10'
+  if(storm){state.time='night';state.mode='before'}
+  const raw=state.view==='5'&&state.time==='ice'
+  if(!raw&&state.mode==='raw')state.mode='before'
+  for(const b of buttons){
+    const key=Object.keys(b.dataset)[0]
+    b.disabled=(b.dataset.time==='ice'&&storm)||(b.dataset.mode==='plain'&&storm)||(b.dataset.mode==='raw'&&!raw)
+    b.setAttribute('aria-pressed',String(state[key]===b.dataset[key]))
+  }
+  const key=(storm?'storm-':'')+state.time+state.view
+  const old=(key==='ice5'||key==='ice9'?'pass-':'colour-before-')+key
+  const plain='colour-plain-'+(state.time==='ice'?'day':'night')+state.view
+  find('#left').src=({before:old,plain,raw:'colour-raw5'})[state.mode]+'.png'
+  find('#right').src='colour-'+key+'.png'
+  find('#note').textContent=({before:'左侧为上一轮实机，可对比照明、调色和画面采集的全部变化。',plain:'两侧使用相同光源、曝光与 ACES 色调映射。左侧关掉调色、暗角和辉光。',raw:'左侧关闭相机后处理，保留场景灯光。仅提供午后客席机位。'})[state.mode]
+}
+buttons.forEach(b=>b.onclick=()=>{Object.assign(state,b.dataset);update()})
+slider.oninput=()=>find('figure').style.setProperty('--cut',slider.value+'%')
+update()
+</script>
+</html>

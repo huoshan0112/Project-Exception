@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 public sealed class IceRoomWalk : MonoBehaviour
 {
@@ -16,11 +17,9 @@ public sealed class IceRoomWalk : MonoBehaviour
     bool night;
     Light[] pendants;
     GameObject afterDark;
-    Light streetBounce;
-    Color sky,sunlight;
+    Light streetBounce,windowSpill,wallReturn,serviceSpill,arcadeSpill;
     IceOptics optics;
     IceGlass glass;
-    float sunPower;
     Light NightLight(Vector3 position,Color color,float power,float range){
         var lamp=new GameObject("Evening").AddComponent<Light>();
         lamp.transform.SetParent(afterDark.transform,false);
@@ -30,16 +29,25 @@ public sealed class IceRoomWalk : MonoBehaviour
         lamp.range=range;
         return lamp;
     }
+    // Broad spill from the opening and working lights. Keep the counter readable
+    // from outside and leave a darker band below the projecting canopy.
+    Light Spill(Transform shop,string title,Vector3 from,Vector3 to,float range,float cone){
+        var lamp=new GameObject(title).AddComponent<Light>();
+        lamp.transform.SetParent(shop,false);
+        lamp.transform.position=from;
+        lamp.transform.LookAt(to);
+        lamp.range=range;
+        lamp.type=LightType.Spot;
+        lamp.spotAngle=cone;
+        lamp.innerSpotAngle=cone*.57f;
+        return lamp;
+    }
     void PrepareShop(){
         var shop=GameObject.Find("Lingnan");
         rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
         pendants=shop.GetComponentsInChildren<Light>().Where(l=>l.name=="Pendant").ToArray();
-        sky=GetComponent<Camera>().backgroundColor;
         glass=new IceGlass(shop.transform,GetComponent<Camera>());
         optics=new IceOptics(shop.transform);
-        sunlight=RenderSettings.sun.color;
-        sunPower=RenderSettings.sun.intensity;
-        sunRotation=RenderSettings.sun.transform.rotation;
         // Diffuse daylight returned by the paving under the arcade.
         streetBounce=new GameObject("Street bounce").AddComponent<Light>();
         streetBounce.transform.SetParent(shop.transform,false);
@@ -50,6 +58,14 @@ public sealed class IceRoomWalk : MonoBehaviour
         streetBounce.transform.rotation=Quaternion.Euler(-9,0,0);
         streetBounce.spotAngle=144;
         streetBounce.innerSpotAngle=93;
+        windowSpill=Spill(shop.transform,"Open shopfront",new Vector3(1.55f,2.92f,.31f),
+            new Vector3(-.95f,.87f,3.115f),7.55f,116);
+        wallReturn=Spill(shop.transform,"Dining wall return",new Vector3(.48f,2.67f,3.81f),
+            new Vector3(3.786f,2.31f,3.12f),5.88f,106);
+        serviceSpill=Spill(shop.transform,"Counter wash",new Vector3(-.21f,3.34f,4.86f),
+            new Vector3(-.4f,.92f,6.63f),5.45f,125);
+        arcadeSpill=Spill(shop.transform,"Shop light onto arcade",new Vector3(-.51f,2.36f,.53f),
+            new Vector3(-.5f,.04f,-2.2f),6.56f,128);
         afterDark=new GameObject("Evening lights");
         afterDark.transform.SetParent(shop.transform,false);
         afterDark.SetActive(false);
@@ -91,21 +107,34 @@ public sealed class IceRoomWalk : MonoBehaviour
         night=lighting==1;
         bool cloudy=lighting==2, dusk=lighting==3;
         afterDark.SetActive(night || dusk);
-        streetBounce.intensity=night?0:dusk?.66f:cloudy?1.39f:3.95f;
-        foreach(var light in pendants)light.intensity=night?2.55f:dusk?2.32f:1.72f;
+        streetBounce.intensity=night?.89f:dusk?3.72f:cloudy?3.16f:6.54f;
+        streetBounce.color=night?new Color(.18f,.748f,1):dusk?new Color(1,.631f,.33f):new Color(.72f,.907f,1);
+        windowSpill.color=night?new Color(.19f,.72f,1):dusk?new Color(1,.713f,.456f):new Color(.615f,.917f,1);
+        windowSpill.intensity=night?2.56f:dusk?4.76f:cloudy?3.42f:5.36f;
+        wallReturn.intensity=night?4.29f:dusk?4.5f:2.78f;
+        wallReturn.color=night||dusk?new Color(1,.581f,.267f):new Color(1,.852f,.633f);
+        serviceSpill.intensity=night?2.88f:dusk?2.52f:2.05f;
+        serviceSpill.color=new Color(1,.793f,.503f);
+        arcadeSpill.intensity=night?3.16f:dusk?2.48f:.69f;
+        arcadeSpill.color=new Color(1,.616f,.255f);
+        foreach(var light in pendants){
+            light.intensity=night?3.77f:dusk?3.35f:2.35f;
+            light.color=night||dusk?new Color(1,.688f,.345f):new Color(1,.843f,.618f);
+        }
         var cam=GetComponent<Camera>();
-        cam.backgroundColor=night?new Color(.118f,.185f,.302f):
-            cloudy?new Color(.721f,.765f,.798f):dusk?new Color(.945f,.543f,.351f):sky;
-        RenderSettings.sun.color=night?new Color(.42f,.57f,.9f):
-            cloudy?new Color(.89f,.932f,1):dusk?new Color(1,.581f,.312f):sunlight;
-        RenderSettings.sun.intensity=night?.18f:cloudy?.28f:dusk?1.42f:sunPower;
-        RenderSettings.sun.transform.rotation=dusk?Quaternion.Euler(13,31,0):sunRotation;
+        cam.clearFlags=CameraClearFlags.Skybox;
+        cam.backgroundColor=night?new Color(.044f,.133f,.273f):
+            cloudy?new Color(.656f,.796f,.849f):dusk?new Color(1,.593f,.39f):new Color(.374f,.791f,.947f);
+        RenderSettings.sun.color=night?new Color(.251f,.552f,1):
+            cloudy?new Color(.885f,.957f,1):dusk?new Color(1,.531f,.198f):new Color(1,.842f,.596f);
+        RenderSettings.sun.intensity=night?.243f:cloudy?.57f:dusk?2.34f:1.92f;
+        RenderSettings.sun.transform.rotation=dusk?Quaternion.Euler(17,33,0):
+            lighting==0?HarbourLight.Afternoon:Quaternion.Euler(33,-29,0);
         RenderSettings.sun.shadowStrength=cloudy?.19f:1;
         glass.SetRooms(null,null);
         optics.Apply(lighting,cam.backgroundColor);
         glass.SetRooms(optics.Dining,optics.Service);
     }
-    Quaternion sunRotation;
     void Spin(float dt){
         rotor.RotateAround(new Vector3(0,3.135f,3.25f),Vector3.up,138*dt);
     }
@@ -240,6 +269,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(k==null||m==null)return;
         if(k.tKey.wasPressedThisFrame)SetNight(!night);
         if(k.yKey.wasPressedThisFrame)SetLook((look+1)%4);
+        if(k.fKey.wasPressedThisFrame)optics.Palette.Show(!optics.Palette.Enabled);
         if(k.pKey.wasPressedThisFrame){
             var data=GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             data.renderPostProcessing=!data.renderPostProcessing;
@@ -262,7 +292,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         QualitySettings.vSyncCount=0;
         var cam=GetComponent<Camera>();
         cam.enabled=false;
-        var frame=new RenderTexture(1280,720,24){antiAliasing=optics.Samples};
+        var frame=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
         cam.targetTexture=frame;
         var pixel=new Texture2D(1,1,TextureFormat.RGB24,false);
         transform.rotation=Quaternion.Euler(17,0,0);
@@ -323,13 +353,20 @@ public sealed class IceRoomWalk : MonoBehaviour
     IEnumerator Tour(){
         yield return null;
         var cam=GetComponent<Camera>();
-        var target=new RenderTexture(1280,720,24){antiAliasing=optics.Samples};
-        var pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
+        bool measure=System.Environment.GetCommandLineArgs().Contains("-icePace");
+        var target=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
         cam.enabled=false;
         cam.targetTexture=target;
+        Texture2D pixels=null;
+        if(measure){
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=-1;
+        }else{
+            pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
+        }
         bool daylight=System.Environment.GetCommandLineArgs().Contains("-iceDay");
         string dir=Path.Combine(Application.dataPath,"..",daylight?"DayTour":"Tour");
-        Directory.CreateDirectory(dir);
+        if(!measure)Directory.CreateDirectory(dir);
         SetNight(!daylight);
         const float dt=1f/24;
         // Move into position before the continuous take starts.
@@ -366,6 +403,21 @@ public sealed class IceRoomWalk : MonoBehaviour
             };
             frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
         }
+        // Render the identical camera path to the same HDR target without readback
+        // when sampling frame times. The path itself still advances by 1/24 s.
+        double[] ms=null;
+        var timer=new System.Diagnostics.Stopwatch();
+        if(measure){
+            ms=new double[frames.Sum()];
+            transform.rotation=Quaternion.Euler(tilt,heading,0);
+            for(int i=0;i<36;i++){
+                pavement.Preview(!daylight,daylight?0:1,daylight?0:1,0,false);
+                cam.Render();
+                yield return null;
+            }
+            Debug.Log($"ICE_PACE_DEVICE {SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
+            timer.Start();
+        }
         for(int s=0;s<path.Length;s++){
             var stop=path[s];
             var to=new Vector2(stop.x,stop.y);
@@ -380,13 +432,15 @@ public sealed class IceRoomWalk : MonoBehaviour
                 }
                 transform.rotation=Quaternion.Euler(Mathf.SmoothStep(tilt,stop.w,t),Mathf.SmoothStep(heading,stop.z,t),0);
                 Spin(dt);
-                pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt);
+                pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt,!measure);
                 cam.Render();
-                var old=RenderTexture.active;
-                RenderTexture.active=target;
-                pixels.ReadPixels(new Rect(0,0,1280,720),0,0);
-                RenderTexture.active=old;
-                pixels.Apply();
+                if(measure){
+                    yield return null;
+                    ms[frame++]=timer.Elapsed.TotalMilliseconds;
+                    timer.Restart();
+                    continue;
+                }
+                ReadDisplay(target,pixels);
                 File.WriteAllBytes(Path.Combine(dir,frame.ToString("D4")+".jpg"),pixels.EncodeToJPG(96));
                 frame++;
                 yield return null;
@@ -395,8 +449,28 @@ public sealed class IceRoomWalk : MonoBehaviour
             heading=stop.z;
             tilt=stop.w;
         }
-        Debug.Log("ICE_TOUR_OK "+frame);
+        if(measure){
+            System.Array.Sort(ms);
+            double Percentile(float fraction){return ms[Mathf.CeilToInt(fraction*frame)-1];}
+            Debug.Log(System.FormattableString.Invariant($"ICE_PACE_OK {frame} {Percentile(.5f):F2} {Percentile(.95f):F2} {Percentile(.99f):F2} {ms[frame-1]:F2}"));
+        }else Debug.Log("ICE_TOUR_OK "+frame);
         Application.Quit();
+    }
+    // URP inherits the off-screen target's format before bloom and tonemapping.
+    // Preserve lamp intensities until after the camera has processed the image.
+    static void ReadDisplay(RenderTexture target,Texture2D pixels){
+        var previous=RenderTexture.active;
+        var display=RenderTexture.GetTemporary(target.width,target.height,0,
+            RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+        try{
+            Graphics.Blit(target,display);
+            RenderTexture.active=display;
+            pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0,false);
+            pixels.Apply(false);
+        }finally{
+            RenderTexture.active=previous;
+            RenderTexture.ReleaseTemporary(display);
+        }
     }
     // Each still is taken from a position reached with the controller.
     bool Capture(Camera cam,RenderTexture target,string name){
@@ -404,9 +478,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         var image=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
         try{
             cam.Render();
-            RenderTexture.active=target;
-            image.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
-            image.Apply();
+            ReadDisplay(target,image);
             if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
                 Debug.LogError("Blank capture "+name);
                 return false;
@@ -423,7 +495,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(!pavement.CheckCycle()){
             Debug.LogError("Rain and drying sequence failed");Application.Quit(6);yield break;
         }
-        var targetFrame=new RenderTexture(Screen.width,Screen.height,24){antiAliasing=optics.Samples};
+        var targetFrame=new RenderTexture(Screen.width,Screen.height,24,optics.FrameFormat){antiAliasing=optics.Samples};
         var cam=GetComponent<Camera>();
         cam.targetTexture=targetFrame;
         int index=0;
@@ -484,6 +556,38 @@ public sealed class IceRoomWalk : MonoBehaviour
                 string prefix=mode<2?"":index==10?"storm-":index==7?"bar-":mode<4?"dry-":mode<6?"wet-":mode<8?"rain-":mode==8?"later-":"drips-";
                 if(!Capture(cam,targetFrame,prefix+(night?"night":"ice")+index)){
                     Application.Quit(4);yield break;
+                }
+                if(index==5 && mode<2){
+                    // Compare with the player camera before its final display blit.
+                    // A hidden Windows build may have no readable swap chain.
+                    var surface=RenderTexture.GetTemporary(Screen.width,Screen.height,0,RenderTextureFormat.DefaultHDR);
+                    bool received=false;
+                    void CopyFrame(RenderTargetIdentifier src,CommandBuffer cmd){
+                        cmd.Blit(src,surface);
+                        received=true;
+                    }
+                    cam.targetTexture=null;
+                    CameraCaptureBridge.AddCaptureAction(cam,CopyFrame);
+                    try{
+                        cam.Render();
+                        if(!received){
+                            Debug.LogError("Missing player colour buffer");Application.Quit(21);yield break;
+                        }
+                        var screen=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+                        ReadDisplay(surface,screen);
+                        string file=night?"screen-night5.png":"screen-day5.png";
+                        File.WriteAllBytes(Path.Combine(Application.dataPath,"..",file),screen.EncodeToPNG());
+                        Destroy(screen);
+                    }finally{
+                        CameraCaptureBridge.RemoveCaptureAction(cam,CopyFrame);
+                        cam.targetTexture=targetFrame;
+                        RenderTexture.ReleaseTemporary(surface);
+                    }
+                }
+                if((index==5 || index==9 || index==7) && mode<2){
+                    optics.Palette.Show(false);
+                    if(!Capture(cam,targetFrame,(night?"plain-night":"plain-day")+index)){Application.Quit(20);yield break;}
+                    optics.Palette.Show(true);
                 }
                 if((index==5 && mode==0) || (index==7 && mode==2)){
                     var shadow=GameObject.Find("Floor_Contact").GetComponent<Renderer>();

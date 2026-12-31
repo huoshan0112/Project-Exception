@@ -2,7 +2,38 @@
 
 [美术项目书](art-project.md) · [来源表](art-assets.csv)
 
-用 Unity 2022.3.62f3 打开 Game，双击 Assets/IceRoom/IceRoom.unity 后 Play。点击窗口锁定鼠标，WASD 行走，鼠标环视，Esc 释放，T 切换午后与夜间营业，Y 轮换午后、夜间、阴天、黄昏，P 开关相机后处理，G 开关降雨，R 切换单独的地面干湿。独立第一人称建筑检查，未接入街区、第三人称或存档。Windows 使用系统中文字体，不分发字库。
+用 Unity 2022.3.62f3 打开 Game，双击 Assets/IceRoom/IceRoom.unity 后 Play。点击窗口锁定鼠标，WASD 行走，鼠标环视，Esc 释放，T 切换午后与夜间营业，Y 轮换午后、夜间、阴天、黄昏，F 在相同曝光下开关滤镜，P 开关相机后处理，G 开关降雨，R 切换单独的地面干湿。独立第一人称建筑检查，未接入街区、第三人称或存档。Windows 使用系统中文字体，不分发字库。
+
+## CITY-12 重制第六轮 · 从骑楼走进亮着灯的冰室
+
+[打开同机位对照页](ice-review/colour.html)　·　[午后进店](ice-review/colour-DayTour-0121.jpg)　·　[走到收银台](ice-review/colour-DayTour-0333.jpg)　·　[绕进茶档](ice-review/colour-DayTour-0528.jpg)　·　[雨夜进店](ice-review/colour-Tour-0288.jpg)　·　[转身看街](ice-review/colour-Tour-0506.jpg)
+
+对照页在本地打开，图片与 HTML 放在同一目录。可以拖动分界线看左侧的上一版、同曝光关滤镜和午后客席关后期。右侧始终是本轮实机。固定视角先看[午后](ice-review/colour-ice5.png)、[阴天](ice-review/colour-cloud5.png)、[黄昏](ice-review/colour-dusk5.png)、[夜间](ice-review/colour-night5.png)。时间切换仅用于本场景美术验看。
+
+本轮沿用 `38e2589` 的室内外几何。日光穿过榕树投到店招与右墙，檐下保留青蓝天光。入夜后餐桌留暖，茶档和冷柜分出白光，过街店铺的灯通过玻璃和街面形成远近关系。首版从街角看红招牌泛橙。改用低角度阳光又被对楼遮挡，正门日夜亮度变成 88.3 和 88.4。现用仰角 36°、偏角 27°，同机位为 98.5 和 91.9。路灯辉光增加上限，避免雨夜树冠变成一团橙色。黄昏的瓷砖曾整面泛粉，已降低窗边橙色补光并调整背阴天光。
+
+- `IceOptics.cs` 根据管线尺寸生成四份 32³ 颜色查找表。共同基调是青色暗部、暖白高光和清楚的漆红，在低饱和中间调增加色彩分离，限制浓色继续增艳。F 保留同一套光源、曝光和 ACES，开关查找表、饱和度、对比度、辉光与暗角。P 关闭全部相机后期，适合观察[灯光和结构](ice-review/colour-raw5.png)。
+- `HarbourSky.shader` 的天色、云层与太阳位置供主相机、玻璃、室内环境图和路面共用。树冠的柔边遮挡由定向灯投射，静态且仅午后启用。室内反弹光用局部灯近似。没有实时全局光照和体积散射。
+- 原离屏目标在色调映射前就截断了强光。现在按 PC 管线使用 32 位浮点 HDR 颜色缓冲，后期完成再转 sRGB。用 URP 的 CameraCaptureBridge 在相机不绑定离屏目标时取得最终显示拷贝前的颜色，与同机位验收图对照。主机隐藏窗口直接读屏曾返回黑图，这次不用那批输出。旧图含旧采集方法的差别，仅看滤镜请选“关滤镜”。
+
+### 本轮验收
+
+|机位|上一版|同曝光关滤镜|本版|
+|---|---|---|---|
+|午后客席|[86.47](ice-review/pass-ice5.png)|[105.89](ice-review/colour-plain-day5.png)|[118.91](ice-review/colour-ice5.png)|
+|夜间客席|[63.77](ice-review/colour-before-night5.png)|[87.48](ice-review/colour-plain-night5.png)|[94.65](ice-review/colour-night5.png)|
+|午后窗前|[76.46](ice-review/pass-ice9.png)|[80.35](ice-review/colour-plain-day9.png)|[94.97](ice-review/colour-ice9.png)|
+|夜间窗前|[62.83](ice-review/colour-before-night9.png)|[77.60](ice-review/colour-plain-night9.png)|[86.20](ice-review/colour-night9.png)|
+|午后回望|[90.18](ice-review/colour-before-ice7.png)|[110.27](ice-review/colour-plain-day7.png)|[123.02](ice-review/colour-ice7.png)|
+|夜间回望|[60.14](ice-review/colour-before-night7.png)|[81.93](ice-review/colour-plain-night7.png)|[87.40](ice-review/colour-night7.png)|
+
+表中数值为整张图的 8 位 RGB 加权均值，权重为 0.2126、0.7152、0.0722。它只能帮助定位灰暗和亮度变化。项目书仍以画面和连续体验为准。
+
+- `./Tools/check.ps1` 通过 895 项。独立构建运行 `./Tools/review-ice.ps1 -Game <副本的 Game 目录>`，通过 11 个停靠点、店员通路和 69 张检查图。新增六组同曝光对照和两张显示前读回。每隔 8 像素采样，日夜客席读回与离屏图的平均每通道误差分别为 0.464 和 0.331，六组滤镜开关差为 10.03 至 13.60。街角机位旧窗斑区有 15 个亮样本。雨夜和午后仍分别验证湿路与檐下干地。
+- 两条漫游均为 1280 × 720、648 帧、固定 24 帧每秒、27 秒无声。逐帧采样没有相邻完全重复帧，画内亮度标准差最低为 45.51 和 40.90，相邻平均亮度最大变化为 7.55 和 3.90。检查午后第 120 至 121 帧可见右侧门框滑出，夜间第 288 帧为转入室内。
+- 在下方漫游命令中加 `-icePace`，白天另加 `-iceDay`。预热 36 帧，再按相同的模拟步长和角色控制器渲染 648 帧，关闭帧率上限、垂直同步、读回和编码。日志 `ICE_PACE_OK` 依次报告帧数、P50、P95、P99 和最长间隔，单位为毫秒。测量包含帧间调度，不能当作纯 GPU 耗时或实际显示帧率。Intel Arc、1280 × 720、四倍采样下，首次午后 P50 / P95 为 7.96 / 42.05 毫秒，雨夜 22.74 / 78.96 毫秒。交付副本复测分别为 11.34 / 124.92 和 34.96 / 212.22 毫秒，结果波动大，未通过流畅性验收。另一次后台测量存在超过 44 分钟的单次计时间隔，整组作废。先前独立试验中的雨夜离店断言报错，尽管有结束标记也不计入合格样本。
+
+**继续返工，暂不扩街。** 对照[指定视频](https://www.bilibili.com/video/BV1sMS4zxEhL/)约 00:09、00:21 和 00:30，仍能看出[雨夜街角](ice-review/colour-storm-night10.png)的树叶剪影偏硬、从客席望出去的货架重复、茶档耗材排列过齐。先在原开间和原有视线内改善营业留下的痕迹，复查雨夜移动开销。暂不加入人物或新楼。
 
 ## CITY-12 重制第五轮 · 茶档、透光与接触阴影
 

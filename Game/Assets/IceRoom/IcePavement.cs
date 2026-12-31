@@ -135,7 +135,7 @@ public sealed class IcePavement : MonoBehaviour
         var forward=source.transform.forward;
         forward.y=-forward.y;
         reflection.transform.SetPositionAndRotation(position,Quaternion.LookRotation(forward));
-        reflection.clearFlags=CameraClearFlags.SolidColor;
+        reflection.clearFlags=CameraClearFlags.Skybox;
         reflection.backgroundColor=source.backgroundColor;
         reflection.nearClipPlane=.03f;
         reflection.farClipPlane=55;

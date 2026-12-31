@@ -18,7 +18,7 @@ function Invoke-IceProcess([string]$Program,[string]$Arguments,[int]$Seconds,[st
     }
     $output=Get-Content -Raw -LiteralPath $LogPath
     if ($process.ExitCode -ne 0 -or $output -notmatch $Marker -or
-        $output -match 'Exception:|ERROR: Shader|Incomplete (glazing planes|iced tea layers)|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
+        $output -match 'Exception:|ERROR: Shader|Inactive Nanhui LUT|Incomplete (glazing planes|iced tea layers)|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
         throw "IceRoom failed. See $LogPath"
     }
 }
@@ -190,7 +190,67 @@ foreach ($id in 5,7) {
         if ($darker -lt 65 -or $black -gt 250 -or $net -lt 5000) {throw "Inspect contact bake at $name"}
     } finally {$on.Dispose();$off.Dispose()}
 }
-Write-Output "ICE_REVIEW_OK 61 frames. $log"
+# The neutral view retains exposure and ACES. A changed global gain alone
+# should not pass as a colour grade. Check colour separation at three depths.
+foreach ($time in 'day','night') {
+    $prefix=if ($time -eq 'day') {'ice'} else {'night'}
+    foreach ($index in 5,7,9) {
+        $pair=@()
+        try {
+            foreach ($name in "plain-$time$index","$prefix$index") {
+                $path=Join-Path $folder "$name.png"
+                if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+                $pair+=[Drawing.Bitmap]::new($path)
+                if ($pair[-1].Width -ne 1280 -or $pair[-1].Height -ne 720) {throw "Bad palette study $path"}
+            }
+            $delta=0
+            $clipped=0
+            $gain=0
+            $count=0
+            for ($y=4;$y -lt 720;$y+=8) {
+                for ($x=4;$x -lt 1280;$x+=8) {
+                    $a=$pair[0].GetPixel($x,$y)
+                    $b=$pair[1].GetPixel($x,$y)
+                    $delta+=[Math]::Abs($a.R-$b.R)+[Math]::Abs($a.G-$b.G)+[Math]::Abs($a.B-$b.B)
+                    $low=[Math]::Min($b.R,[Math]::Min($b.G,$b.B))
+                    $gain+=[Math]::Max($b.R,[Math]::Max($b.G,$b.B))-$low
+                    $gain-=[Math]::Max($a.R,[Math]::Max($a.G,$a.B))-[Math]::Min($a.R,[Math]::Min($a.G,$a.B))
+                    if ($low -gt 245) {$clipped++}
+                    if ($b.R -gt 240 -and $b.G -lt 8 -and $b.B -gt 240) {throw "Inspect shader at $name $x/$y"}
+                    $count++
+                }
+            }
+            Write-Output "palette $name channel delta $([Math]::Round($delta/(3*$count),2)) spread gain $([Math]::Round($gain/$count,2)) white $clipped/$count"
+            if ($delta -lt 9*$count -or $gain -lt 3*$count -or $clipped -gt .05*$count) {throw "Inspect palette $name"}
+        } finally {foreach ($image in $pair) {$image.Dispose()}}
+    }
+    $name=if ($time -eq 'day') {'ice5'} else {'night5'}
+    $pair=@()
+    try {
+        foreach ($file in "screen-${time}5.png","$name.png") {
+            $path=Join-Path $folder $file
+            if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+            $pair+=[Drawing.Bitmap]::new($path)
+            if ($pair[-1].Width -ne 1280 -or $pair[-1].Height -ne 720) {throw "Unexpected player size $path"}
+        }
+        $delta=0
+        $count=0
+        $outliers=0
+        for ($y=4;$y -lt 720;$y+=8) {
+            for ($x=4;$x -lt 1280;$x+=8) {
+                $a=$pair[0].GetPixel($x,$y)
+                $b=$pair[1].GetPixel($x,$y)
+                $diff=[Math]::Abs($a.R-$b.R)+[Math]::Abs($a.G-$b.G)+[Math]::Abs($a.B-$b.B)
+                $delta+=$diff
+                $count++
+                if ($diff -gt 24) {$outliers++}
+            }
+        }
+        Write-Output "display $name mean channel error $([Math]::Round($delta/(3*$count),3)) outliers $outliers/$count"
+        if ($delta -gt 3*$count -or $outliers -gt .01*$count) {throw "Inspect capture versus player $name"}
+    } finally {foreach ($image in $pair) {$image.Dispose()}}
+}
+Write-Output "ICE_REVIEW_OK 69 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"
