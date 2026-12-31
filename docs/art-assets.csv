@@ -17,3 +17,5 @@ ICE-LOOK-06,南洄调色与树影,NanhuiPalette HarbourLight,未至之日团队,
 ICE-SKY-06,南洄天空,HarbourSky,未至之日团队,Game/Assets/Resources/HarbourSky.shader,2026-12-31,项目自制,程序天空着色器,项目团队,四种时段与反射共享天空,是,是,按项目约定,单色背景,项目团队,单店复验
 JW-14,美术方向,江湾轮渡大楼概念图,未至之日项目对话生成,docs/ice-review/jiangwan-ferry-concept.png,2026-12-31,项目原创概念参考,CITY-14 创作者指定推送,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,Codex,不可作实机证据
 JW-14-FERRY,地标建筑与通行,旧轮渡大楼,未至之日团队,Tools/jiangwan_ferry.py,2026-12-31,项目自制,Blender 程序建模,项目团队,米制分层几何与碰撞,是,是,按项目约定,原斜巷,开发自查,通行试作
+JW-14-TEA,冰室室内与回廊,老餐厅和二层茶座,未至之日团队,Tools/jiangwan_tea.py,2026-12-31,项目自制,Blender 程序建模,项目团队,楼梯与天井及木嵌画和家具,是,是,按项目约定,单层冰室,开发自查,通行试作
+JW-14-TEA-WALL,冰室西墙与楼窗,通往老餐厅的门洞,未至之日团队,Tools/ice_room.py,2026-12-31,项目自制,Blender 程序建模,项目团队,以 --tea-wall 构建的替换网格,是,是,按项目约定,原墙和百叶窗,开发自查,通行试作

@@ -1,0 +1,81 @@
+using System;
+using UnityEngine;
+
+sealed partial class IceDistrict
+{
+    GameObject teaLamps;
+    void TeaLight(Vector3 at,Color tint,float intensity,float range,bool spot){
+        var lamp=new GameObject("Tea room bounce");
+        lamp.transform.SetParent(teaLamps.transform,false);
+        lamp.transform.position=at;
+        var light=lamp.AddComponent<Light>();
+        light.type=spot?LightType.Spot:LightType.Point;
+        if(spot){
+            light.transform.rotation=Quaternion.Euler(90,0,0);
+            light.spotAngle=134;
+            light.innerSpotAngle=74;
+        }
+        light.color=tint;
+        light.range=range;
+        light.intensity=intensity;
+        light.shadows=LightShadows.None;
+    }
+
+    void TeaRoom(Transform shop,Quaternion orientation){
+        var source=Resources.Load<GameObject>("TeaShell");
+        if(!source)throw new InvalidOperationException("Missing TeaShell");
+        int changed=0;
+        foreach(var target in shop.GetComponentsInChildren<MeshFilter>()){
+            switch(target.name){
+            case "Shell_Paint":case "Shell_Glaze":case "Shell_Jade":
+            case "Shell_Tile":case "Shell_Dark":
+                var alternate=source.transform.Find(target.name);
+                if(!alternate)throw new InvalidOperationException("Missing tea wall "+target.name);
+                target.sharedMesh=alternate.GetComponent<MeshFilter>().sharedMesh;
+                changed++;
+                break;
+            }
+        }
+        var walls=shop.Find("Collision").GetComponents<BoxCollider>();
+        int opened=0;
+        foreach(var wall in walls)
+            if(Mathf.Abs(wall.center.x+3.9f)<.001f && Mathf.Abs(wall.size.z-8)<.001f){
+                wall.enabled=false;
+                opened++;
+            }
+        if(changed!=5 || opened!=1)throw new InvalidOperationException("Tea door or wall mismatch");
+        Cell("New entrance to the old dining room");
+        Block(new Vector3(-3.9f,2,2.475f),new Vector3(.24f,4,4.95f),Quaternion.identity);
+        Block(new Vector3(-3.9f,2,7.165f),new Vector3(.24f,4,1.67f),Quaternion.identity);
+        Block(new Vector3(-3.9f,3.305f,5.64f),new Vector3(.24f,1.39f,1.38f),Quaternion.identity);
+        Box("Rose",-3.735f,2.898f,5.64f,.093f,.413f,1.266f);
+        Label("雅 座", -3.68f,2.898f,5.64f,.196f,-90);
+        var annex=Resources.Load<GameObject>("JiangwanTea");
+        if(!annex)throw new InvalidOperationException("Missing JiangwanTea");
+        var instance=UnityEngine.Object.Instantiate(annex,root,false);
+        instance.transform.localRotation=orientation;
+        AttachBlock(instance,"TEA");
+        string[] names={"一 九 八 五","一 九 九 八","二 零 一 二"};
+        string[] specials={"冰 花\n红 豆","金 黄\n西 多","冻 柠\n七 喜"};
+        for(int i=0;i<3;i++){
+            float z=7.367f+1.39f*i;
+            Label(names[i],-12.951f,1.618f,z,.064f,-90);
+            Label(specials[i],-12.948f,1.984f,z,.143f,-90);
+        }
+        Label("白 塔",.695f,6.731f,4.15f,.146f,90);
+        Label("晚 渡",.695f,6.731f,7.07f,.146f,90);
+        var ledger=sign("收 支", -12.017f,4.896f,7.901f,.028f);
+        ledger.color=new Color(.19f,.142f,.097f);
+        ledger.transform.rotation=Quaternion.Euler(90,180,0);
+        ledger.transform.SetParent(cell.transform,true);
+        teaLamps=new GameObject("Old dining lights");
+        teaLamps.transform.SetParent(root,false);
+        var honey=new Color(1,.737f,.424f);
+        TeaLight(new Vector3(-11.927f,2.52f,8.67f),honey,3.82f,3.87f,true);
+        TeaLight(new Vector3(-5.677f,2.52f,8.471f),honey,3.65f,3.79f,true);
+        TeaLight(new Vector3(-8.97f,3.35f,8.36f),new Color(1,.93f,.814f),4.5f,5.41f,false);
+        TeaLight(new Vector3(-12.58f,5.238f,7.94f),honey,1.14f,1.61f,false);
+        TeaLight(new Vector3(2.566f,6.59f,3.78f),honey,2.95f,3.24f,true);
+        TeaLight(new Vector3(2.566f,6.59f,6.7f),honey,2.95f,3.24f,true);
+    }
+}

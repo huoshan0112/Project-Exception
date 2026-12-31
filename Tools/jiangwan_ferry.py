@@ -369,7 +369,7 @@ def ticket_hall():
         loft('Jade' if i%2 else 'Brass',pts,0,.006)
 
 
-def export(folder):
+def export(folder,stem='JiangwanFerry'):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder.mkdir(parents=True,exist_ok=True)
@@ -377,7 +377,7 @@ def export(folder):
                 Jade='235447',Ink='1a2224',Dark='19312c',Brass='bb8e45',Ceiling='dfd0b3',
                 Porcelain='fff3cc',Rose='b34528',Canvas='e5be79',Wood='915530',Collision='7a8890')
     finishes={}
-    colors['PlasterTrim']=colors['Plaster']
+    colors.update(PlasterTrim=colors['Plaster'],Leaf='386733',Shoot='7c974a')
     for name,hexcode in colors.items():
         mat=bpy.data.materials.new(name)
         mat.diffuse_color=tuple((int(hexcode[i:i+2],16)/255)**2.2 for i in [0,2,4])+(1,)
@@ -407,11 +407,10 @@ def export(folder):
             obj.hide_render=True
             obj.display_type='WIRE'
         total+=len(mesh.loop_triangles)
-    bpy.ops.wm.save_as_mainfile(filepath=str(folder/'JiangwanFerry.blend'))
-    bpy.ops.export_scene.fbx(filepath=str(folder/'JiangwanFerry.fbx'),object_types={'MESH'},
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder/(stem+'.blend')))
+    bpy.ops.export_scene.fbx(filepath=str(folder/(stem+'.fbx')),object_types={'MESH'},
                               bake_anim=False,apply_scale_options='FBX_SCALE_UNITS',use_triangles=True)
-    print('FERRY_GEOMETRY',len(parts),'meshes',total,'triangles including collision',
-          'step',DROP/24,'slope',DROP/40)
+    print(stem,len(parts),'meshes',total,'triangles including collision')
 
 
 if __name__=='__main__':

@@ -1,27 +1,49 @@
-param([Parameter(Mandatory=$true)][string]$Folder)
+param([Parameter(Mandatory=$true)][string]$Folder,[switch]$Tea)
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $log=Join-Path $env:TEMP ('Ferry-'+[guid]::NewGuid().ToString('N')+'.log')
 $started=[DateTime]::UtcNow
 $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceFerry'
+$root=if($Tea){'tea'}else{'ferry'}
+if($Tea){$flags+=' -iceTea'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_FERRY_'}
+$rows | Where-Object {$_ -match '^ICE_(FERRY_|TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
-   @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+ ').Count -ne 1 -or
-   @($rows -match '^ICE_FERRY_PATH [01] [0-9]+ [0-9]+ ').Count -ne 2 -or
-   @($rows -match '^ICE_FERRY_SIGHT [01] (gallery|chairs) True$').Count -ne 4 -or
-   !($rows -match '^ICE_FERRY_SUPPORT [1-9][0-9]{4,} 63$') -or
-   !($rows -match '^ICE_FERRY_TIMELINE 102 12953 ') -or
-   !($rows -match '^ICE_FERRY_OK 18 [1-9][0-9]+$')){
-    throw "Check the high and low entrances in $log"
+   @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
+   @($rows -match '^ICE_TEA_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1){
+    throw "Check the scene and mesh imports in $log"
+}
+if($Tea){
+    if(!($rows -match '^ICE_PAIR tea 88$') -or
+       @($rows -match '^ICE_TEA_PATH [01] 37 ').Count -ne 2 -or
+       !($rows -match '^ICE_TEA_PATH 2 11 ') -or
+       !($rows -match '^ICE_TEA_SUPPORT [1-9][0-9]{3,} 63$') -or
+       !($rows -match '^ICE_TEA_TIMELINE 79 9953 ') -or
+       !($rows -match '^ICE_TEA_OK 16$')){
+        throw "Check the tea rooms and public lane in $log"
+    }
+    $views='arch','counter','well','light','table','up','stair','turn','gallery','down','office','room','tower','window','lane','back'
+}else{
+    if(!($rows -match '^ICE_PAIR upper 105$') -or
+       !($rows -match '^ICE_PAIR lower 109$') -or
+       !($rows -match '^ICE_PAIR flight 114$') -or
+       !($rows -match '^ICE_CART 817$') -or
+       @($rows -match '^ICE_FERRY_PATH [01] [0-9]+ [0-9]+ ').Count -ne 2 -or
+       @($rows -match '^ICE_FERRY_SIGHT [01] (gallery|chairs) True$').Count -ne 4 -or
+       !($rows -match '^ICE_FERRY_SUPPORT [1-9][0-9]{4,} 63$') -or
+       !($rows -match '^ICE_FERRY_TIMELINE 102 12953 ') -or
+       !($rows -match '^ICE_FERRY_OK 18 [1-9][0-9]+$')){
+        throw "Check the high and low entrances in $log"
+    }
+    $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
+           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}
-foreach($view in 'approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
-                  'flight','hall','chairs','ticket','wharf','bank','landing','market','clock'){
-    $path=Join-Path $Folder "ferry-$view.png"
+foreach($view in $views){
+    $path=Join-Path $Folder "$root-$view.png"
     if((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $started){throw "Stale capture $path"}
     $sha=(Get-FileHash -LiteralPath $path).Hash
     if($seen.ContainsKey($sha)){throw "Duplicate capture $path"}
@@ -44,4 +66,4 @@ foreach($view in 'approach','fork','terrace','crown','threshold','gallery','estu
         if($max-$min -lt 50 -or $pink -gt 8){throw "Check colour and contrast $path"}
     }finally{$b.Dispose()}
 }
-Write-Output "ICE_FERRY_VIEWS_OK $($seen.Count) frames. $log"
+Write-Output "ICE_$($root.ToUpperInvariant())_VIEWS_OK $($seen.Count) frames. $log"

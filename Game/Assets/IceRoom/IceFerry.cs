@@ -6,6 +6,27 @@ using UnityEngine;
 sealed partial class IceDistrict
 {
     Material plaster, panes;
+    void AttachBlock(GameObject model,string kind){
+        int faces=0,collision=0;
+        foreach(var r in model.GetComponentsInChildren<MeshRenderer>()){
+            var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+            if(r.name=="Ferry_Collision"){
+                r.enabled=false;
+                r.gameObject.AddComponent<MeshCollider>().sharedMesh=mesh;
+                collision=(int)mesh.GetIndexCount(0)/3;
+            }else{
+                var finish=r.name.Split('_')[1];
+                if(finish=="Glass"){
+                    r.sharedMaterial=panes;
+                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                }else if(finish.StartsWith("Plaster",StringComparison.Ordinal))r.sharedMaterial=plaster;
+                else r.sharedMaterial=finishes[finish];
+                faces+=(int)mesh.GetIndexCount(0)/3;
+            }
+        }
+        if(collision==0)throw new InvalidOperationException("No collision surface in "+kind);
+        Debug.Log($"ICE_{kind}_MESH {faces} {collision}");
+    }
     void Ferry(Transform shop){
         plaster=new Material(finishes["Paint"]);
         plaster.SetColor("_BaseColor",new Color(.88f,.827f,.727f,1));
@@ -32,25 +53,13 @@ sealed partial class IceDistrict
         if(clock.bounds.center.z<0)model.transform.Rotate(Vector3.up,180,Space.World);
         if(Vector3.Distance(clock.bounds.center,new Vector3(24.6f,5.32f,28.685f))>.035f)
             throw new InvalidOperationException("Ferry scale or axes "+clock.bounds);
-        int faces=0,collision=0;
-        foreach(var r in model.GetComponentsInChildren<MeshRenderer>()){
-            var mesh=r.GetComponent<MeshFilter>().sharedMesh;
-            if(r.name=="Ferry_Collision"){
-                r.enabled=false;
-                r.gameObject.AddComponent<MeshCollider>().sharedMesh=mesh;
-                collision=(int)mesh.GetIndexCount(0)/3;
-            }else{
-                var finish=r.name.Split('_')[1];
-                if(finish=="Glass"){
-                    r.sharedMaterial=panes;
-                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-                }else if(finish.StartsWith("Plaster",StringComparison.Ordinal))r.sharedMaterial=plaster;
-                else r.sharedMaterial=finishes[finish];
-                faces+=(int)mesh.GetIndexCount(0)/3;
-            }
-        }
-        if(collision==0)throw new InvalidOperationException("No ferry walk surface");
-        Debug.Log($"ICE_FERRY_MESH {faces} {collision} {clock.bounds.center}");
+        AttachBlock(model,"FERRY");
+        // All four original planar cameras are on the other side of
+        // the arcade blocks. Use their existing secondary exclusion layer.
+        // Only the renderers move layers, never the walkable mesh collider.
+        foreach(var r in model.GetComponentsInChildren<MeshRenderer>())
+            if(r.enabled)r.gameObject.layer=4;
+        TeaRoom(shop,model.transform.localRotation);
         Cell("Dispatch boards");
         string[] windows={"问  询","市  区","南  涌","江  湾","寄  存"};
         for(int i=0;i<5;i++)
@@ -67,6 +76,7 @@ sealed partial class IceDistrict
             digit.color=new Color(.116f,.171f,.155f);
             digit.transform.SetParent(cell.transform,true);
         }
+        foreach(var r in cell.GetComponentsInChildren<Renderer>())r.gameObject.layer=4;
         Cell("Navigation channel");
         river=cell;
         Box("River",27,-5.05f,104,230,.19f,102);

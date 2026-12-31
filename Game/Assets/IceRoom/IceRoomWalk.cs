@@ -291,6 +291,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         if(review){
             Application.runInBackground=true;
             if(testExit)StartCoroutine(ArrivalReview());
+            else if(args.Contains("-iceFerry") && args.Contains("-iceTea") && !args.Contains("-iceTour"))
+                StartCoroutine(TeaReview());
             else if(args.Contains("-iceFerry") && !args.Contains("-iceTour"))
                 StartCoroutine(FerryReview());
             else if(args.Contains("-iceQuarter") && !args.Contains("-iceTour"))
@@ -485,7 +487,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
         }
         if(arrival){
-            if(ferry)ferryLevels=FerryTour(out path,out frames);
+            if(ferry)ferryLevels=FerryTour(out path,out frames,args.Contains("-iceTea"));
             else if(quarter)QuarterWalk(out path,out frames);
             else NorthWalk(out path,out frames);
             heading=StartYaw;tilt=StartTilt;

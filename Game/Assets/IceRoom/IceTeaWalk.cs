@@ -1,0 +1,155 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed partial class IceRoomWalk
+{
+    static Crossing[] TeaPath(){
+        const float high=4.06f;
+        return new[]{
+            new Crossing(ExitX,LandingZ,0),
+            new Crossing(-3.32f,-14.56f,0),new Crossing(-3.32f,-4.23f,0),
+            new Crossing(0,-4.23f,0),new Crossing(0,3.13f,0),
+            new Crossing(-3.28f,3.13f,0),new Crossing(-3.28f,5.616f,0,"arch",-90,-4),
+            new Crossing(-5.19f,5.602f,0,"counter",95,3),
+            new Crossing(-8.93f,5.60f,0,"well",0,-10),
+            new Crossing(-8.93f,8.15f,0,"light",0,-73),
+            new Crossing(-8.93f,8.15f,0,"table",-82,13),
+            new Crossing(-8.54f,11.03f,0,"up",180,-42),
+            new Crossing(-8.93f,8.15f,0),
+            new Crossing(-8.93f,5.65f,0),new Crossing(-14.04f,5.65f,0,"stair",0,-17),
+            new Crossing(-14.04f,11.17f,high/2),new Crossing(-15.77f,11.17f,high/2),
+            new Crossing(-15.77f,5.54f,high,"turn",90,1),
+            new Crossing(-11.75f,5.54f,high),new Crossing(-9.27f,5.54f,high,"gallery",10,17),
+            new Crossing(-8.54f,6.62f,high,"down",0,42),
+            new Crossing(-8.54f,5.54f,high),
+            new Crossing(-6.49f,5.54f,high),new Crossing(-6.49f,11.1f,high),
+            new Crossing(-11.35f,11.1f,high),new Crossing(-11.35f,9.17f,high,"office",203,28),
+            new Crossing(-11.35f,11.1f,high),new Crossing(-6.49f,11.1f,high),
+            new Crossing(-6.49f,5.54f,high),new Crossing(0,5.54f,high),
+            new Crossing(0,7.02f,high),new Crossing(1.61f,7.02f,high,"room",99,15),
+            new Crossing(0,7.02f,high),new Crossing(0,4.16f,high),new Crossing(1.61f,4.16f,high,"tower",100,12),
+            new Crossing(0,4.16f,high),new Crossing(-.56f,-1.303f,high,"window",152,12)
+        };
+    }
+
+    static Crossing[] TeaLane(){
+        return new[]{
+            new Crossing(-3.32f,-14.56f,0),new Crossing(-3.32f,-4.23f,0),
+            new Crossing(-5.04f,-4.23f,0),new Crossing(-5.04f,3.55f,0,"lane",-90,0),
+            new Crossing(-18.12f,3.55f,0),new Crossing(-18.12f,13.54f,.39f,"back",90,0),
+            new Crossing(5.03f,13.54f,.39f),new Crossing(5.03f,-4.23f,0),
+            new Crossing(-3.32f,-4.23f,0),new Crossing(-3.32f,-14.56f,0),new Crossing(ExitX,LandingZ,0)
+        };
+    }
+
+    static List<Crossing> TeaTour(){
+        var route=new List<Crossing>(TeaPath());
+        for(int i=route.Count-2;i>=2;i--)route.Add(route[i]);
+        var lane=TeaLane();
+        for(int i=2;i<lane.Length;i++)route.Add(lane[i]);
+        return route;
+    }
+
+    bool TeaSurvey(){
+        bool active=body.enabled;
+        body.enabled=false;
+        try{
+            Physics.SyncTransforms();
+            var sky=new Vector3(-8.93f,1.6f,8.15f);
+            if(Physics.Raycast(sky,Vector3.up,10)||
+               Physics.Linecast(new Vector3(-8.54f,1.62f,11.03f),new Vector3(-8.54f,5.68f,6.62f))){
+                Debug.LogError("Blocked well or gallery sight");
+                return false;
+            }
+            var seen=new HashSet<Vector3Int>();
+            var queue=new Queue<Vector3>();
+            queue.Enqueue(new Vector3(-9,0,8));
+            int mask=0;
+            while(queue.Count>0){
+                Vector3 here=queue.Dequeue();
+                foreach(Vector3 dir in Directions){
+                    Vector3 next=here+dir*.2f;
+                    // Only the interior wing and its opening into the old shop.
+                    if(next.y<.1f && next.x> -3.52f)continue;
+                    if(!CanStand(ref next,out bool unsupported)){
+                        if(!unsupported)continue;
+                        Debug.LogError($"Tea unsupported {next} from {here}");
+                        return false;
+                    }
+                    if(next.x< -16.82f || next.x>4 || next.z< -1.92f || next.z>12.14f ||
+                       next.y< -.02f || next.y>4.15f || (next.y<.1f && next.z<4.6f)){
+                        Debug.LogError($"Tea boundary {next} from {here}");
+                        return false;
+                    }
+                    var key=new Vector3Int(Mathf.RoundToInt(next.x*5),Mathf.RoundToInt(next.y/.62f),
+                                           Mathf.RoundToInt(next.z*5));
+                    if(!seen.Add(key))continue;
+                    if(next.x> -4 && next.y<.1f)mask|=1;
+                    if(next.y>4){
+                        if(next.z<0)mask|=2;
+                        if(next.x< -11 && next.x> -13 && next.z>8 && next.z<10)mask|=4;
+                        if(next.x>1.2f && next.z>3 && next.z<5)mask|=8;
+                        if(next.x>1.2f && next.z>6 && next.z<8)mask|=16;
+                        if(next.x> -10 && next.x< -8 && next.z>10.5f)mask|=32;
+                    }
+                    queue.Enqueue(next);
+                }
+            }
+            Debug.Log($"ICE_TEA_SUPPORT {seen.Count} {mask}");
+            return mask==63;
+        }finally{
+            body.enabled=active;
+            Physics.SyncTransforms();
+        }
+    }
+
+    IEnumerator TeaReview(){
+        yield return null;
+        var cam=GetComponent<Camera>();
+        cam.enabled=false;
+        var rt=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
+        cam.targetTexture=rt;
+        Physics.SyncTransforms();
+        if(!PassPair("tea",new Vector3(-6.49f,4.06f,8.24f),new Vector3(-6.49f,4.06f,11.31f),.72f) ||
+           !TeaSurvey()){Application.Quit(58);yield break;}
+        var path=TeaPath();
+        int count=0;
+        for(int pass=0;pass<3;pass++){
+            if(pass==1)System.Array.Reverse(path);
+            if(pass==2)path=TeaLane();
+            for(int i=0;i<path.Length;i++){
+                var node=path[i];
+                int n=0;
+                while(true){
+                    var pos=transform.position;
+                    var delta=node.floor-pos;
+                    delta.y=0;
+                    if(delta.magnitude<.034f)break;
+                    if(++n>750 || pos.y<1.35f || pos.y>6){
+                        Debug.LogError($"Blocked tea {pass} leg {i} at {pos} toward {node.floor}");
+                        Application.Quit(55);yield break;
+                    }
+                    Walk(Vector3.ClampMagnitude(delta*24,1),1f/60);
+                }
+                if(Mathf.Abs(transform.position.y-1.62f-node.floor.y)>.1f){
+                    Debug.LogError($"Tea level mismatch {pass} leg {i} at {transform.position} toward {node.floor}");
+                    Application.Quit(56);yield break;
+                }
+                if(node.frame==null || pass==1)continue;
+                transform.rotation=Quaternion.Euler(node.tilt,node.heading,0);
+                SetLook(0);
+                pavement.Preview(false);
+                if(!Capture(cam,rt,"tea-"+node.frame)){Application.Quit(57);yield break;}
+                count++;
+                yield return null;
+            }
+            Debug.Log($"ICE_TEA_PATH {pass} {path.Length} {transform.position}");
+        }
+        cam.targetTexture=null;
+        Destroy(rt);
+        if(!CheckFerryTour(true)){Application.Quit(59);yield break;}
+        Debug.Log($"ICE_TEA_OK {count}");
+        Application.Quit();
+    }
+}

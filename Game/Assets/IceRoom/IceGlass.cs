@@ -212,8 +212,8 @@ sealed class IceGlass
         detail.Select();
         PassMask=FanMask=Pixels=0;
         var viewpoint=eye.transform.position;
-        // The two full side walls and the closed back of the kitchen
-        // separate the new lanes from all four glazing planes.
+        // In the lanes and upstairs an opaque wall or slab separates
+        // the eye from the ground-floor shop glazing.
         if(District!=null && District.Select(viewpoint)){
             foreach(var pane in surfaces)pane.valid=false;
             return;
@@ -251,6 +251,8 @@ sealed class IceGlass
                 weight*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.07f,.29f,
                     Mathf.Abs(distance)/Mathf.Max(.1f,range)));
             }
+            if(District!=null && !original && (s.frontage || s.silvered))
+                weight*=District.TeaReflection(position,s.silvered);
             bool reflect=reflectWindow || !s.frontage;
             if(s.frontage){
                 // Do not count a view through the open doorway as a pane hit.

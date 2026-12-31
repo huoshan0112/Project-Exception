@@ -63,13 +63,22 @@ public sealed partial class IceRoomWalk
 
     // Record one continuous lap in the same camera loop as J3. The short
     // walk tests both directions separately, without timing image encoding.
-    static float[] FerryTour(out Vector4[] path,out int[] frames){
+    static float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false){
+        var route=tea?TeaTour():RoundTrip();
+        return PlanWalk(route,out path,out frames);
+    }
+
+    static List<Crossing> RoundTrip(){
         var route=FerryPath();
         // Come back via the pushcart incline and cross the road to the stop.
         int market=route.FindIndex(c=>c.frame=="market");
         int fork=route.FindIndex(c=>c.frame=="fork");
         for(int i=route.Count-2;i>=market-2;i--)route.Add(route[i]);
         for(int i=fork-1;i>=0;i--)route.Add(route[i]);
+        return route;
+    }
+
+    static float[] PlanWalk(List<Crossing> route,out Vector4[] path,out int[] frames){
         path=new Vector4[route.Count-1];
         frames=new int[path.Length];
         var floor=new float[route.Count];
@@ -88,8 +97,8 @@ public sealed partial class IceRoomWalk
         return floor;
     }
 
-    bool CheckFerryTour(){
-        var levels=FerryTour(out var path,out var frames);
+    bool CheckFerryTour(bool tea=false){
+        var levels=FerryTour(out var path,out var frames,tea);
         int total=0,elapsed=0;
         Vector2 last=new Vector2(ExitX,LandingZ);
         for(int i=0;i<path.Length;i++){
@@ -109,7 +118,8 @@ public sealed partial class IceRoomWalk
             last=next;
             total+=count;
         }
-        Debug.Log($"ICE_FERRY_TIMELINE {path.Length} {total} {transform.position}");
+        string kind=tea?"TEA":"FERRY";
+        Debug.Log($"ICE_{kind}_TIMELINE {path.Length} {total} {transform.position}");
         return true;
     }
 
@@ -120,6 +130,101 @@ public sealed partial class IceRoomWalk
         return Mathf.Abs(transform.position.y-1.62f-expected)<(t==1?.145f:.56f);
     }
 
+    // Two independent controllers pass in opposite directions. The normal
+    // player remains at the stop. No test rig is created outside review.
+    static bool PassPair(string label,Vector3 start,Vector3 end,float spacing){
+        Vector3 d=end-start;
+        Vector3 shift=Vector3.Cross(Vector3.up,d).normalized*(spacing*.5f);
+        var p=new GameObject("Clearance A");
+        var q=new GameObject("Clearance B");
+        p.transform.position=start+shift+Vector3.up*1.642f;
+        q.transform.position=end-shift+Vector3.up*1.642f;
+        var a=Rider(p);
+        var b=Rider(q);
+        Physics.SyncTransforms();
+        try{
+            int frames=Mathf.CeilToInt(d.magnitude/.035f);
+            for(int i=1;i<=frames;i++){
+                float t=(float)i/frames;
+                bool Advance(CharacterController rider,Vector3 target){
+                    var delta=target-rider.transform.position;
+                    delta.y=0;
+                    rider.Move(Vector3.ClampMagnitude(delta,.04f)-Vector3.up*.05f);
+                    var error=rider.transform.position-target;
+                    return Mathf.Abs(error.y-1.62f)<.106f && error.x*error.x+error.z*error.z<.0036f;
+                }
+                if(!Advance(a,Vector3.Lerp(start,end,t)+shift) ||
+                   !Advance(b,Vector3.Lerp(end,start,t)-shift) ||
+                   (p.transform.position-q.transform.position).sqrMagnitude<.36f){
+                    Debug.LogError($"Blocked pair {label} {i} {p.transform.position} {q.transform.position}");
+                    return false;
+                }
+            }
+            Debug.Log($"ICE_PAIR {label} {frames}");
+            return true;
+        }finally{
+            a.enabled=b.enabled=false;
+            Destroy(p);Destroy(q);
+        }
+    }
+
+    // Free volume above a 13 cm wheel hub, including the 90-degree
+    // pivot turns. Follow the ground under all four wheel positions.
+    static bool Handcart(){
+        Vector3[] route={
+            new Vector3(16.46f,0,11.08f),new Vector3(18.6f,0,11.08f),
+            new Vector3(38.6f,-1.68f,11.08f),new Vector3(40.6f,-1.68f,11.08f),
+            new Vector3(40.6f,-1.68f,13.32f),new Vector3(40.6f,-3.36f,33.32f),
+            new Vector3(40.6f,-3.36f,35.11f),new Vector3(32.77f,-3.36f,35.11f),
+            new Vector3(32.77f,-3.36f,47.46f),new Vector3(27.82f,-3.36f,47.46f)
+        };
+        int total=0;
+        Quaternion heading=Quaternion.LookRotation(Vector3.right);
+        for(int i=1;i<route.Length;i++){
+            var delta=route[i]-route[i-1];
+            delta.y=0;
+            var facing=Quaternion.LookRotation(delta);
+            int rotation=Mathf.CeilToInt(Quaternion.Angle(heading,facing)/5);
+            int travel=Mathf.CeilToInt(delta.magnitude/.10f);
+            for(int j=-rotation;j<=travel;j++){
+                var p=Vector3.Lerp(route[i-1],route[i],Mathf.Max(0,j)/(float)travel);
+                var q=j>=0?facing:Quaternion.Slerp(heading,facing,1+j/(float)rotation);
+                if(Physics.CheckBox(p+Vector3.up*.665f,new Vector3(.39f,.535f,.63f),q)){
+                    Debug.LogError($"Blocked cart {i} at {p}");
+                    return false;
+                }
+                for(int wheel=0;wheel<4;wheel++){
+                    Vector3 axle=p+q*new Vector3((wheel%2-.5f)*.66f,.13f,(wheel/2-.5f)*1.03f);
+                    if(!Physics.Raycast(axle,Vector3.down,out var hit,.202f) || hit.distance<.06f){
+                        Debug.LogError($"Missing cart support {i} at {axle}");
+                        return false;
+                    }
+                }
+                total++;
+            }
+            heading=facing;
+        }
+        Debug.Log($"ICE_CART {total}");
+        return true;
+    }
+
+    static readonly Vector3[] Directions={Vector3.right,Vector3.left,Vector3.forward,Vector3.back};
+
+    bool CanStand(ref Vector3 next,out bool unsupported){
+        unsupported=false;
+        var up=Vector3.up;
+        float radius=body.radius-body.skinWidth;
+        if(Physics.CheckCapsule(next+up*(radius+.17f),next+up*(body.height-radius),radius,
+                                ~0,QueryTriggerInteraction.Ignore))return false;
+        if(!Physics.Raycast(next+up*.28f,Vector3.down,out var hit,.56f,~0,QueryTriggerInteraction.Ignore)){
+            unsupported=true;
+            return false;
+        }
+        if(hit.point.y-next.y>body.stepOffset+.006f)return false;
+        next.y=hit.point.y;
+        return true;
+    }
+
     // Track the layer as well as the plan cell. Several public places share
     // exactly the same x,z between the gallery and the waiting room.
     bool FerrySupport(){
@@ -128,26 +233,20 @@ public sealed partial class IceRoomWalk
         try{
             Physics.SyncTransforms();
             const float tile=.2f;
-            float radius=body.radius-body.skinWidth;
             var seen=new HashSet<Vector3Int>();
             var queue=new Queue<Vector3>();
-            var step=new[]{Vector3.right,Vector3.left,Vector3.forward,Vector3.back};
             queue.Enqueue(new Vector3(16.4f,0,8.4f));
             int mask=0;
             while(queue.Count>0){
                 var here=queue.Dequeue();
-                foreach(var direction in step){
+                foreach(var direction in Directions){
                     Vector3 next=here+direction*tile;
                     if(next.z<8.15f)continue; // seam with the tested J3 arcade
-                    var up=Vector3.up;
-                    if(Physics.CheckCapsule(next+up*(radius+.17f),next+up*(body.height-radius),radius,
-                                            ~0,QueryTriggerInteraction.Ignore))continue;
-                    if(!Physics.Raycast(next+up*.28f,Vector3.down,out var hit,.56f,~0,QueryTriggerInteraction.Ignore)){
+                    if(!CanStand(ref next,out bool unsupported)){
+                        if(!unsupported)continue;
                         Debug.LogError($"Ferry unsupported {next} from {here}");
                         return false;
                     }
-                    if(hit.point.y-next.y>body.stepOffset+.006f)continue;
-                    next.y=hit.point.y;
                     if(next.z>55.9f || next.x>43.1f || next.x<15.2f || next.y< -3.47f || next.y>.14f){
                         Debug.LogError($"Ferry boundary {next} from {here}");
                         return false;
@@ -223,6 +322,10 @@ public sealed partial class IceRoomWalk
         cam.targetTexture=null;
         Destroy(rt);
         if(!FerrySupport()){Application.Quit(54);yield break;}
+        if(!PassPair("upper",new Vector3(17.9f,0,39.52f),new Vector3(21.55f,0,39.52f),.86f) ||
+           !PassPair("lower",new Vector3(27.63f,-3.36f,47.46f),new Vector3(31.43f,-3.36f,47.46f),.86f) ||
+           !PassPair("flight",new Vector3(27.82f,0,37),new Vector3(27.82f,-1.68f,40.6f),.86f) ||
+           !Handcart()){Application.Quit(60);yield break;}
         if(!CheckFerryTour()){Application.Quit(53);yield break;}
         Debug.Log($"ICE_FERRY_OK {pics} {steps}");
         Application.Quit();

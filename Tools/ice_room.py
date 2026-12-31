@@ -7,6 +7,9 @@ from math import sin, cos, pi
 dest = Path(sys.argv[sys.argv.index('--') + 1])
 dest.mkdir(parents=True, exist_ok=True)
 distance = '--distance' in sys.argv[sys.argv.index('--') + 2:]
+tea_wall = '--tea-wall' in sys.argv[sys.argv.index('--') + 2:]
+if distance and tea_wall:
+    raise ValueError('The tea room only replaces the near shell')
 # Keep every opening, railing, pipe and shop sign. At a distance a 7 mm
 # bevel or a many-sided cross section projects to less than one pixel.
 def radial(n, radius):
@@ -251,20 +254,43 @@ box(0,.095,.002,1.78,.14,.003,'Brass')
 box(0,-4,-.13,36,8,.24,'Stone')
 
 box(0,2.95,3.97,8,10.1,.18,'Ceiling')
-box(0,-1.9,5.43,12.687,.26,2.8,'Paint')
-for i in [-2,0,2]:
-    box(i,-2.06,5.79,1.6,.16,1.53,'Dark')
-    for j in [-1,1]:
-        box(i+j*.38,-2.16,5.79,.7,.08,1.4,'Jade')
-        for k in range(13):
-            box(i+j*.38,-2.22,5.21+k*.095,.63,.08,.047,'Dark')
-    box(i,-2.18,4.99,1.84,.4,.105,'Lime')
+if tea_wall:
+    # Existing lintel and balcony brackets fix the positions of the three
+    # French windows. Their centre lines still match the upper tenancy.
+    box(0,-1.9,4.365,12.687,.26,.642,'Paint')
+    box(0,-1.9,6.55,12.687,.26,.56,'Paint')
+    for s in [-1,1]:
+        box(s*4.57,-1.9,5.47,3.542,.26,1.6,'Paint')
+        box(s,-1.9,5.47,.4,.26,1.6,'Paint')
+    for x in [-2,0,2]:
+        box(x,-1.978,4.69,1.85,.43,.108,'Lime')
+else:
+    box(0,-1.9,5.43,12.687,.26,2.8,'Paint')
+    for i in [-2,0,2]:
+        box(i,-2.06,5.79,1.6,.16,1.53,'Dark')
+        for j in [-1,1]:
+            box(i+j*.38,-2.16,5.79,.7,.08,1.4,'Jade')
+            for k in range(13):
+                box(i+j*.38,-2.22,5.21+k*.095,.63,.08,.047,'Dark')
+        box(i,-2.18,4.99,1.84,.4,.105,'Lime')
+
+def wall_run(side,width,depth,height,thickness,span,tall,finish):
+    if not tea_wall or side>0:
+        box(side*width,depth,height,thickness,span,tall,finish)
+        return
+    # Leave the mirror and cooler in place. Carry only the wall above
+    # the new 1.38 m wide customer entrance, away from the staff door.
+    for lo,hi in ((depth-span*.5,4.95),(6.33,depth+span*.5)):
+        box(-width,(lo+hi)*.5,height,thickness,hi-lo,tall,finish)
+    if height+tall/2>2.61:
+        box(-width,5.64,(2.61+height+tall/2)/2,thickness,1.38,height+tall/2-2.61,finish)
+
 for s in [-1,1]:
-    box(s*3.9,4,1.95,.2,8,3.9,'Paint')
+    wall_run(s,3.9,4,1.95,.2,8,3.9,'Paint')
     # Raised panels with dark reveals, so a damaged tile reads at grazing angles.
     # The tile joints live in a filtered normal map. The mint cap and
     # replacements stand proud of the bed by 3 mm.
-    box(s*3.79,4,.782,.04,7.95,1.25,'Glaze')
+    wall_run(s,3.79,4,.782,.04,7.95,1.25,'Glaze')
     # Through passages on both sides of the dining room. Keep the upper
     # storey, but carry the lintel on two lime-washed jambs.
     box(s*5.14,-1.8,3.53,2.33,.45,.94,'Lime')
@@ -275,10 +301,11 @@ for s in [-1,1]:
     box(s*4.97,-2.05,3.135,1.85,.18,.25,'Dark')
     box(s*5.14,.32,3.90,2.31,4.48,.18,'Ceiling')
 
-    box(s*3.78,4,1.44,.065,7.95,.09,'Jade')
-    box(s*3.78,4,.08,.06,7.95,.16,'Dark')
+    wall_run(s,3.78,4,1.44,.065,7.95,.09,'Jade')
+    wall_run(s,3.78,4,.08,.06,7.95,.16,'Dark')
     for i in range(31):
         for j in range(5):
+            if tea_wall and s<0 and 4.81<.15+i*.25<6.46:continue
             repaired = (s,i,j) in [(1,11,3),(1,12,3),(-1,7,2)]
             if j==4 or repaired:
                 box(s*3.769,.15+i*.25,.285+j*.25,.004,.245,.245,'Tile')
@@ -1879,10 +1906,13 @@ for side in (-1,1):
             def line(t):
                 return (side*(14.35+t*19),-13.57,h-.571*abs(sin(t*2*pi)))
             bar(line(j/26),line((j+1)/26),.014,'Ink',8)
-if not distance:
+if not distance and not tea_wall:
     import runpy
     runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
 for (group,m),bm in parts.items():
+    if tea_wall and group!='Shell':
+        bm.free()
+        continue
     if distance and (group not in ('StreetBackdrop','Frontage','Tenants','Pavement','FarBlocks',
                      'Kitchen','Malt','Bakery','Cooler','Register','TeaBar','Underbar','Compressor',
                      'Table00','Table01','Table02','Table03','Lighting','Arcade','Strainer')
@@ -1913,7 +1943,7 @@ for (group,m),bm in parts.items():
     obj=bpy.data.objects.new(mesh.name,mesh)
     bpy.context.collection.objects.link(obj)
 if not distance:
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest/'IceRoom.blend'))
-output = 'IceDistance.fbx' if distance else 'IceRoom.fbx'
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest/('TeaShell.blend' if tea_wall else 'IceRoom.blend')))
+output = 'TeaShell.fbx' if tea_wall else ('IceDistance.fbx' if distance else 'IceRoom.fbx')
 bpy.ops.export_scene.fbx(filepath=str(dest/output),object_types={'MESH'},bake_anim=False,
                          apply_scale_options='FBX_SCALE_UNITS',use_triangles=True)

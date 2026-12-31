@@ -19,6 +19,7 @@ sealed partial class IceDistrict : IDisposable
     Transform marks;
     readonly List<Renderer> dining=new List<Renderer>();
     bool hidden;
+    readonly bool ferry=Array.IndexOf(Environment.GetCommandLineArgs(),"-iceFerry")>=0;
 
     public void DiningVisible(bool visible){
         bool next=!visible;
@@ -27,9 +28,24 @@ sealed partial class IceDistrict : IDisposable
         foreach(var item in dining)if(item)item.forceRenderingOff=hidden;
     }
 
+    // Through the new side door the wall mirror turns edge-on and then
+    // faces away. Keep the breakfast tables visible through the aperture,
+    // but let the shopfront fall back to the existing room probes. The
+    // cabinet in line with the doorway keeps its separate close-up rule.
+    public float TeaReflection(Vector3 eye,bool silvered){
+        if(!ferry || eye.z<4.54f || eye.x> -3.44f)return 1;
+        float side=Mathf.InverseLerp(silvered?-3.44f:-3.74f,silvered?-3.718f:-4.39f,eye.x);
+        float along=Mathf.InverseLerp(4.54f,4.95f,eye.z);
+        return 1-Mathf.SmoothStep(0,1,side*along);
+    }
+
     public bool Select(Vector3 eye){
         // The bank mesh spans the valley. Its large bounds would otherwise
         // intersect the shop frustum even behind both rows of houses.
+        if(teaLamps){
+            bool near=eye.x<5 && eye.z> -6 && eye.z<18;
+            if(teaLamps.activeSelf!=near)teaLamps.SetActive(near);
+        }
         bool open=eye.x>10.85f && eye.z>-4;
         if(river.activeSelf!=open)river.SetActive(open);
         float distance=(eye-new Vector3(13.247f,.84f,3.762f)).sqrMagnitude;
@@ -37,6 +53,13 @@ sealed partial class IceDistrict : IDisposable
         if(readable!=marks.gameObject.activeSelf)marks.gameObject.SetActive(readable);
         bool behind=eye.z>10.44f || (eye.z>0 && Mathf.Abs(eye.x)>4.04f) ||
                     (eye.z> -2.31f && eye.x>10.89f);
+        // From the annex the arch can frame the tea counter right across
+        // the old west wall. Keep the original dining room in that view.
+        if(ferry && eye.x< -3.76f && eye.x> -16.85f && eye.z>4.54f && eye.z<12.25f && eye.y<4)
+            behind=false;
+        // The upper floor is continuous across the front room. The
+        // three real upstairs windows have their own single-pass glass.
+        if(ferry && eye.y>4.06f && eye.z> -1.84f && eye.x<4)behind=true;
         DiningVisible(!behind);
         return behind;
     }
@@ -65,8 +88,7 @@ sealed partial class IceDistrict : IDisposable
         Lanes();
         Square();
         ContactSheets();
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-iceFerry")>=0)
-            Ferry(shop);
+        if(ferry)Ferry(shop);
         else Quay();
         Flush();
     }
@@ -154,6 +176,15 @@ sealed partial class IceDistrict : IDisposable
         foreach(int s in new[]{1,-1}){
             Cell(s>0?"Photographer's passage":"Ironmonger's passage");
             float axis=s*5.14f;
+            if(ferry && s<0){
+                Box("Lime",s*6.11f,1.56f,-1.06f,.41f,3.12f,2.84f,true);
+                Block(new Vector3(s*8.58f,1.5f,.01f),new Vector3(4.6f,3,4.89f),Quaternion.identity);
+                foreach(float x in new[]{4.04f,5.923f})
+                    Block(new Vector3(s*x,1.33f,-2.193f),new Vector3(.154f,2.66f,.13f),Quaternion.identity);
+                Box("Lamp",axis,3.705f,-.582f,.814f,.072f,.14f);
+                Box("Jade",axis,3.775f,-.582f,1.003f,.081f,.223f);
+                continue;
+            }
             // Street paving ends at z=0. A 1:14 ramp gives handcarts
             // access to the raised court without entering the kitchen.
             Box("Stone",axis,-.09f,2.5f,2.35f,.18f,5);
@@ -251,6 +282,7 @@ sealed partial class IceDistrict : IDisposable
             }
         }
         foreach(int side in new[]{-1,1}){
+            if(ferry && side<0)continue;
             Box("Lime",side*6.397f,1.761f,15.111f,.23f,3.52f,4.235f,true);
             Box("Tile",side*6.394f,3.547f,15.111f,.365f,.147f,4.305f);
             // Cap the café side walls and enclose the upper storey.
@@ -262,6 +294,10 @@ sealed partial class IceDistrict : IDisposable
                 for(int k=0;k<8;k++)
                     Box("Jade",side*4.193f,5.058f+.201f*k,z,.058f,.049f,1.618f);
             }
+        }
+        if(ferry){
+            Box("Paint",-3.977f,6.07f,9.339f,.157f,4.34f,2.18f);
+            Box("Paint",-3.977f,6.09f,3.45f,.157f,4.34f,2.66f);
         }
         Box("Paint",0,6.072f,10.411f,8.116f,4.298f,.174f);
         Box("Lime",0,8.258f,6.353f,8.482f,.249f,8.933f);
@@ -312,7 +348,7 @@ sealed partial class IceDistrict : IDisposable
         Block(new Vector3(17.71f,1.43f,-8.5f),new Vector3(.17f,3,13.14f),Quaternion.identity);
         Block(new Vector3(14.35f,2,-13.57f),new Vector3(.186f,4,.186f),Quaternion.identity);
         Box("Stone",16.16f,-.11f,4.41f,11.73f,.216f,8.82f,true);
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-iceFerry")<0)
+        if(!ferry)
             Box("Stone",18.05f,-.11f,15.31f,17.5f,.216f,12.98f,true);
         Box("Lime",10.718f,3.59f,4.79f,.218f,7.32f,5.72f,true);
         Block(new Vector3(13.081f,3.45f,8.96f),new Vector3(4.54f,7.14f,4.94f),Quaternion.identity);
