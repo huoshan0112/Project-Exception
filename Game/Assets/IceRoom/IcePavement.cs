@@ -6,6 +6,7 @@ public sealed class IcePavement : MonoBehaviour
 {
     const float SurfaceY = -.009f;
     Camera source, reflection;
+    internal IceGlass glass;
     RenderTexture target;
     GameObject film;
     Material finish;
@@ -28,6 +29,7 @@ public sealed class IcePavement : MonoBehaviour
 
     public void Preview(bool active,float intensity=0,float drips=0,float time=0,bool forceReflection=true){
         manualCapture=true;
+        glass.Render();
         soak=active;
         wet=active?1:0;
         rain=intensity;

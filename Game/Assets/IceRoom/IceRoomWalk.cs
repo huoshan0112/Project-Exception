@@ -19,6 +19,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     Light streetBounce;
     Color sky,sunlight;
     IceOptics optics;
+    IceGlass glass;
     float sunPower;
     Light NightLight(Vector3 position,Color color,float power,float range){
         var lamp=new GameObject("Evening").AddComponent<Light>();
@@ -34,6 +35,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
         pendants=shop.GetComponentsInChildren<Light>().Where(l=>l.name=="Pendant").ToArray();
         sky=GetComponent<Camera>().backgroundColor;
+        glass=new IceGlass(shop.transform,GetComponent<Camera>());
         optics=new IceOptics(shop.transform);
         sunlight=RenderSettings.sun.color;
         sunPower=RenderSettings.sun.intensity;
@@ -121,12 +123,15 @@ public sealed class IceRoomWalk : MonoBehaviour
     void Start(){
         PrepareShop();
         pavement=gameObject.AddComponent<IcePavement>();
+        pavement.glass=glass;
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},96);
         lettering=new Material(Resources.Load<Shader>("IceType"));
         lettering.mainTexture=font.material.mainTexture;
         Sign("冰\n室",-4.214f,4.212f,-3.685f,.466f);
         Sign("外 带",-2.54f,1.77f,-.23f,.181f);
         Sign("营业中",1.265f,1.73f,-.075f,.129f);
+        Sign("制 冷 设 备",-2.25f,1.646f,7.228f,.036f).transform.rotation=Quaternion.Euler(0,-90,0);
+        Sign("南 洄",2.899f,3.476f,-.581f,.044f);
         Sign("早餐供应",1.265f,1.45f,-.044f,.075f);
         Sign("06:30 － 11:00",1.265f,1.334f,-.04f,.059f).color=new Color(.18f,.27f,.214f);
         Sign("江 湾 路\n 128",-3.6f,2.4f,-2.189f,.081f);
@@ -170,7 +175,27 @@ public sealed class IceRoomWalk : MonoBehaviour
         Sign("南  洄  老  字  号",3.707f,2.991f,3.31f,.088f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("鲜  奶  红  茶",3.707f,2.784f,3.31f,.182f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("江 湾  ·  每 日 鲜 煮",3.707f,2.206f,3.31f,.072f).transform.rotation=Quaternion.Euler(0,90,0);
-        Sign("￥  0.00",.276f,1.44f,6.065f,.048f);
+        for(int i=0;i<7;i++){
+            float x=i<4?-.32f+.14f*i:.83f+.14f*(i-4);
+            var ticket=Sign("取餐  "+(13+i).ToString(),x,2.142f,7.599f,.019f);
+            ticket.color=new Color(.304f,.125f,.087f);
+        }
+        Sign("￥  0.00",.276f,1.485f,6.049f,.044f).color=new Color(.486f,1,.878f);
+        Sign("南 洄  ·  08",.306f,1.171f,5.992f,.013f).color=new Color(.24f,.12f,.05f);
+        Sign("0.00",.449f,1.394f,6.171f,.033f).transform.rotation=Quaternion.Euler(0,180,0);
+        Sign("菠 萝 油    6", -1.302f,1.299f,5.992f,.032f);
+        Sign("奶 黄 包    5", -1.302f,1.572f,5.992f,.032f);
+        var pad=Sign("南洄冰室   点餐单",.926f,1.118f,6.108f,.018f);
+        pad.transform.rotation=Quaternion.Euler(90,180,0);
+        pad.color=new Color(.215f,.364f,.297f);
+        var keys=new[]{"找零退清折锁","计件789单","合单456改","金价123开","收款.付 0"};
+        for(int j=0;j<5;j++)for(int i=0;i<6;i++){
+            if(j==4 && i==1)continue;
+            var letter=Sign(keys[j][5-i].ToString(),.349f+i*.04f+(j==4 && i==0?.02f:0),
+                1.35f-.182f*(j*.044f-.086f),6.186f+j*.044f,.017f);
+            letter.transform.rotation=Quaternion.Euler(79.7f,180,0);
+            if(i<4 && j!=0)letter.color=new Color(.135f,.174f,.155f);
+        }
         SetNight(false);
         var rig=new GameObject("Walker");
         rig.transform.position=transform.position;
@@ -190,9 +215,13 @@ public sealed class IceRoomWalk : MonoBehaviour
         }
     }
     void OnDestroy(){
+        glass?.Dispose();
         optics?.Dispose();
         if(lettering) Destroy(lettering);
         if(font) Destroy(font);
+    }
+    void LateUpdate(){
+        if(!review)glass.Render();
     }
     void Update(){
         if(review)return;
@@ -289,12 +318,13 @@ public sealed class IceRoomWalk : MonoBehaviour
         var pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
         cam.enabled=false;
         cam.targetTexture=target;
-        string dir=Path.Combine(Application.dataPath,"..","Tour");
+        bool daylight=System.Environment.GetCommandLineArgs().Contains("-iceDay");
+        string dir=Path.Combine(Application.dataPath,"..",daylight?"DayTour":"Tour");
         Directory.CreateDirectory(dir);
-        SetNight(true);
+        SetNight(!daylight);
         const float dt=1f/24;
         // Move into position before the continuous take starts.
-        var start=new Vector2(4.49f,-14.72f);
+        var start=daylight?new Vector2(-3.06f,-5.31f):new Vector2(4.49f,-14.72f);
         for(int i=0;i<160;i++){
             var delta=new Vector3(start.x-transform.position.x,0,start.y-transform.position.z);
             if(delta.magnitude<.055f)break;
@@ -314,6 +344,19 @@ public sealed class IceRoomWalk : MonoBehaviour
             new Vector4(0,1.02f,185,7),new Vector4(0,-2.34f,206,5)
         };
         int[] frames={52,96,52,56,53,40,40,38,48,48,68,57};
+        if(daylight){
+            heading=30;tilt=-8;
+            path=new[]{
+                new Vector4(0,-3,0,1),new Vector4(0,-1.44f,58,1),
+                new Vector4(0,.52f,5,2),new Vector4(0,2.17f,-74,22),
+                new Vector4(0,3.72f,-24,4),new Vector4(0,5.39f,-54,13),
+                new Vector4(0,5.42f,9,13),new Vector4(0,3.21f,52,7),
+                new Vector4(3.33f,3.21f,30,-6),new Vector4(3.33f,5.3f,-17,5),
+                new Vector4(3.33f,7.16f,-104,14),new Vector4(.4f,7.16f,-180,24),
+                new Vector4(.31f,7.16f,-172,3)
+            };
+            frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
+        }
         for(int s=0;s<path.Length;s++){
             var stop=path[s];
             var to=new Vector2(stop.x,stop.y);
@@ -328,7 +371,7 @@ public sealed class IceRoomWalk : MonoBehaviour
                 }
                 transform.rotation=Quaternion.Euler(Mathf.SmoothStep(tilt,stop.w,t),Mathf.SmoothStep(heading,stop.z,t),0);
                 Spin(dt);
-                pavement.Preview(true,1,1,frame*dt);
+                pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt);
                 cam.Render();
                 var old=RenderTexture.active;
                 RenderTexture.active=target;
@@ -416,12 +459,45 @@ public sealed class IceRoomWalk : MonoBehaviour
                     Application.Quit(4);yield break;
                 }
             }
+            if(index==2){
+                SetNight(false);
+                transform.rotation=Quaternion.Euler(-7,-71,0);
+                pavement.Preview(false);
+                if(!Capture(cam,targetFrame,"silver2")){Application.Quit(17);yield break;}
+                transform.rotation=Quaternion.Euler(24,-83,0);
+                pavement.Preview(false);
+                if(!Capture(cam,targetFrame,"tea2")){Application.Quit(17);yield break;}
+            }
+            if(index==1){
+                SetNight(false);
+                pavement.Preview(false);
+                transform.rotation=Quaternion.Euler(1,58,0);
+                glass.Render();
+                if(!glass.CheckFrontage(Path.Combine(Application.dataPath,"..","mirror1.png")) ||
+                   !Capture(cam,targetFrame,"grazing")){Application.Quit(17);yield break;}
+                glass.Render(false);
+                if(!Capture(cam,targetFrame,"transmit1")){Application.Quit(17);yield break;}
+                glass.Render();
+            }
+            if(index==8 || index==9){
+                SetNight(false);
+                pavement.Preview(false);
+                if(!glass.CheckFrontage(Path.Combine(Application.dataPath,"..","mirror"+index+".png"))){
+                    Application.Quit(17);yield break;
+                }
+                glass.Render(false);
+                if(!Capture(cam,targetFrame,"transmit"+index)){
+                    Application.Quit(17);yield break;
+                }
+                glass.Render();
+            }
             // Compare dry daylight without post, overcast, and late sun.
             if(index==5 || index==9 || index==10){
                 var data=GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
                 pavement.Preview(false);
                 foreach(int light in new[]{0,2,3}){
                     SetLook(light);
+                    glass.Render();
                     data.renderPostProcessing=light!=0;
                     yield return null;
                     string name=light==0?"raw":light==2?"cloud":"dusk";
@@ -431,6 +507,16 @@ public sealed class IceRoomWalk : MonoBehaviour
                     }
                 }
                 data.renderPostProcessing=true;
+            }
+            if(index==7){
+                SetNight(false);
+                pavement.Preview(false);
+                transform.rotation=Quaternion.Euler(19,-54,0);
+                glass.Render();
+                if(!Capture(cam,targetFrame,"pastry7")){Application.Quit(17);yield break;}
+                SetNight(true);
+                glass.Render();
+                if(!Capture(cam,targetFrame,"pastry-night7")){Application.Quit(17);yield break;}
             }
             SetNight(false);
             pavement.Preview(false);
@@ -452,8 +538,8 @@ public sealed class IceRoomWalk : MonoBehaviour
         // Follow the cross aisle, serve tea, return through the kitchen entrance.
         foreach(var point in new[]{
             new Vector2(0,1.8f),new Vector2(0,3.21f),new Vector2(3.33f,3.21f),
-            new Vector2(3.33f,7.16f),new Vector2(-1.32f,7.16f),
-            new Vector2(3.26f,7.16f),new Vector2(3.26f,8.77f),new Vector2(.2f,8.77f)}){
+            new Vector2(3.33f,7.16f),new Vector2(.4f,7.16f),new Vector2(-1.32f,7.16f),
+            new Vector2(3.26f,7.16f),new Vector2(3.26f,8.77f),new Vector2(1.94f,8.77f),new Vector2(.2f,8.77f)}){
             for(int step=0;;step++){
                 var offset=new Vector3(point.x-transform.position.x,0,point.y-transform.position.z);
                 if(offset.magnitude<.05f)break;
@@ -463,6 +549,13 @@ public sealed class IceRoomWalk : MonoBehaviour
                 }
                 Move(offset.normalized,.02f);
                 if(step%24==0)yield return null;
+            }
+            if(point.x==.4f || point.x==1.94f){
+                bool sink=point.y>8;
+                Vector3 focus=sink?new Vector3(1.93f,.83f,9.81f):new Vector3(.38f,1.32f,6.24f);
+                transform.LookAt(focus);
+                glass.Render();
+                if(!Capture(cam,targetFrame,sink?"wash":"till")){Application.Quit(17);yield break;}
             }
         }
         Debug.Log("ICE_KITCHEN_OK");

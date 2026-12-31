@@ -78,7 +78,7 @@ public static class IceRoomBuild
             string key=renderer.name.Split('_')[1];
             renderer.sharedMaterial=Finish(key,renderer.sharedMaterial.color);
             if(key=="Glass" || key=="Contact") renderer.shadowCastingMode=ShadowCastingMode.Off;
-            if(key=="Leaf" || key=="Shoot" || renderer.name.StartsWith("Laundry_")){
+            if(key=="Frond" || key=="Leaf" || key=="Shoot" || renderer.name.StartsWith("Laundry_")){
                 renderer.sharedMaterial.SetFloat("_Cull",0);
                 EditorUtility.SetDirty(renderer.sharedMaterial);
             }
@@ -180,7 +180,7 @@ public static class IceRoomBuild
             light.shadows=LightShadows.Soft;
         }
         // Soft spill onto the ceiling, counter and circulation area.
-        foreach(var pos in new[]{new Vector3(0,3.02f,2.85f),new Vector3(.14f,2.38f,5.82f)}){
+        foreach(var pos in new[]{new Vector3(-.8f,2.68f,2.85f),new Vector3(.14f,2.38f,5.82f)}){
             var fill=new GameObject("Ceiling bounce").AddComponent<Light>();
             fill.transform.SetParent(root.transform,false);
             fill.transform.position=pos;
@@ -198,6 +198,17 @@ public static class IceRoomBuild
             light.color=cold?new Color(.58f,.85f,1):new Color(1,.715f,.41f);
             light.intensity=cold?.165f:.086f;
         }
+        var washLight=new GameObject("Sink strip").AddComponent<Light>();
+        washLight.transform.SetParent(root.transform,false);
+        washLight.transform.position=new Vector3(1.934f,1.496f,9.756f);
+        washLight.range=1.36f;
+        washLight.intensity=.189f;
+        washLight.type=LightType.Spot;
+        washLight.transform.rotation=Quaternion.Euler(87,0,0);
+        washLight.spotAngle=128;
+        washLight.innerSpotAngle=88;
+        washLight.color=new Color(.97f,.93f,.84f);
+        washLight.shadows=LightShadows.Soft;
         var prep=new GameObject("Kitchen task light").AddComponent<Light>();
         prep.transform.SetParent(root.transform,false);
         prep.transform.position=new Vector3(.2f,1.93f,8.86f);
@@ -220,7 +231,8 @@ public static class IceRoomBuild
         camera.fieldOfView=59; camera.nearClipPlane=.035f;
         var aa=camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
         aa.renderPostProcessing=true;
-        aa.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.FastApproximateAntialiasing;
+        aa.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+        aa.antialiasingQuality=UnityEngine.Rendering.Universal.AntialiasingQuality.High;
         camera.clearFlags=CameraClearFlags.SolidColor;
         camera.backgroundColor=new Color(.64f,.79f,.84f);
         camera.gameObject.AddComponent<IceRoomWalk>();

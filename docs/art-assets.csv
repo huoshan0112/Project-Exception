@@ -8,3 +8,5 @@ ICE-06,局部旧漆,PaintGrain,未至之日团队,Game/Assets/Editor/IceRoomSurf
 ICE-SURF-02,金属釉砖与台面,Chrome Glaze Spar,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,生成颜色光滑度与法线,是,是,按项目约定,单色材质,Codex,待美术验收
 ICE-STREET-03,骑楼街面与对街远景,Frontage Arcade Trees Cycle Waiting,未至之日团队,Tools/ice_room.py,2026-12-31,项目自制,生成脚本,项目团队,米制建模与UV,是,是,按项目约定,基础体块,Codex,建筑验收布景
 ICE-SURF-03,路面树皮和卷闸,Road Bark Shutter,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,周期颜色光滑度及法线,是,是,按项目约定,单色材质,Codex,待美术验收
+ICE-SURF-04,店内器物与门前材料,Print Crust Jade Cotton Porcelain Rose Terracotta Frond,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,四款弧面纸标和食品漆面陶土叶脉法线,是,是,按项目约定,素色材质,Codex,单店复验
+ICE-GLASS-04,玻璃反射,IceGlass,未至之日团队,Game/Assets/Resources/IceGlass.shader,2026-12-31,项目自制,着色器和同名运行脚本,项目团队,四个实时平面与曲面探针,是,是,按项目约定,原玻璃材质,Codex,单店复验

@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+// Front glazing and the two display cases have different physical mirror planes.
+// Curved vessels and side lites use the interior reflection probes.
+sealed class IceGlass
+{
+    sealed class Surface
+    {
+        public Renderer pane;
+        public RenderTexture texture;
+        public Material material;
+        public bool frontage, silvered;
+    }
+
+    readonly Camera eye, mirror;
+    readonly UniversalAdditionalCameraData mirrorData;
+    readonly Material curved;
+    readonly List<Surface> surfaces=new List<Surface>();
+    readonly Plane[] planes=new Plane[6];
+
+    public IceGlass(Transform shop,Camera source){
+        eye=source;
+        mirror=new GameObject("Glazing capture").AddComponent<Camera>();
+        mirror.enabled=false;
+        mirror.clearFlags=CameraClearFlags.SolidColor;
+        mirror.nearClipPlane=.02f;
+        mirror.farClipPlane=64;
+        mirrorData=mirror.GetUniversalAdditionalCameraData();
+        curved=new Material(Resources.Load<Shader>("IceGlass"));
+        curved.SetFloat("_Reflectivity",1);
+        foreach(var part in shop.GetComponentsInChildren<MeshRenderer>()){
+            if(!part.name.EndsWith("_Glass"))continue;
+            bool front=part.name=="Windows_Glass";
+            bool wall=part.name=="LookingGlass_Glass";
+            bool cold=part.name=="Cooler_Glass";
+            if(!wall && !front && !cold && part.name!="Display_Glass"){
+                part.sharedMaterial=curved;
+                continue;
+            }
+            var m=new Material(curved);
+            int w=wall?1152:front?768:448;
+            var target=new RenderTexture(w,w*9/16,24,RenderTextureFormat.ARGBHalf){
+                name=part.name+" reflection",useMipMap=true,autoGenerateMips=false,
+                filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
+            };
+            m.SetTexture("_PaneReflection",target);
+            if(wall)m.SetFloat("_Silvered",1);
+            if(front)m.SetFloat("_Laminated",1);
+            if(cold)m.SetFloat("_Cooler",1);
+            // Omit glazing and wet film from secondary views to prevent recursion.
+            part.gameObject.layer=4;
+            part.sharedMaterial=m;
+            surfaces.Add(new Surface{pane=part,texture=target,material=m,frontage=front,silvered=wall});
+        }
+        if(surfaces.Count!=4)Debug.LogError("Incomplete glazing planes "+surfaces.Count);
+    }
+
+    public void Render(bool reflectWindow=true){
+        GeometryUtility.CalculateFrustumPlanes(eye,planes);
+        mirror.cullingMask=eye.cullingMask & ~(1<<4);
+        mirror.backgroundColor=eye.backgroundColor;
+        mirror.fieldOfView=eye.fieldOfView+3;
+        mirror.aspect=eye.aspect;
+        foreach(var s in surfaces){
+            var bounds=s.pane.bounds;
+            var position=eye.transform.position;
+            var axis=s.silvered?Vector3.right:Vector3.forward;
+            float distance=Vector3.Dot(position-bounds.center,axis);
+            float weight=Mathf.Clamp01((Mathf.Abs(distance)-.04f)/.12f);
+            if(!s.frontage && !s.silvered)weight*=Mathf.Clamp01((4.5f-Mathf.Sqrt(bounds.SqrDistance(position)))/1.5f);
+            bool reflect=reflectWindow || !s.frontage;
+            if(!reflect || !GeometryUtility.TestPlanesAABB(planes,bounds))weight=0;
+            s.material.SetFloat("_Reflectivity",reflect?1:0);
+            s.material.SetFloat("_PlanarWeight",weight);
+            if(weight<=0)continue;
+            var normal=axis*Mathf.Sign(distance);
+            position-=axis*(2*distance);
+            mirror.transform.SetPositionAndRotation(position,
+                Quaternion.LookRotation(Vector3.Reflect(eye.transform.forward,normal),Vector3.up));
+            mirrorData.renderShadows=s.silvered;
+            mirror.targetTexture=s.texture;
+            mirror.ResetProjectionMatrix();
+            var view=mirror.worldToCameraMatrix;
+            var clipNormal=view.MultiplyVector(normal);
+            var clipPoint=view.MultiplyPoint(bounds.center+normal*.012f);
+            mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new Vector4(
+                clipNormal.x,clipNormal.y,clipNormal.z,-Vector3.Dot(clipPoint,clipNormal)));
+            s.material.SetMatrix("_PaneVP",mirror.projectionMatrix*view);
+            mirror.Render();
+            s.texture.GenerateMips();
+        }
+    }
+
+    public bool CheckFrontage(string path){
+        var window=surfaces.Find(s=>s.frontage);
+        if(window==null || window.material.GetFloat("_PlanarWeight")<.99f)return false;
+        var rt=window.texture;
+        var previous=RenderTexture.active;
+        var image=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+        try{
+            RenderTexture.active=rt;
+            image.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+            image.Apply();
+            System.IO.File.WriteAllBytes(path,image.EncodeToPNG());
+            float high=0,low=1;
+            foreach(Color32 c in image.GetPixels32()){
+                high=Mathf.Max(high,c.g/255f);
+                low=Mathf.Min(low,c.g/255f);
+            }
+            Debug.Log($"ICE_PANE {window.pane.bounds} {low} {high}");
+            return high-low>.12f;
+        }finally{
+            RenderTexture.active=previous;
+            Object.Destroy(image);
+        }
+    }
+
+    public void Dispose(){
+        if(mirror)Object.Destroy(mirror.gameObject);
+        Object.Destroy(curved);
+        foreach(var s in surfaces){
+            if(s.texture){s.texture.Release();Object.Destroy(s.texture);}
+            Object.Destroy(s.material);
+        }
+    }
+}

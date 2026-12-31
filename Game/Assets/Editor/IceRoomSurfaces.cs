@@ -92,6 +92,47 @@ public static class IceRoomSurfaces
         EditorUtility.SetDirty(mat);
     }
 
+    // Four sleeves share an atlas. The front carries a citrus slice, a
+    // camellia sprig or a sun over water. Side copy falls away around the tin.
+    static Color Wrapper(float u,float v,float grain){
+        int index=(int)(v*4);
+        float x=(u-.5f)*4.3f,y=Mathf.Repeat(v*4,1)-.5f;
+        float a=Mathf.Abs(x), b=Mathf.Abs(y);
+        var paper=new Color(.952f,.856f,.633f);
+        var red=new Color(.716f,.157f,.083f);
+        var green=new Color(.071f,.331f,.266f);
+        var blue=new Color(.076f,.221f,.339f);
+        var gold=new Color(.898f,.572f,.21f);
+        Color ink=index==0?green:index==1?red:index==2?blue:gold;
+        Color ground=index==3?red:index==2?green:paper;
+        Color c=ground;
+        if(b>.379f || b>.313f && b<.336f)c=ink;
+        if(b>.405f && b<.425f)c=paper;
+        if(a>.54f && a<1.33f && b<.27f){
+            int row=Mathf.FloorToInt((y+.27f)*15);
+            if(Mathf.Repeat((y+.27f)*15,1)<.31f && a<1.256f+.067f*Mathf.Cos(row*7))
+                c=index<2?ink:paper;
+            if(b>.204f && x<0)c=ink;
+        }
+        if(a>1.46f && a<1.94f && b<.2f)
+            c=Mathf.Sin(x*197)+.5f*Mathf.Cos(x*318)>0?blue:paper;
+        float d=Mathf.Sqrt(x*x+y*y);
+        if(d<.32f)c=ink;
+        if(d<.291f && d>.273f)c=paper;
+        if(index==0 || index==2){
+            if(d<.244f)c=paper;
+            float wave=y+.012f*Mathf.Sin(44*x);
+            if(d<.233f && (wave<-.062f && Mathf.Repeat(wave*17,1)<.54f))c=ink;
+            if(x*x+(y-.06f)*(y-.06f)<.011f)c=red;
+        }else{
+            float petals=Mathf.Cos(8*Mathf.Atan2(y,x));
+            if(d<.241f)c=paper;
+            if(d<.216f && d>.042f && petals<.92f)c=index==1?gold:red;
+        }
+        float f=1+grain*.079f;
+        return new Color(c.r*f,c.g*f,c.b*f,.323f+.065f*grain);
+    }
+
     // World-metre UVs. Keep the height field periodic so the normals at a
     // material seam are the same as those inside a tile.
     static void WorkSurface(string key)
@@ -109,7 +150,42 @@ public static class IceRoomSurfaces
                 float u=(i+.5f)/Size,v=(j+.5f)/Size;
                 float grain=(float)random.NextDouble()-.5f;
                 float cloud=Cloud(u,v,5)-.5f, detail=Cloud(u,v,37)-.5f;
-                if(key=="Bark"){
+                if(key=="Terracotta"){
+                    float clay=.616f+.165f*cloud+.09f*detail+.085f*grain+.042f*striation;
+                    pixels[k]=new Color(clay,clay*.547f,clay*.358f,.189f+.133f*detail);
+                    height[k]=.108f*grain+.074f*striation+.084f*detail;
+                }else if(key=="Frond"){
+                    float r=Mathf.Abs(u-.5f)*2;
+                    float ribs=Mathf.Pow(Mathf.Abs(Mathf.Cos(81*v-8*r+3*cloud)),14);
+                    float mid=Mathf.Exp(-r*41);
+                    float jade=.34f+.21f*v+.054f*r+.185f*cloud+.106f*detail+.046f*grain;
+                    jade-=.038f*ribs;
+                    pixels[k]=new Color(jade*.527f+mid*.31f,jade+.245f*mid,
+                        jade*.425f+.083f*mid,.35f+detail*.18f);
+                    height[k]=.31f*mid+.021f*grain-.107f*ribs;
+                }else if(key=="Crust"){
+                    float x=(u-.5f)/.445f,y=(v-.5f)/.445f;
+                    float radial=Mathf.Sqrt(x*x+y*y);
+                    float score=Mathf.Abs(Mathf.Cos(5.92f*(x+y)+.26f*Mathf.Sin(7*y))*
+                                          Mathf.Cos(5.92f*(x-y)+.31f*Mathf.Cos(6*x)));
+                    float cracks=Mathf.Exp(-score*18);
+                    float baked=Mathf.Clamp01(.18f+.38f*score+.54f*cloud+.37f*detail+.22f*grain
+                        +Mathf.SmoothStep(0,.5f,Mathf.InverseLerp(.66f,1,radial))-.39f*cracks);
+                    var gold=Color.Lerp(new Color(.986f,.775f,.388f,.22f),
+                        new Color(.593f,.189f,.046f,.36f),baked);
+                    pixels[k]=gold*(1+.168f*grain);
+                    height[k]=.29f*grain+.58f*detail-.46f*cracks;
+                }else if(key=="Print"){
+                    pixels[k]=Wrapper(u,v,grain);
+                    height[k]=.028f*grain;
+                }else if(key=="Cotton" || key=="Jade" || key=="Porcelain" || key=="Rose"){
+                    // Fitted paint, metal enamel and fired glaze get different gloss.
+                    float pitting=Mathf.Max(0,detail+grain*.26f-.259f);
+                    float tint=.916f+.116f*cloud+.058f*detail+.049f*grain-.42f*pitting;
+                    float gloss=key=="Porcelain"?.74f:key=="Cotton"?.39f:key=="Jade"?.53f:.46f;
+                    pixels[k]=new Color(tint,tint,tint,gloss+.19f*cloud+.137f*detail+.091f*grain-.43f*pitting);
+                    height[k]=(.028f*grain+.045f*detail-.179f*pitting)*(key=="Porcelain"?.46f:1);
+                }else if(key=="Bark"){
                     float ridges=Cloud(Mathf.Repeat(9*u+.161f*cloud,1),v,5)-.5f;
                     float c=.379f+.19f*ridges+.191f*cloud+.131f*grain+.093f*detail;
                     pixels[k]=new Color(c,c*.894f,c*.743f,.118f);
@@ -172,8 +248,9 @@ public static class IceRoomSurfaces
         mat.SetFloat("_BumpScale",1);
         mat.EnableKeyword("_NORMALMAP");
         mat.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-        mat.SetTextureScale("_BaseMap",Vector2.one*(metal?2:glaze || key=="Shutter"?1:road?.438f:.64f));
-        mat.color=Color.white;
+        mat.SetTextureScale("_BaseMap",Vector2.one*(metal?2:road?.438f:key=="Spar"?.64f:1));
+        if(key!="Cotton" && key!="Jade" && key!="Rose" && key!="Porcelain")
+            mat.color=Color.white;
         EditorUtility.SetDirty(mat);
     }
 
@@ -201,7 +278,7 @@ public static class IceRoomSurfaces
     }
 
     public static void Bake(){
-        foreach(var key in new[]{"Glaze","Spar","Chrome","Road","Shutter","Bark"}) WorkSurface(key);
+        foreach(var key in new[]{"Glaze","Spar","Chrome","Road","Shutter","Bark","Terracotta","Frond","Crust","Print","Cotton","Jade","Porcelain","Rose"}) WorkSurface(key);
         Apply("Terrazzo",true);
         Apply("Paint",false);
         AssetDatabase.SaveAssets();

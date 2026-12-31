@@ -12,7 +12,7 @@ palette = dict(Lime='d7caa9', Jade='236455', Dark='183633', Brass='bf9047',
                Rose='9d3726', Porcelain='fff3cc', Chrome='9eaba6', Glass='87bcb3',
                Wood='965234', Stone='918c7e', Tile='90b5a1', Lamp='fff3cf',
                Ink='262824', Tea='6b2b17', Canvas='e5be79', Ceiling='dfd6bc',
-               Bark='74604f', WarmPane='ffc67e', Shutter='83898b', Leaf='437441', Shoot='98b154', Road='484948', Spar='ddddcc', Glaze='fff7e1', Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
+               Frond='ffffff', Terracotta='ffffff', Print='ffffff', Crust='ffffff', Bark='74604f', WarmPane='ffc67e', Shutter='83898b', Leaf='437441', Shoot='98b154', Road='484948', Spar='ddddcc', Glaze='fff7e1', Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
                Grout='afaa94', Linen='b16955', Cotton='69897b')
 materials = {}
 for name, rgb in palette.items():
@@ -57,12 +57,135 @@ def turned(x,y,z,profile,m,n=48):
             f=bm.faces.new((lower[k-1],lower[k],upper[k],upper[k-1]))
             f.smooth=True
 
+def mould(x,y,z,profiles,m,face=0,n=6,open_start=False,pitch=0):
+    """Loft rounded rectangles. Each section is a depth, width, height and corner radius.
+    face=1 extrudes towards the customer, -1 towards staff. Shape the lip in section."""
+    bm=parts.setdefault((group,m),bmesh.new())
+    rows=[]
+    for depth,w,h,r in profiles:
+        assert .0001<=r<=min(w,h)*.5+1e-6
+        row=[]
+        for i,(sx,sy) in enumerate(((1,1),(-1,1),(-1,-1),(1,-1))):
+            for j in range(n+1):
+                a=(i+j/n)*pi/2
+                u=sx*(w/2-r)+r*cos(a)
+                v=sy*(h/2-r)+r*sin(a)
+                if face:
+                    p=(x+u*face,y-face*depth,z+v)
+                else:
+                    p=(x+u,y+v*cos(pitch)-depth*sin(pitch),z+depth*cos(pitch)+v*sin(pitch))
+                row.append(bm.verts.new(p))
+        rows.append(row)
+    for a,b in zip(rows,rows[1:]):
+        for k in range(len(a)):
+            bm.faces.new((a[k-1],a[k],b[k],b[k-1])).smooth=True
+    if not open_start:bm.faces.new(rows[0][::-1])
+    bm.faces.new(rows[-1])
+
+def rolled(x,y,z,w,d,h,r,m,face=0,edge=.003,pitch=0):
+    e=min(h*.38,r*.79,edge)
+    mould(x,y,z,[(t,w-2*s,d-2*s,r-s) for t,s in [
+          (-h*.5,e),(-h*.5+.293*e,.293*e),(-h*.5+e,0),
+          (h*.5-e,0),(h*.5-.293*e,.293*e),(h*.5,e)]],m,face,pitch=pitch)
+
+def pipe(path,m,n=16):
+    """A continuous swept tube through (centre,radius) stations, without elbow seams."""
+    bm=parts.setdefault((group,m),bmesh.new())
+    points=[Vector(p) for p,r in path]
+    axis=Vector((0,1,0))
+    rings=[]
+    for i,(p,(_,r)) in enumerate(zip(points,path)):
+        direction=(points[min(len(path)-1,i+1)]-points[max(0,i-1)]).normalized()
+        if abs(direction.dot(axis))>.99:axis=Vector((1,0,0))
+        b=direction.cross(axis).normalized()
+        axis=b.cross(direction)
+        rings.append([bm.verts.new(p+r*(axis*cos(t*2*pi/n)+b*sin(t*2*pi/n))) for t in range(n)])
+    for a,b in zip(rings,rings[1:]):
+        for k in range(n):
+            bm.faces.new((a[k-1],a[k],b[k],b[k-1])).smooth=True
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+
+def wrap(x,y,z,r,h,index,angle=0,n=32):
+    # Cylindrical paper wrap with the seam at the back, four original prints.
+    bm=parts.setdefault((group,'Print'),bmesh.new())
+    uv=bm.loops.layers.uv.verify()
+    rows=[]
+    for k in range(n+1):
+        t=angle+2*pi*(k/n-.5)
+        rows.append([bm.verts.new((x+r*sin(t),y-r*cos(t),z+h*s)) for s in (-.5,.5)])
+        if k==0:continue
+        face=bm.faces.new((rows[k-1][0],rows[k][0],rows[k][1],rows[k-1][1]))
+        face.smooth=True
+        for loop,(u,v) in zip(face.loops,[(k-1,0),(k,0),(k,1),(k-1,1)]):
+            loop[uv].uv=(u/n,(index%4+.023+v*.954)/4)
+
 def bowl(x,y,z):
     turned(x,y,z,[(.042,0),(.047,0),(.048,.011),(.069,.018),(.09,.036),
                  (.108,.071),(.119,.103),(.119,.109),(.116,.111),(.112,.109),
                  (.104,.079),(.087,.046),(.066,.026),(.039,.021),(.039,.009)],'Porcelain')
     roundel(x,y,z+.016,.04,.011,'Porcelain')
     turned(x,y,z,[(.117,.096),(.118,.096),(.12,.103),(.118,.103)],'Jade')
+
+def iced(x,y):
+    # Ribbed pressed-glass tumbler, real recess at the lip, tea below the meniscus.
+    shade(x,y,.123,.797)
+    roundel(x,y,.802,.079,.009,'Wood',n=48)
+    turned(x,y,.807,[(.009,0),(.042,0),(.048,.005),(.049,.016),(.057,.177),
+            (.058,.195),(.057,.199),(.0535,.199),(.052,.19),(.043,.021),(.009,.018)],'Glass',48)
+    turned(x,y,.807,[(.001,.018),(.043,.018),(.05,.156),(.051,.161),
+                  (.047,.159),(.001,.159)],'Tea',40)
+    roundel(x,y,.966,.048,.003,'Tea',n=40)
+    for k in range(9):
+        a=k*2*pi/9
+        bar((x+.048*cos(a),y+.048*sin(a),.827),(x+.052*cos(a),y+.052*sin(a),.901),.002,'Glass',8)
+    for j in range(3):
+        u,v=x+.025*cos(j*2.1),y+.025*sin(j*2.1)
+        rolled(u,v,.967,.026,.027,.024,.006,'Glass',pitch=j*.37)
+    bar((x-.013,y,.911),(x+.037,y,1.063),.004,'Rose')
+    bar((x+.037,y,1.063),(x+.069,y,1.099),.004,'Rose')
+    # Lime wheel lip garnish, translucent pulp with eight separate membranes.
+    u,v=x-.043,y-.026
+    bar((u,v+.004,1.004),(u,v-.004,1.004),.036,'Shoot',32)
+    bar((u,v+.005,1.004),(u,v-.005,1.004),.032,'Porcelain',32)
+    bar((u,v+.006,1.004),(u,v-.006,1.004),.029,'Canvas',32)
+    for j in range(8):
+        a=j*pi/4+.27
+        for s in (-1,1):
+            bar((u,v+s*.006,1.004),(u+.031*cos(a),v+s*.006,1.004+.031*sin(a)),.0008,'Porcelain',6)
+
+def dessert(x,y):
+    shade(x,y,.188,.797)
+    turned(x,y,.797,[(.053,0),(.069,0),(.072,.005),(.126,.019),(.153,.031),
+            (.156,.034),(.155,.038),(.15,.039),(.116,.024),(.082,.015),(.052,.015)],'Porcelain',64)
+    roundel(x,y,.806,.054,.012,'Porcelain',n=48)
+    turned(x,y,.797,[(.135,.032),(.145,.034),(.145,.037),(.139,.035)],'Jade',64)
+    shade(x,y,.107,.813)
+    # A shallow fluted egg tart, with a polished custard well and crimped rim.
+    bm=parts.setdefault((group,'Crust'),bmesh.new())
+    uv=bm.loops.layers.uv.verify()
+    rows=[]
+    for r,h in ((.041,0),(.048,.001),(.052,.005),(.071,.032),(.072,.039),
+                (.069,.042),(.063,.041),(.06,.034),(.046,.008)):
+        row=[]
+        for j in range(84):
+            a=j*pi/42
+            radius=r+.0026*sin(a*21)+.0009*cos(3*a)
+            row.append(bm.verts.new((x+radius*cos(a),y+radius*sin(a),.813+h+.001*cos(a*15))))
+        if rows:
+            for k in range(84):
+                f=bm.faces.new((rows[-1][k-1],rows[-1][k],row[k],row[k-1]))
+                f.smooth=True
+                for loop in f.loops:
+                    px,py,pz=loop.vert.co
+                    loop[uv].uv=((px-x)*5+.5,(py-y)*5+.5)
+        rows.append(row)
+    roundel(x,y,.843,.063,.012,'Canvas',n=56)
+    turned(x,y,.849,[(.001,0),(.065,-.003),(.061,.002),(.053,.004),(.001,.004)],'Canvas',56)
+    for k in range(13):
+        a=2.4*k
+        r=.081+.031*abs(sin(k*3.36))
+        roundel(x+r*cos(a),y+.8*r*sin(a),.817+.28*(r-.08),.0014+.0008*sin(k),.002,'Canvas',.74,8)
 
 group='Shell'
 box(0,4,-.11,8,8,.22,'Terrazzo')
@@ -104,21 +227,44 @@ for s in [-1,1]:
     box(s*3.6,-1.86,1.85,.48,.51,3.7,'Lime')
     for z,w,h,m in [(.45,.59,.9,'Jade'),(.09,.69,.18,'Dark'),(.95,.65,.105,'Porcelain'),(2.72,.64,.15,'Canvas')]:
         box(s*3.6,-1.86,z,w,w,h,m)
-    for i in range(16):
-        a,b=i*pi/32,(i+1)*pi/32
-        bm=parts.setdefault(('Arch','Lime'),bmesh.new())
-        arch=bmesh.ops.create_cube(bm,size=1)['verts']
-        for v in arch:
-            t=b if s*v.co.x>0 else a
-            v.co=(s*3.4*sin(t),-1.86+.43*v.co.y,3.94 if v.co.z>0 else 2.8+.85*cos(t))
-        bar((s*3.4*sin(a),-2.09,2.8+.85*cos(a)),(s*3.4*sin(b),-2.09,2.8+.85*cos(b)),.057,'Jade')
+    # One continuous rib avoids the visible elbows of short straight pipes.
+    bm=parts.setdefault(('Arch','Lime'),bmesh.new())
+    arc=[]
+    for i in range(57):
+        t=i*pi/112
+        x=s*3.4*sin(t)
+        z=2.8+.85*cos(t)
+        arc.append(((x,-2.088,z),.052))
+        row=[bm.verts.new((x,y,h)) for y,h in [
+            (-2.075,z),(-2.075,3.94),(-1.645,3.94),(-1.645,z)]]
+        if i:
+            for j in range(4):
+                face=(last[j-1],last[j],row[j],row[j-1])
+                f=bm.faces.new(face if s<0 else face[::-1])
+                f.smooth=j==0
+        last=row
+    group='Arch'
+    pipe(arc,'Jade',24)
+    pipe([((x,y-.023,z+.06),.012) for (x,y,z),radius in arc],'Brass',12)
     group='Windows'
     box(s*2.35,0,.39,2.9,.16,.78,'Jade')
     for i in range(4):
         x=s*(1.27+i*.72)
         box(x,0,1.77,.7,.012,1.95,'Glass')
-        box(x,-.095,.39,.6,.035,.56,'Dark')
-        box(x,-.12,.39,.51,.025,.47,'Jade')
+        # Separate glazing bead and thin compressed seal on both faces.
+        for side in (-1,1):
+            for u in (-.319,.319):
+                box(x+u,side*.016,1.78,.014,.022,1.91,'Ink')
+                box(x+u,side*.04,1.78,.026,.035,1.91,'Jade')
+            for h in (.861,2.252,2.331,2.714):
+                box(x,side*.019,h,.649,.026,.011,'Ink')
+                box(x,side*.04,h,.647,.031,.019,'Jade')
+        mould(x,-.084,.39,[(0,.609,.568,.017),(.012,.611,.573,.019),
+            (.024,.599,.557,.023),(.036,.559,.517,.018),
+            (.04,.516,.477,.017),(.038,.496,.456,.014),
+            (.029,.459,.417,.014)],'Jade',1)
+        rolled(x,-.114,.39,.459,.414,.009,.018,'Dark',1)
+        rolled(x,-.12,.39,.449,.405,.016,.015,'Jade',1)
     for i in range(5):
         box(s*(.91+i*.72),0,1.78,.063,.14,2.02,'Jade')
     for z in [.78,2.29,2.75]:
@@ -128,14 +274,31 @@ for s in [-1,1]:
     group='Shell'
 box(0,0,3.32,7.8,.21,1.13,'Paint')
 group='Compressor'
-box(2.57,-.33,3.32,1.04,.43,.61,'Ceiling')
-bar((2.4,-.556,3.32),(2.4,-.582,3.32),.245,'Ink')
-for i in range(-7,8):
-    t=i*.032
-    w=(.25**2-t*t)**.5
-    bar((2.4-w,-.589,3.32+t),(2.4+w,-.589,3.32+t),.007,'Chrome')
+rolled(2.57,-.33,3.32,1.04,.61,.43,.048,'Ceiling',1,edge=.013)
+rolled(2.57,-.555,3.32,1.019,.583,.024,.044,'Ceiling',1,edge=.011)
+bar((2.4,-.567,3.32),(2.4,-.59,3.32),.247,'Ink',64)
+for k in range(7):
+    a=k*2*pi/7
+    p=[(2.4+r*cos(a+t),-.596,3.32+r*sin(a+t)) for r,t in [
+        (.046,0),(.099,-.07),(.192,-.25),(.226,-.215),(.236,.084),
+        (.212,.212),(.156,.257),(.063,.437)]]
+    bm=parts.setdefault((group,'Dark'),bmesh.new())
+    bm.faces.new([bm.verts.new(v) for v in p])
+for k in range(8):
+    a=k*pi/4
+    bar((2.4,-.605,3.32),(2.4+.254*cos(a),-.605,3.32+.254*sin(a)),.005,'Chrome')
+for k in range(10):
+    r=.049+k*.022
+    pipe([((2.4+r*cos(a*pi/32),-.611,3.32+r*sin(a*pi/32)),.004 if k<9 else .008)
+          for a in range(65)],'Ceiling',8)
+bar((2.4,-.6,3.32),(2.4,-.621,3.32),.049,'Ceiling',36)
+rolled(2.899,-.571,3.476,.204,.086,.014,.011,'Jade',1)
 for i in range(6):
-    box(2.87,-.552,3.16+.044*i,.24,.03,.022,'Dark')
+    rolled(2.894,-.571,3.129+.044*i,.213,.022,.009,.009,'Ink',1)
+    rolled(2.894,-.577,3.138+.044*i,.211,.013,.018,.006,'Ceiling',1)
+for x in (2.101,2.762,3.022):
+    for h in (3.07,3.565):
+        bar((x,-.562,h),(x,-.576,h),.009,'Chrome')
 for x in (2.17,2.94):
     box(x,-.35,2.98,.066,.55,.065,'Dark')
     bar((x,-.55,2.97),(x,-.14,2.72),.02,'Dark')
@@ -143,8 +306,8 @@ for i in range(24):
     def cable(t):
         return (2.19-5.48*t,-.42,3.73-.38*sin(t*pi))
     bar(cable(i/24),cable((i+1)/24),.012,'Ink')
-for i in range(7):
-    box(0,-.13,2.78+i*.044,7.6,.06,.037,'Chrome')
+box(0,-.13,2.912,7.6,.054,.30,'Shutter')
+box(0,-.135,2.771,7.6,.064,.036,'Chrome')
 group='Fascia'
 box(0,-2.13,4.16,7.83,.19,1.04,'Dark')
 box(0,-2.237,4.16,7.69,.033,.9,'Rose')
@@ -164,13 +327,17 @@ for i in range(4):
     x,y=(-1.85 if i%2==0 else 1.85), (1.94 if i<2 else 4.42)
     shade(x,y,1.12)
     shade(x,y,.56)
-    roundel(x,y,.755,.56,.064,'Wood',n=48)
-    roundel(x,y,.79,.543,.012,'Spar',n=48)
+    turned(x,y,0,[(.42,.721),(.537,.721),(.556,.728),(.562,.737),(.562,.773),
+           (.558,.783),(.55,.789),(.52,.79),(.416,.77)],'Wood',80)
+    roundel(x,y,.786,.539,.02,'Spar',n=80)
+    turned(x,y,0,[(.536,.779),(.55,.78),(.548,.788),(.543,.794),(.536,.796)],'Spar',80)
     roundel(x,y,.39,.067,.7,'Chrome')
     for z,r,h in ((.105,.11,.046),(.668,.091,.039),(.704,.221,.036)):
         roundel(x,y,z,r,h,'Dark',n=36)
-    turned(x,y,0,[(.549,.762),(.562,.762),(.562,.774),(.549,.774)],'Brass',64)
-    roundel(x,y,.052,.32,.095,'Dark',.58)
+    turned(x,y,0,[(.549,.762),(.563,.762),(.563,.774),(.549,.774)],'Brass',64)
+    turned(x,y,0,[(.065,.005),(.318,.005),(.322,.014),(.318,.027),
+           (.304,.037),(.242,.058),(.167,.076),(.121,.098),(.104,.118),(.073,.121)],'Dark',64)
+    turned(x,y,0,[(.297,.022),(.321,.018),(.32,.026),(.303,.035)],'Chrome',64)
     for j in range(3):
         a=j*2*pi/3+.31*i
         u,v=x+.78*cos(a),y+.78*sin(a)
@@ -200,10 +367,7 @@ for i in range(4):
                          (.022,.185),(.022,.195),(.017,.195),(.016,.013)],sauce,28)
         roundel(u,v,1,.022,.04,'Brass')
         roundel(u,v,1.028,.011,.018,'Rose' if j else 'Ink',.6)
-        for h in (.861,.917):
-            roundel(u,v,h,.044,.006,'Jade' if j else 'Rose')
-        bar((u,v-.042,.889),(u,v-.045,.889),.019,'Rose' if j else 'Jade',20)
-        roundel(u,v,.89,.043,.072,'Canvas')
+        wrap(u,v,.89,.043,.074,2 if j else 1,i*.62-j*.85)
     holder=((.133,.29),(.296,.182),(-.148,.286),(-.296,.245))[i]
     hx,hy=x+holder[0],y+holder[1]
     turned(hx,hy,.798,[(.032,0),(.047,0),(.061,.15),(.053,.15),(.04,.016)],'Jade',24)
@@ -213,24 +377,22 @@ for i in range(4):
         roundel(hx,hy,h2,.051 if h2<.9 else .061,.007,'Brass')
     for j in range(7):
         bar((hx,hy,.82),(hx+.049*cos(j+i),hy+.049*sin(j+i),1.11+.012*sin(j)),.005,'Wood')
-    if i in (0,2):
+    if i==0:
+        dessert(x-.065,y-.106)
+        iced(x+.194,y+.056)
+        rolled(x-.282,y-.112,.799,.105,.219,.003,.004,'Ceiling')
+        for k in range(4):
+            bar((x-.29+.005*k,y-.022,.808),(x-.29+.005*k,y-.056,.807),.0016,'Chrome')
+        rolled(x-.282,y-.066,.807,.019,.022,.004,.005,'Chrome')
+        rolled(x-.282,y-.137,.807,.012,.131,.008,.005,'Chrome')
+    if i==2:
         bowl(x-.12,y-.21,.797)
-        if i==0:
-            roundel(x-.12,y-.21,.856,.095,.003,'Tea')
-            for k in range(5):
-                roundel(x-.12+.057*cos(k*1.25),y-.21+.057*sin(k*1.25),
-                        .862,.021,.023,'Canvas',.65,12)
         for k in range(2):
             box(x+.1+k*.02,y-.19,.802,.009,.254,.01,'Wood',.22)
-    if i in (1,2):
-        u,v=x+.02,y-.26 if i==1 else y+.065
-        roundel(u,v,.802,.075,.009,'Wood')
-        roundel(u,v,.899,.047,.187,'Glass',1.2)
-        roundel(u,v,.874,.043,.132,'Tea',1.17)
-        bar((u,v,.875),(u+.06,v+.02,1.064),.004,'Rose')
-        for j in range(3):
-            box(u+.021*cos(j*2.1),v+.021*sin(j*2.1),.942,.029,.029,.023,'Canvas',j)
-        shade(u,v,.12,.797)
+    if i==1:
+        iced(x+.02,y-.26)
+    if i==2:
+        iced(x+.04,y+.063)
     if i==3:
         for j in range(3):
             box(x-.125,y-.14,.799+j*.004,.29,.175,.004,'Ceiling',-.2+j*.19)
@@ -254,12 +416,18 @@ box(.08,7.82,1,4.23,.55,.04,'Spar')
 # Back kitchen tiled splashback, worktop and base cabinets.
 box(0,10.18,1.625,7.5,.06,1.5,'Glaze')
 box(0,10.145,2.28,7.5,.02,.069,'Jade')
-box(0,9.85,.41,7.42,.68,.82,'Dark')
-box(0,9.84,.86,7.5,.75,.08,'Chrome')
+# Cabinet carcass stays open below the sinks.
+box(0,9.85,.315,7.42,.68,.63,'Dark')
+box(0,9.521,.723,7.415,.052,.19,'Dark')
+for a,b in ((-3.75,1.33),(2.57,3.75)):
+    box((a+b)/2,9.84,.86,b-a,.75,.08,'Chrome')
+for a,b in ((9.465,9.568),(10.092,10.215)):
+    box(1.95,(a+b)/2,.86,1.24,b-a,.08,'Chrome')
 for i in range(12):
     x=(i-5.5)*.615
     box(x,9.49,.46,.596,.042,.7,'Jade')
-    box(x,9.446,.72,.155,.046,.023,'Chrome')
+    pipe([((x+a,b,.72),.009) for a,b in [(-.091,9.48),(-.091,9.444),(-.087,9.436),
+          (-.079,9.432),(.079,9.432),(.087,9.436),(.091,9.444),(.091,9.48)]],'Chrome')
 for z in (1.64,2.12):
     box(.35,9.96,z,5.8,.42,.04,'Chrome')
     for x in (-2.34,-.55,1.22,3.04):
@@ -268,27 +436,47 @@ for z in (1.64,2.12):
         x=-2.24+.29*i
         if i in ((2,5,10,11,15) if z<2 else (0,1,7,13,14)): continue
         h=.165+.048*(i%4)
-        roundel(x,9.87,z+.02+h/2,.086,h,'Tea' if i%3 else 'Porcelain')
-        roundel(x,9.87,z+.02+h,.088,.032,'Rose' if i%4 else 'Jade')
-        roundel(x,9.87,z+.09,.087,.085,'Canvas' if i%2 else 'Tile')
-        # Distinct stock markings rather than unprinted cylinders.
-        for h2 in (.054,.127):
-            roundel(x,9.87,z+h2,.088,.006,'Jade' if i%2 else 'Rose')
-        bar((x,9.784,z+.09),(x,9.776,z+.09),.028,'Rose' if i%2 else 'Dark',20)
-        for k in range(3):
-            box(x+.038,9.789,z+.102-k*.011,.023,.008,.004,'Tea')
+        # Rolled seam, crimped neck and printed paper sleeve.
+        base=z+.02
+        turned(x,9.87,base,[(.01,0),(.079,0),(.084,.003),(.085,.014),
+               (.085,h-.018),(.08,h-.009),(.079,h),(.073,h),(.071,.013)],'Tea' if i%3 else 'Porcelain',32)
+        shade(x,9.87,.149,base+.001)
+        wrap(x,9.87,base+h*.469,.086,h*.733,(i//3+int(z>2))%4,.393*sin(i*5+z),32)
+        roundel(x,9.87,base+.006,.086,.009,'Brass',n=32)
+        roundel(x,9.87,base+h-.008,.087,.021,'Rose' if i%4 else 'Jade',n=32)
+        roundel(x,9.87,base+h+.002,.082,.006,'Brass',n=32)
         if i%3==0:
-            roundel(x,9.87,z+.047+h,.031,.028,'Brass',1.24,16)
-# Sink and curved tap.
+            roundel(x,9.87,z+.036+h,.024,.028,'Dark',1.24,20)
+# Draining board with real holes for the pressed bowls. Outer rectangular
+# bridge pieces meet the flanges at the tangent. Clear inside the cabinet.
 for x in (1.64,2.26):
-    box(x,9.83,.906,.57,.46,.014,'Ink')
-    box(x,9.83,.914,.52,.40,.008,'Dark')
-for k in range(12):
-    def tap(t):
-        return (1.95,9.94+.136*cos(t),1.18+.14*sin(t))
-    bar(tap(k*pi/12),tap((k+1)*pi/12),.014,'Chrome')
-bar((1.95,10.076,.89),tap(0),.02,'Chrome')
-bar(tap(pi),(1.95,9.804,1.12),.016,'Chrome')
+    # Outside (top) to inside (bottom). Face winding points into the basin.
+    mould(x,9.83,0,[(.898,.627,.533,.005),(.902,.623,.528,.009),
+           (.905,.59,.479,.04),(.909,.566,.467,.044),(.908,.55,.451,.041),
+           (.902,.531,.432,.046),(.889,.516,.416,.049),(.765,.488,.39,.059),
+           (.734,.472,.372,.062),(.718,.43,.33,.067),(.713,.39,.29,.071),
+           (.707,.112,.111,.055),(.705,.091,.091,.045)],'Chrome',open_start=True)
+    roundel(x,9.83,.71,.044,.009,'Dark')
+    turned(x,9.83,.712,[(.028,0),(.042,0),(.041,.004),(.031,.005)],'Chrome',28)
+    for i in range(-2,3):
+        box(x+i*.009,9.83,.716,.003,.053-abs(i)*.005,.003,'Chrome')
+# Back splash, folded edge and stainless drip grooves.
+box(0,10.135,.94,7.49,.023,.097,'Chrome')
+bar((-3.74,9.477,.895),(3.74,9.477,.895),.011,'Chrome')
+for k in range(10):
+    rolled(2.638+k*.048,9.832,.902,.014,.366,.007,.006,'Chrome')
+for x in (1.819,2.081):
+    roundel(x,10.047,.921,.042,.043,'Chrome',.71)
+    roundel(x,10.047,.955,.021,.031,'Chrome')
+    rolled(x,10.047,.978,.12,.028,.022,.012,'Chrome')
+    roundel(x,10.047,.992,.012,.006,'Rose' if x<1.9 else 'Jade')
+roundel(1.95,10.048,.916,.046,.031,'Chrome',.86)
+roundel(1.95,10.048,.964,.028,.071,'Chrome',.79)
+pipe([((1.95,10.048,.981),.018)]+[
+    ((1.95,9.915+.133*cos(i*pi/24),1.172+.14*sin(i*pi/24)),.015)
+    for i in range(25)]+[((1.95,9.782,1.112),.015)],'Chrome')
+roundel(1.95,9.782,1.115,.021,.038,'Chrome')
+roundel(1.95,9.782,1.093,.017,.007,'Ink')
 # Tea boiler, level tube, fittings, drip tray, kettles.
 # Under-shelf fluorescent strips, wall clips and utensil rail.
 for x in (-1.59,.06,1.71):
@@ -301,18 +489,42 @@ for j,x in enumerate((-1.79,-1.6,-1.19,-.92,-.73)):
     z=1.104+.048*sin(j)
     bar((x,10.014,z),(x,10.032,1.453),.012,'Chrome')
     bar((x,10.024,1.327),(x,10.032,1.446),.019,'Wood')
-    bar((x,10.012,z),(x,9.977,z),.059,'Chrome',24)
+    # Roll the lip of the ladle and hollow its bowl out towards the pass.
+    bm=parts.setdefault((group,'Chrome'),bmesh.new())
+    radius=.052+.008*cos(j*2)
+    section=[(.008,.038),(.41,.036),(.73,.027),(.92,.013),(1,0),(1.01,-.004),
+             (.96,-.005),(.903,.009),(.72,.022),(.41,.031),(.008,.033)]
+    rows=[]
+    for r,d in section:
+        row=[bm.verts.new((x+radius*r*cos(k*pi/16),9.975+d,z+radius*r*sin(k*pi/16))) for k in range(32)]
+        if rows:
+            prev=rows[-1]
+            for k in range(32):
+                bm.faces.new((prev[k-1],prev[k],row[k],row[k-1])).smooth=True
+        rows.append(row)
     if j%2:
-        bar((x,9.976,z),(x,9.971,z),.046,'Ink',24)
+        for k in range(8):
+            a=k*pi/4
+            u,v=x+.021*cos(a),z+.021*sin(a)
+            bar((u,10.006,v),(u,10.002,v),.004,'Ink')
 for x in (.08,.31,.53):
     for j in range(4):
-        roundel(x,9.78,.916+j*.023,.066,.03,'Porcelain',1.55)
+        turned(x,9.78,.901+j*.014,[(.037,0),(.052,0),(.056,.007),(.092,.021),
+              (.101,.029),(.101,.034),(.098,.035),(.076,.023),(.042,.013),(.037,.01)],'Porcelain',32)
+        roundel(x,9.78,.909+j*.014,.044,.007,'Porcelain',n=32)
+    shade(x,9.78,.139,.901)
 group='TeaBar'
-box(-1.46,7.82,1.055,.78,.48,.07,'Ink')
-roundel(-1.54,7.84,1.47,.218,.76,'Chrome',n=48)
-for z,r,h,m in [(1.13,.225,.09,'Dark'),(1.81,.228,.043,'Brass'),
-                (1.86,.235,.04,'Chrome'),(1.906,.052,.063,'Ink')]:
-    roundel(-1.54,7.84,z,r,h,m,n=48)
+rolled(-1.46,7.82,1.055,.78,.48,.07,.046,'Ink',edge=.009)
+turned(-1.54,7.84,0,[(.028,1.09),(.203,1.09),(.216,1.11),(.218,1.128),(.218,1.78),
+       (.215,1.805),(.205,1.82),(.196,1.817),(.191,1.155),(.028,1.155)],'Chrome',64)
+for z,r,h,m in [(1.13,.225,.09,'Dark'),(1.182,.22,.009,'Chrome'),(1.81,.228,.028,'Brass')]:
+    turned(-1.54,7.84,z,[(r-.009,-h*.5),(r-.002,-h*.5),(r,-h*.25),
+        (r,h*.25),(r-.002,h*.5),(r-.009,h*.5)],m,64)
+turned(-1.54,7.84,1.82,[(.038,0),(.229,0),(.234,.009),(.234,.019),(.231,.024),
+       (.169,.042),(.094,.058),(.029,.058),(.023,.042)],'Chrome',64)
+roundel(-1.54,7.84,1.906,.052,.063,'Ink',.92,n=48)
+for dx in (-1,1):
+    rolled(-1.54+dx*.233,7.831,1.716,.064,.153,.039,.018,'Ink')
 for z in (1.3,1.74):
     bar((-1.665,7.69,z),(-1.665,7.61,z),.021,'Brass')
 bar((-1.665,7.61,1.3),(-1.665,7.61,1.74),.012,'Tile')
@@ -338,22 +550,17 @@ def teapot(x,y,r):
         return (x+a*r,y,1.021+h*r)
     handle=[(.762,1.782),(1.16,1.863),(1.34,1.804),(1.415,1.67),
             (1.41,1.50),(1.29,.716),(1.19,.621),(.951,.62)]
-    for i,(a,b) in enumerate(zip(handle,handle[1:])):
-        bar(point(*a),point(*b),r*(.079 if i in (0,6) else .109),'Chrome' if i in (0,6) else 'Ink')
-    for a,b in ((.829,1.72),(.974,.662)):
+    pipe([(point(a,b),r*.108) for a,b in handle],'Ink')
+    for a,b in ((.807,1.773),(.965,.626)):
+        bar(point(a-.078,b),point(a+.071,b),.016,'Chrome',24)
         for sign in (-1,1):
-            bar(point(a,b),(x+a*r,y+sign*r*.21,1.021+b*r),.004,'Brass')
-    spout=[(-.704,.635,.344),(-1.062,.797,.305),(-1.278,1.022,.228),
-           (-1.46,1.507,.159),(-1.618,1.846,.139),(-1.79,1.986,.152)]
-    for (a,b,c),(e,f,g) in zip(spout,spout[1:]):
-        start=Vector(point(a,b))
-        end=Vector(point(e,f))
-        v=end-start
-        bm=parts.setdefault((group,'Chrome'),bmesh.new())
-        transform=Matrix.Translation((start+end)*.5) @ v.to_track_quat('Z','Y').to_matrix().to_4x4()
-        bmesh.ops.create_cone(bm,segments=20,radius1=r*c,radius2=r*g,depth=v.length+.004,
-                              cap_ends=True,matrix=transform)
-    bar(point(-1.8,1.994),point(-1.822,2.012),r*.112,'Ink')
+            bar(point(a,b),(x+a*r,y+sign*r*.157,1.021+b*r),.004,'Brass')
+    spout=[(-.704,.635,.344),(-.936,.722,.341),(-1.062,.797,.305),
+           (-1.203,.919,.257),(-1.278,1.022,.228),(-1.46,1.507,.159),
+           (-1.561,1.756,.145),(-1.618,1.846,.139),(-1.706,1.929,.145),
+           (-1.79,1.986,.167),(-1.82,2.003,.154)]
+    pipe([(point(a,b),c*r) for a,b,c in spout],'Chrome',24)
+    bar(point(-1.82,2.003),point(-1.838,2.013),r*.124,'Ink',24)
     shade(x,y,r*1.34,1.022)
 teapot(-.913,7.737,.113)
 teapot(-.49,7.843,.087)
@@ -362,8 +569,9 @@ box(.08,7.62,2.196,4.24,.067,.065,'Dark')
 for i,x in enumerate((-.32,-.18,-.04,.1,.83,.97,1.11)):
     box(x,7.609,2.084,.12,.008,.206,'Ceiling' if i%3 else 'Canvas')
     box(x,7.596,2.17,.04,.034,.045,'Chrome')
-    for k in range(4):
-        box(x,7.602,2.123-k*.026,.069+.02*cos(i+k),.005,.005,'Tea')
+    for k in range(3):
+        box(x-.009,7.603,2.112-k*.027,.059+.02*cos(i+k),.004,.002,'Cotton')
+        box(x+.036,7.603,2.112-k*.027,.012,.004,.003,'Tea')
 for x in (-1.18,1.25):
     box(x,7.48,2.286,1.4,.24,.085,'Jade')
     box(x,7.47,2.238,1.29,.148,.019,'Lamp')
@@ -388,17 +596,17 @@ for i in range(31):
     box(-1.81+i*.152,5.99,.54,.127,.035,.91,'Wood')
 for z in (.123,.968):
     box(.46,5.957,z,4.76,.075,.057,'Jade')
-box(.46,6.38,1.055,4.88,.91,.083,'Spar')
-box(.46,5.913,1.05,4.89,.03,.034,'Brass')
+rolled(.46,6.38,1.055,4.88,.91,.083,.079,'Spar',edge=.013)
+rolled(.46,6.38,1.05,4.889,.92,.019,.08,'Brass')
 for x in (-1.37,.43,2.24):
     box(x,5.939,.739,.77,.049,.295,'Brass')
     box(x,5.907,.739,.73,.026,.262,'Jade')
 # Cold case with recessed shelves, stock gaps, seal strips and condenser grille.
 group='Cooler'
-box(-2.9,7.29,1.11,1.24,.67,2.22,'Porcelain')
+rolled(-2.9,7.29,1.11,1.24,.67,2.22,.038,'Porcelain',edge=.014)
 box(-2.9,6.94,1.12,1.15,.04,1.79,'Dark')
 for z in (.151,2.111):
-    box(-2.9,6.73,z,1.24,.49,.258,'Porcelain')
+    rolled(-2.9,6.73,z,1.24,.49,.258,.029,'Porcelain',edge=.013)
 box(-2.9,6.469,2.111,1.16,.036,.197,'Jade')
 for k in range(6):
     box(-2.95,6.475,.076+k*.03,.96,.03,.016,'Ink')
@@ -414,110 +622,290 @@ for j in (-1,1):
             x=-3.076+j*.269+.117*k
             m=['Tea','Jade','Rose','Canvas','Cotton'][(i+j)%5]
             h=.15 if i%2 else .182
-            roundel(x,6.64,z+.012+h/2,.042,h,m,n=16)
-            roundel(x,6.64,z+.094,.043,.073,'Canvas' if i%2 else 'Ceiling',n=16)
-            roundel(x,6.64,z+.026+h,.042,.028,m,.52,n=16)
-            roundel(x,6.64,z+.056+h,.022,.036,'Brass' if i%2 else 'Rose',n=16)
+            base=z+.012
+            turned(x,6.64,base,[(.009,0),(.032,0),(.04,.006),(.042,.013),
+                (.042,h-.019),(.04,h-.008),(.031,h+.003),(.022,h+.012),
+                (.019,h+.024),(.019,h+.047),(.015,h+.047),(.011,.015)],m,24)
+            shade(x,6.64,.079,base+.001)
+            wrap(x,6.64,base+.076,.0429,.091,i+int(j>0),.22*sin(k*2.3+i),24)
+            roundel(x,6.64,base+h+.048,.022,.019,'Brass' if i%2 else 'Rose')
+            roundel(x,6.64,base+h+.031,.021,.006,'Chrome')
     box(-2.9+j*.277,6.506,1.125,.54,.012,1.732,'Glass')
     for offset in (.022,.536):
         box(-2.9+j*offset,6.491,1.125,.037,.047,1.73,'Ink')
     for z in (.864,1.384):
         box(-2.9+j*.068,6.456,z,.033,.104,.034,'Chrome')
-    box(-2.9+j*.068,6.396,1.124,.033,.036,.55,'Chrome')
+    x=-2.9+j*.068
+    pipe([((x,y,h),r) for y,h,r in [(6.443,.864,.016),(6.416,.864,.017),
+          (6.399,.87,.017),(6.392,.887,.017),(6.392,1.361,.017),(6.399,1.378,.017),
+          (6.416,1.384,.017),(6.443,1.384,.016)]],'Chrome')
+    for h in (.363,1.867):
+        rolled(-2.9+j*.546,6.453,h,.055,.099,.026,.011,'Chrome',1)
+        roundel(-2.9+j*.566,6.442,h,.012,.109,'Ink')
+    for h in (.29,1.963):
+        box(-2.9+j*.279,6.482,h,.522,.045,.021,'Ink')
+# Recessed cooler service door, condenser vents, warranty plate and fasteners.
+group='Maintenance'
+for z in (.11,.561,1.982,2.186):
+    box(-2.273,7.054,z,.016,1.051,.014,'Chrome')
+for y in (6.54,7.56):
+    box(-2.275,y,1.147,.013,.019,2.09,'Chrome')
+    for z in (.19,.51,1.855,2.13):
+        bar((-2.266,y,z),(-2.259,y,z),.008,'Ink')
+for z in (.327,2.071):
+    for k in range(9 if z<1 else 3):
+        h=z+(.04 if z<1 else .042)*(k-(4 if z<1 else 1))
+        for y in (6.832,7.269):
+            box(-2.277,y,h,.016,.366,.023,'Dark')
+            box(-2.263,y,h+.009,.023,.371,.012,'Ceiling')
+box(-2.271,7.228,1.568,.016,.384,.262,'Chrome')
+box(-2.261,7.228,1.569,.008,.369,.244,'Porcelain')
+box(-2.255,7.228,1.646,.006,.335,.062,'Jade')
+for k in range(4):
+    box(-2.256,7.212,1.597-.027*k,.005,.281+.018*sin(k),.006,'Ink')
+for h in (.631,1.921):
+    for y in (6.646,7.452):
+        bar((-2.285,y,h),(-2.269,y,h),.011,'Chrome')
+# Sliding supply cupboards open onto the staff side. Lipped tracks, overlapping
+# panels and flush pulls stay inside the old countertop footprint.
+group='Underbar'
+for z in (.135,.94):
+    rolled(.46,6.77,z,4.67,.039,.047,.009,'Chrome')
+for k in range(8):
+    x=-1.57+.58*k
+    y=6.759+.018*(k%2)
+    rolled(x,y,.539,.574,.748,.023,.016,'Jade',-1)
+    rolled(x,y+.012,.539,.519,.694,.009,.018,'Dark',-1)
+    rolled(x,y+.019,.539,.51,.687,.012,.018,'Cotton',-1)
+    u=x+(.183 if k%2 else -.183)
+    rolled(u,y+.024,.742,.07,.148,.016,.029,'Chrome',-1)
+    rolled(u,y+.032,.742,.051,.128,.012,.023,'Ink',-1)
+    bar((u,y+.042,.689),(u,y+.042,.795),.007,'Chrome')
+# A silvered wall mirror, with old ivory framing and a brass glazing bead.
+# Both side posts stand within the wall skirting width.
+group='LookingGlass'
+box(-3.722,3.018,2.504,.009,3.531,1.327,'Glass')
+for z in (1.819,3.189):
+    box(-3.754,3.018,z,.073,3.679,.113,'Wood')
+    box(-3.712,3.018,z,.032,3.623,.067,'Jade')
+    bar((-3.691,1.246,z),(-3.691,4.79,z),.011,'Brass')
+for y in (1.224,4.812):
+    box(-3.754,y,2.507,.075,.105,1.438,'Wood')
+    box(-3.712,y,2.507,.031,.066,1.431,'Jade')
+    bar((-3.691,y,1.819),(-3.691,y,3.189),.011,'Brass')
+    for z in (1.821,3.19):
+        bar((-3.709,y,z),(-3.683,y,z),.022,'Brass')
+for u in (-1,1):
+    for h in (-1,1):
+        y=3.018+u*1.692
+        z=2.504+h*.583
+        for k in range(2):
+            bar((-3.711,y-.025*k*u,z-.025*k*h),(-3.711,y-(.38-.072*k)*u,z-.025*k*h),.004,'Brass')
+            bar((-3.711,y-.025*k*u,z-.025*k*h),(-3.711,y-.025*k*u,z-(.33-.061*k)*h),.004,'Brass')
+        bar((-3.715,y-.071*u,z-.071*h),(-3.707,y-.071*u,z-.071*h),.017,'Brass')
+for y in (1.41,4.626):
+    box(-3.754,y,3.388,.051,.089,.183,'Jade')
+    bar((-3.744,y,3.431),(-3.48,y,3.592),.016,'Dark')
+    bar((-3.48,y,3.592),(-3.48,y,3.532),.016,'Dark')
+rolled(-3.48,3.018,3.51,.173,3.392,.079,.063,'Jade',edge=.01)
+bar((-3.482,1.371,3.47),(-3.482,4.665,3.47),.034,'Lamp',24)
 # Glazed hot cabinet, two trays of scored buns.
 group='Bakery'
-box(-1.29,6.245,1.173,1.15,.538,.15,'Jade')
-box(-1.29,6.245,1.842,1.18,.56,.077,'Jade')
+rolled(-1.29,6.245,1.173,1.15,.538,.15,.05,'Jade',edge=.012)
+rolled(-1.29,6.245,1.114,1.153,.541,.011,.049,'Brass')
+rolled(-1.29,6.245,1.242,1.16,.546,.018,.049,'Chrome')
+rolled(-1.29,6.245,1.849,1.18,.56,.095,.061,'Jade',edge=.021)
+rolled(-1.29,6.245,1.819,1.183,.562,.009,.062,'Brass')
 box(-1.29,6.222,1.796,1.042,.372,.024,'Lamp')
 for x in (-1.842,-.738):
     for y in (5.995,6.495):
         box(x,y,1.532,.038,.041,.598,'Brass')
     box(x,6.245,1.532,.01,.485,.578,'Glass')
+group='Display'
 box(-1.29,5.994,1.532,1.07,.008,.565,'Glass')
+group='Bakery'
 for i,z in enumerate((1.265,1.538)):
-    box(-1.29,6.245,z,1.077,.462,.028,'Chrome')
+    mould(-1.29,6.245,z,[(-.013,1.062,.428,.03),(-.01,1.069,.446,.032),
+          (.014,1.077,.462,.032),(.019,1.079,.464,.032),(.022,1.073,.46,.032),
+          (.005,1.059,.435,.029),(.002,1.039,.417,.026)],'Chrome')
     box(-1.29,6.014,z+.017,1.072,.026,.05,'Porcelain')
     for k in range(5-i):
         for row in range(2):
             if (i,k,row) in [(0,1,0),(0,4,1),(1,0,0)]: continue
             x,y=-1.7+k*.204+.01*sin(k*5+row),6.137+row*.211
-            # Baked crown with a scored diamond crust.
-            roundel(x,y,z+.04,.071,.049,'Wood',1.17,28)
-            bm=parts.setdefault((group,'Canvas'),bmesh.new())
+            if i:
+                # Steamed custard buns with a yellow centre mark.
+                r=.074+.005*sin(k+row)
+                turned(x,y,z+.003,[(.008,0),(.054,0),(.066,.009),(.073,.026),
+                    (r,.049),(r*.89,.071),(r*.66,.086),(.027,.094),
+                    (.008,.094),(.003,.09)],'Ceiling',40)
+                roundel(x,y,z+.096,.011,.004,'Canvas')
+                shade(x,y,.107,z+.003)
+                continue
+            # Each bun has a browned, fissured crown over one continuous loaf.
+            phase=2.1*k+row+3*i
+            rx=.082+.004*cos(phase)
+            ry=.078+.003*sin(phase)
+            bm=parts.setdefault((group,'Crust'),bmesh.new())
+            uv=bm.loops.layers.uv.verify()
             rows=[]
-            for j in range(10):
-                phi=j*pi/20
+            def bunrow(radius,h,score):
                 rowverts=[]
-                for t in range(40):
-                    u,v=cos(phi)*cos(t*pi/20),cos(phi)*sin(t*pi/20)
-                    depth=.0026*(cos(9*(u+v)) + cos(9*(u-v)))
-                    rowverts.append(bm.verts.new((x+u*.087,y+v*.084,z+.063+.057*sin(phi)+depth)))
-                if j:
-                    for k2 in range(40):
-                        bm.faces.new((rows[-1][k2-1],rows[-1][k2],rowverts[k2],rowverts[k2-1])).smooth=True
+                for t in range(48):
+                    a=t*pi/24+phase
+                    r=radius*(1+.024*sin(a*3+phase)+.011*cos(a*7))
+                    u,v=r*cos(a),r*sin(a)
+                    cell=abs(cos(5.92*(u+v)+.26*sin(7*v))*cos(5.92*(u-v)+.31*cos(6*u)))
+                    depth=score*(.009*cell**.41+.0019*sin(13*u+7*v)+.002*sin(6*u-6*v))
+                    rowverts.append(bm.verts.new((x+u*rx,y+v*ry,z+h+depth)))
+                if rows:
+                    for t in range(48):
+                        face=bm.faces.new((rows[-1][t-1],rows[-1][t],rowverts[t],rowverts[t-1]))
+                        face.smooth=True
+                        for loop in face.loops:
+                            px,py,pz=loop.vert.co
+                            loop[uv].uv=((px-x)/rx*.445+.5,(py-y)/ry*.445+.5)
                 rows.append(rowverts)
-            bm.faces.new(rows[-1]).smooth=True
+            for radius,h,s in ((.62,.003,0),(.765,.004,0),(.852,.012,0),(.945,.035,0),
+                      (.926,.044,.273),(.991,.046,.52),(1,.05,.66)):
+                bunrow(radius,h,s)
+            for j in range(1,19):
+                phi=j*pi/38
+                bunrow(cos(phi),.05+.056*sin(phi),1)
+            for verts in (rows[0][::-1],rows[-1]):
+                f=bm.faces.new(verts)
+                for loop in f.loops:
+                    px,py,pz=loop.vert.co
+                    loop[uv].uv=((px-x)/rx*.445+.5,(py-y)/ry*.445+.5)
+            shade(x,y,.123,z+.003)
+    # Price channel at tray height with a clip at either end.
+    rolled(-1.302,5.999,z+.033,.281,.063,.011,.004,'Jade',1)
+    for x in (-1.453,-1.152):
+        rolled(x,6.004,z+.027,.014,.056,.019,.004,'Brass',1)
 # Used trays, nested dishes, napkin dispenser.
 for x,n in ((2.18,4),(2.48,2)):
     for k in range(n):
         bowl(x,6.33,1.097+.031*k)
-box(1.58,6.22,1.195,.291,.185,.198,'Chrome')
+rolled(1.58,6.22,1.194,.291,.185,.194,.029,'Chrome',edge=.014)
+rolled(1.58,6.22,1.115,.294,.189,.013,.032,'Ink')
+rolled(1.58,6.22,1.267,.293,.186,.009,.032,'Dark')
+rolled(1.58,6.22,1.286,.296,.191,.024,.035,'Chrome',edge=.009)
 box(1.58,6.22,1.298,.202,.031,.012,'Ink')
 box(1.58,6.22,1.335,.161,.008,.072,'Ceiling',.08)
-# Small countertop register with a raised customer display, cash drawer and receipt slot.
+# Enamel till on a steel cash drawer, controls face the staff aisle (+Y).
 group='Register'
-box(.385,6.233,1.157,.484,.438,.12,'Jade')
-for x in (.181,.581):
-    for z in (1.14,1.19):
-        bar((x,5.991,z),(x,5.988,z),.005,'Ink')
-for k in range(12):
-    box(.433+k*.012,6.021,1.278,.006,.012,.042,'Dark')
-box(.451,6.022,1.242,.298,.008,.008,'Chrome')
-box(.336,6.016,1.288,.061,.009,.022,'Brass')
-for k in range(3):
-    bar((.431+k*.022,6.025,1.313),(.431+k*.022,6.012,1.313),.004,'Lamp' if k==0 else 'Jade')
-box(.385,6.006,1.161,.439,.025,.084,'Chrome')
-box(.385,5.99,1.17,.16,.016,.019,'Ink')
-box(.385,6.22,1.218,.489,.437,.024,'Ink')
-roundel(.276,6.135,1.318,.019,.19,'Chrome')
-box(.276,6.112,1.44,.235,.071,.107,'Ink')
-box(.276,6.078,1.44,.223,.007,.095,'Chrome')
-box(.276,6.067,1.494,.239,.045,.009,'Dark')
-roundel(.276,6.135,1.264,.032,.064,'Dark')
-roundel(.276,6.135,1.296,.03,.012,'Brass')
-for x in (.163,.389):
-    bar((x,6.081,1.439),(x,6.072,1.439),.004,'Brass')
-box(.276,6.073,1.44,.21,.011,.082,'Dark')
-box(.215,6.351,1.274,.122,.124,.112,'Ceiling')
-box(.215,6.35,1.331,.093,.012,.009,'Ink')
-box(.215,6.35,1.374,.072,.003,.082,'Porcelain')
+for x in (.192,.578):
+    for y in (6.057,6.397):
+        roundel(x,y,1.106,.023,.018,'Ink',.92)
+        shade(x,y,.052,1.098)
+rolled(.385,6.232,1.168,.482,.451,.109,.031,'Dark',edge=.007)
+rolled(.385,6.232,1.219,.488,.453,.014,.032,'Chrome')
+rolled(.385,6.232,1.229,.467,.436,.012,.029,'Ink')
+for s in (-1,1):
+    # Split front with a rebated mail slot on the operator side.
+    y=6.232-s*.224
+    rolled(.385,y,1.168,.428,.087,.012,.012,'Ink',s)
+    rolled(.385,y-s*.005,1.168,.419,.08,.012,.011,'Cotton',s)
+    for x in (.2,.57):
+        bar((x,y-s*.01,1.169),(x,y-s*.014,1.169),.004,'Chrome',16)
+    if s<0:
+        rolled(.395,y+.012,1.179,.238,.012,.008,.005,'Ink',s)
+        bar((.239,y+.01,1.17),(.239,y+.018,1.17),.015,'Chrome',24)
+        box(.239,y+.019,1.17,.003,.002,.017,'Ink')
+    else:
+        rolled(.306,y-.011,1.171,.124,.034,.003,.005,'Brass',s)
+        for k in range(6):
+            box(.446+.014*k,y-.011,1.173,.007,.003,.024,'Dark')
+# The stepped shroud wraps the sloping keyboard deck.
+mould(.385,6.23,0,[(1.234,.445,.398,.034),(1.242,.456,.41,.036),
+       (1.257,.461,.414,.037),(1.288,.453,.401,.036),(1.302,.433,.388,.034)],'Cotton')
+rolled(.385,6.212,1.303,.431,.368,.025,.033,'Dark',pitch=-.18)
+rolled(.385,6.212,1.312,.423,.361,.026,.032,'Cotton',pitch=-.18)
+rolled(.449,6.269,1.317,.257,.236,.021,.016,'Ink',pitch=-.18)
+for j in range(5):
+    for i in range(6):
+        if (j,i)==(4,1):continue
+        wide=(j,i)==(4,0)
+        x=.349+i*.04+(.02 if wide else 0)
+        y=6.183+j*.044
+        z=1.334-.182*(y-6.269)
+        colour='Rose' if i==5 else 'Jade' if i==4 or j==0 else 'Porcelain'
+        w=.076 if wide else .036
+        mould(x,y,z,[(-.013,w,.039,.006),(.005,w,.039,.006),
+              (.013,w-.006,.032,.004),(.014,w-.009,.029,.003)],colour,n=3,pitch=-.18)
 
-box(.452,6.215,1.28,.32,.38,.105,'Cotton')
-box(.452,6.085,1.341,.25,.089,.026,'Dark')
-for row in range(4):
-    for col in range(5):
-        box(.342+col*.055,6.178+row*.05,1.34,.045,.042,.023,
-            'Rose' if col==4 else 'Ceiling' if row else 'Jade')
-for i in range(3):
-    box(.91,6.21,1.102+i*.006,.33,.23,.005,'Porcelain',.03+i*.08)
-bar((.78,6.13,1.125),(1,6.18,1.125),.008,'Ink')
-for i in range(9):
-    box(1.025,6.20+i*.009,1.119,.035+.02*sin(i),.003,.001,'Dark')
+# Hinged printer lid and curling duplicate receipt.
+rolled(.244,6.263,1.335,.132,.254,.064,.021,'Dark',pitch=-.18)
+rolled(.244,6.262,1.348,.129,.251,.055,.021,'Ceiling',edge=.009,pitch=-.18)
+rolled(.244,6.26,1.378,.099,.017,.009,.006,'Ink',pitch=-.18)
+for i in range(13):
+    a,b=i/13,(i+1)/13
+    def slip(t):
+        return (6.258-.051*t*t,1.379+.109*t-.018*t*t)
+    ya,za=slip(a)
+    yb,zb=slip(b)
+    bm=parts.setdefault((group,'Porcelain'),bmesh.new())
+    v1,v2=[bm.verts.new((x,yb,zb)) for x in (.205,.283)]
+    if i==0:v3,v4=[bm.verts.new((x,ya,za)) for x in (.205,.283)]
+    bm.faces.new((v3,v1,v2,v4)).smooth=True
+    v3,v4=v1,v2
+    if i in (2,3,4,6,8,9,11):
+        bar((.216,yb+.0008,zb),(.261+.01*sin(i),yb+.0008,zb),.0008,'Ink',6)
+# Tilted operator display, inside a contrasting rubber surround.
+rolled(.449,6.106,1.381,.27,.115,.102,.021,'Jade',edge=.012)
+rolled(.449,6.163,1.394,.239,.065,.012,.011,'Ink',-1)
+for k in range(16):
+    rolled(.353+k*.013,6.105,1.433,.005,.048,.004,.002,'Dark')
+# Customer VFD on a swivelling collar.
+for z,r,h,m in ((1.357,.032,.036,'Dark'),(1.379,.027,.013,'Brass'),
+                (1.419,.019,.082,'Chrome'),(1.45,.026,.03,'Ink')):
+    roundel(.276,6.092,z,r,h,m,n=32)
+mould(.276,6.111,1.485,[(0,.178,.086,.023),(.009,.219,.102,.026),
+      (.022,.241,.112,.024),(.04,.244,.115,.022),(.044,.24,.112,.021)],'Jade',1)
+rolled(.276,6.066,1.485,.241,.113,.006,.021,'Chrome',1)
+rolled(.276,6.061,1.485,.235,.107,.009,.02,'Ink',1)
+rolled(.276,6.056,1.485,.211,.083,.004,.012,'Dark',1)
+rolled(.276,6.053,1.485,.206,.079,.003,.009,'Ink',1)
+for x in (.166,.386):
+    bar((x,6.056,1.484),(x,6.054,1.484),.003,'Brass')
+# Serial plate, power switch and recessed vents.
+rolled(.473,6.025,1.277,.163,.049,.009,.008,'Ink',1)
+for k in range(11):
+    rolled(.473+(k-5)*.013,6.019,1.277,.006,.038,.01,.0027,'Cotton',1)
+for k in range(3):
+    bar((.261+k*.02,6.028,1.283),(.261+k*.02,6.02,1.283),.004,'Lamp' if k==0 else 'Jade')
+# Carbon ticket pad and pen on the staff side.
+rolled(.926,6.221,1.103,.253,.314,.012,.004,'Tea')
+rolled(.926,6.221,1.111,.249,.311,.005,.004,'Ceiling')
+rolled(.926,6.221,1.115,.251,.309,.003,.005,'Porcelain')
+for k in range(9):
+    box(.926,6.139+k*.025,1.1167,.219,.0009,.0003,'Cotton')
+for q in (.852,.892,1.007):
+    box(q,6.239,1.1167,.0009,.2,.0003,'Cotton')
+box(.926,6.075,1.117,.25,.022,.002,'Rose')
+bar((.763,6.15,1.106),(.737,6.302,1.106),.008,'Ink')
+bar((.737,6.302,1.106),(.734,6.32,1.106),.006,'Brass')
+bar((.766,6.152,1.114),(.757,6.206,1.114),.002,'Chrome')
 # Footed saucers and a cup awaiting service.
 for x,y in ((-.272,6.169),(-.503,6.392)):
-    shade(x,y,.146,1.098)
+    shade(x,y,.135,1.098)
+    shade(x,y,.062,1.113)
     turned(x,y,1.097,[(.041,0),(.057,0),(.092,.013),(.093,.019),(.084,.019),(.034,.009)],'Porcelain')
     roundel(x,y,1.104,.046,.01,'Porcelain')
     turned(x,y,1.109,[(.029,0),(.034,0),(.037,.012),(.049,.041),(.052,.076),
                (.051,.083),(.046,.084),(.046,.072),(.038,.034),(.026,.012)],'Porcelain')
     turned(x,y,1.109,[(.051,.068),(.052,.068),(.053,.074),(.051,.074)],'Jade')
     roundel(x,y,1.17,.046,.004,'Tea')
-    for j in range(12):
-        def grip(t):
-            return (x+.043+.03*sin(t),y,1.151+.023*cos(t))
-        bar(grip(j*pi/12),grip((j+1)*pi/12),.006,'Porcelain')
-for x in [.43,.91,1.73]:
-    shade(x,6.2,.32,1.098)
+    pipe([((x+.041+.033*sin(j*pi/24),y,1.151+.023*cos(j*pi/24)),
+           .0056+.003*abs(cos(j*pi/24))**8) for j in range(25)],'Porcelain')
+for x in (.223,.412,.554):
+    for y in (6.094,6.212,6.382):
+        shade(x,y,.154,1.098)
+for x in (.926,1.521,1.625,2.18,2.48):
+    shade(x,6.22 if x<2 else 6.33,.166,1.098)
+for x in (-1.728,-1.509,-1.273,-1.02,-.84):
+    for y in (6.061,6.423):
+        shade(x,y,.184,1.098)
 
 # Wall clock facing the counter, hands fixed at 16:30 for the art study.
 group='Clock'
@@ -572,19 +960,50 @@ for i,mat in [(0,'Cotton'),(4,'Linen')]:
                 f.smooth=True
         rows.append(row)
     bmesh.ops.solidify(bm,geom=list(bm.faces),thickness=.004)
+# Ceiling roses, cloth flex, enamel bell and rolled metal return.
+group='Lighting'
 for x in [-1.85,1.85]:
     for y in [1.94,4.42]:
-        bar((x,y,3.9),(x,y,2.81),.013,'Ink')
-        roundel(x,y,2.72,.295,.19,'Jade',.21)
-        roundel(x,y,2.62,.252,.021,'Lamp')
-        roundel(x,y,2.59,.073,.074,'Lamp')
+        roundel(x,y,3.856,.088,.048,'Jade',1.15)
+        roundel(x,y,3.813,.043,.046,'Brass')
+        bar((x,y,3.81),(x,y,2.86),.009,'Ink')
+        roundel(x,y,2.851,.033,.062,'Brass')
+        turned(x,y,2.6,[(.038,.247),(.048,.246),(.055,.235),(.059,.194),
+              (.072,.176),(.106,.161),(.162,.14),(.211,.115),(.241,.092),
+              (.268,.064),(.281,.039),(.284,.018),(.278,.014),(.268,.038),
+              (.257,.052),(.21,.096),(.055,.163),(.037,.173)],'Jade',64)
+        turned(x,y,2.6,[(.276,.006),(.285,.006),(.288,.011),(.288,.017),
+                (.285,.021),(.277,.02)],'Brass',64)
+        turned(x,y,2.6,[(.049,.15),(.214,.092),(.256,.048),(.276,.008),
+                (.269,.008),(.203,.086),(.048,.136)],'Porcelain',48)
+        turned(x,y,2.6,[(.003,-.043),(.029,-.037),(.046,-.019),(.055,.013),
+                (.054,.037),(.033,.075),(.026,.11),(.004,.112)],'Lamp')
 group='Fan'
-roundel(0,3.25,3.53,.032,.74,'Dark')
-roundel(0,3.25,3.14,.152,.174,'Jade')
+roundel(0,3.25,3.53,.021,.689,'Dark')
+turned(0,3.25,3.741,[(.018,0),(.049,.011),(.053,.049),(.072,.081),
+       (.113,.102),(.122,.14),(.02,.145)],'Jade')
+turned(0,3.25,3.011,[(.001,0),(.089,.009),(.131,.023),(.146,.045),(.154,.073),
+       (.155,.17),(.14,.198),(.09,.217),(.057,.234),(.035,.262),(.012,.262)],'Jade')
+for z in (3.084,3.174):
+    turned(0,3.25,z,[(.143,0),(.158,0),(.158,.008),(.143,.008)],'Brass')
+roundel(0,3.25,3.014,.061,.027,'Brass',.86,36)
 for i in range(3):
-    a=i*2*pi/3
-    box(.5*cos(a),3.25+.5*sin(a),3.135,.79,.155,.035,'Wood',a)
-
+    bm=parts.setdefault(('Fan','Wood'),bmesh.new())
+    angle=i*2*pi/3
+    for j,(r,w,c) in enumerate([(.127,.027,0),(.201,.035,0),(.252,.059,.006),
+              (.42,.071,.012),(.728,.086,.042),(.864,.086,.061),
+              (.902,.078,.065),(.923,.051,.068),(.932,.008,.07)]):
+        row=[]
+        for sign,dh in ((-1,-1),(1,-1),(1,1),(-1,1)):
+            t=w*sign+c
+            row.append(bm.verts.new((r*cos(angle)-t*sin(angle),3.25+r*sin(angle)+t*cos(angle),
+                                     3.135+sign*w*.121+.007*dh)))
+        if j:
+            for k in range(4):
+                bm.faces.new((last[k-1],last[k],row[k],row[k-1]))
+        else:bm.faces.new(row[::-1])
+        last=row
+    bm.faces.new(last)
 # Exterior props below the arcade. Furniture leaves the central 1.65 m clear.
 group='Arcade'
 # Angled two-sided timber specials board with a hinged foot.
@@ -599,14 +1018,17 @@ for z in (.398,.867):
 bar((-1.92,-1.336,1.21),(-1.2,-1.336,1.21),.036,'Wood')
 # Woven mat with rubber edges.
 box(0,-.512,-.004,1.586,.78,.011,'Dark')
-for j in range(24):
-    box(0,-.862+j*.03,.002,1.5,.021,.006,'Wood' if j%6 else 'Canvas')
+for j in range(12):
+    box(0,-.844+j*.06,.003,1.5,.052,.006,'Wood' if j%4 else 'Canvas')
 # Door stickers, brass pull plates, a printed takeaway flyer and a curb number.
 for x in (-.893,.893):
-    box(x,-.121,1.21,.087,.026,.324,'Brass')
-    bar((x,-.182,1.109),(x,-.182,1.311),.015,'Chrome')
+    rolled(x,-.121,1.21,.087,.324,.026,.021,'Brass',1)
+    pipe([((x,y,h),.014) for y,h in [(-.13,1.109),(-.172,1.109),(-.185,1.116),
+        (-.19,1.126),(-.19,1.294),(-.185,1.304),(-.172,1.311),(-.13,1.311)]],'Chrome',20)
     for z in (1.109,1.311):
-        bar((x,-.182,z),(x,-.113,z),.014,'Chrome')
+        bar((x,-.143,z),(x,-.113,z),.023,'Chrome')
+    for z in (1.069,1.351):
+        bar((x,-.136,z),(x,-.133,z),.005,'Ink')
 box(1.265,-.036,1.727,.56,.037,.29,'Brass')
 box(1.265,-.059,1.727,.531,.013,.257,'Rose')
 box(1.265,-.022,1.367,.481,.016,.31,'Porcelain')
@@ -637,28 +1059,38 @@ for x in (-1.65,1.65):
     box(x,-.82,3.688,1.402,.159,.041,'Lamp')
 # Radial leaves with mid-ribs, pointed tips and a bowed silhouette.
 def planter(x,y,z,r,count):
-    roundel(x,y,z+.84*r,.708*r,1.68*r,'Wood',1.384,32)
-    roundel(x,y,z+1.566*r,1.04*r,.26*r,'Wood',1,32)
-    roundel(x,y,z+1.71*r,.945*r,.035*r,'Tea',1,32)
-    roundel(x,y,z+1.47*r,1.021*r,.064*r,'Canvas',1,32)
+    turned(x,y,z,[(.028*r,0),(.701*r,0),(.733*r,.065*r),(.758*r,.242*r),
+        (.951*r,1.352*r),(.978*r,1.398*r),(1.024*r,1.467*r),(1.042*r,1.647*r),
+        (1.028*r,1.692*r),(.998*r,1.712*r),(.947*r,1.712*r),
+        (.908*r,1.673*r),(.893*r,1.389*r),(.688*r,.117*r),(.028*r,.1*r)],'Terracotta')
+    roundel(x,y,z+1.522*r,.92*r,.061*r,'Bark',1,48)
+    turned(x,y,z,[(.949*r,1.33*r),(.967*r,1.34*r),(.982*r,1.378*r),(.954*r,1.377*r)],'Terracotta')
     for i in range(count):
-        a=i*2.4+3*x
-        length=r*(1.53+.72*cos(i*7.84))
-        height=r*(1.67+1.18*sin(i*4.74))
-        origin=Vector((x+.24*r*cos(a),y+.24*r*sin(a),z+1.71*r))
-        mat=['Leaf','Jade','Leaf','Shoot','Leaf','Dark'][i%6]
-        bm=parts.setdefault((group,mat),bmesh.new())
-        for j in range(8):
-            t=j/7
-            mid=origin+Vector((cos(a)*length*t,sin(a)*length*t,
-                               height*t+1.23*r*sin(t*pi*.876)))
-            width=r*(.014+.303*sin(t*pi)**.81)
-            tangent=Vector((-sin(a),cos(a),sin(i)*.5))*width
-            row=[bm.verts.new(mid+sign*tangent+Vector((0,0,abs(sign)*width*.38)))
-                 for sign in (-1,0,1)]
+        a=i*2.39996+3*x
+        age=(i+.5)/count
+        length=r*(.54+1.54*age+.213*sin(i*4.23))
+        height=r*(2.86-2.74*age+.343*sin(i*4.74))
+        origin=Vector((x+.29*r*cos(a),y+.29*r*sin(a),z+1.51*r))
+        bm=parts.setdefault((group,'Frond'),bmesh.new())
+        uv=bm.loops.layers.uv.verify()
+        for j in range(18):
+            t=j/17
+            theta=a+.32*sin(3*i)*t
+            mid=origin+Vector((cos(theta)*length*t**1.42,sin(theta)*length*t**1.42,
+                               height*t+r*(.46+1.23*age)*sin(t*pi*.915)))
+            width=r*(.004+.324*sin(t*pi)**.86*(1+.16*sin(t*16+i)))
+            tilt=.59*sin(2*i+4*t)
+            tangent=Vector((-sin(theta),cos(theta),tilt))*width
+            row=[]
+            for sign in (-1,-.55,0,.55,1):
+                fold=abs(sign)*(.54-.239*t)+.106*sign*sin(22*t+i)
+                row.append(bm.verts.new(mid+sign*tangent+Vector((0,0,width*fold))))
             if j:
-                for k in (0,1):
-                    bm.faces.new((last[k],row[k],row[k+1],last[k+1])).smooth=True
+                for k in range(4):
+                    f=bm.faces.new((last[k],row[k],row[k+1],last[k+1]))
+                    f.smooth=True
+                    for loop,(u,v) in zip(f.loops,[(k,j-1),(k,j),(k+1,j),(k+1,j-1)]):
+                        loop[uv].uv=(u*.247+.006,v*.0579+.008)
             last=row
 for x,y,r in ((2.85,-1.478,.335),(2.224,-1.27,.189),(-2.902,-.956,.241)):
     planter(x,y,-.01,r,27)
@@ -1107,7 +1539,7 @@ for (group,m),bm in parts.items():
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
     bm.normal_update()
     uv=bm.loops.layers.uv.verify()
-    for f in bm.faces if m!='Contact' else []:
+    for f in bm.faces if m not in ('Contact','Print','Crust','Frond') else []:
         axis=max(range(3),key=lambda i:abs(f.normal[i]))
         for loop in f.loops:
             p=loop.vert.co

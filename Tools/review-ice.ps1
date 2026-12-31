@@ -18,7 +18,7 @@ function Invoke-IceProcess([string]$Program,[string]$Arguments,[int]$Seconds,[st
     }
     $output=Get-Content -Raw -LiteralPath $LogPath
     if ($process.ExitCode -ne 0 -or $output -notmatch $Marker -or
-        $output -match 'Exception:|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
+        $output -match 'Exception:|ERROR: Shader|Incomplete glazing planes|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
         throw "IceRoom failed. See $LogPath"
     }
 }
@@ -142,7 +142,34 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-Write-Output "ICE_REVIEW_OK 43 frames. $log"
+foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash') {
+    $path=Join-Path $folder "$name.png"
+    if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+    $hash=(Get-FileHash -LiteralPath $path).Hash
+    if ($hashes.ContainsKey($hash)) {throw "Repeated detail capture $path"}
+    $hashes[$hash]=$path
+}
+foreach ($id in 1,8,9) {
+    $name=if ($id -eq 1) {'grazing'} else {"ice$id"}
+    $a=[Drawing.Bitmap]::new((Join-Path $folder "$name.png"))
+    $b=[Drawing.Bitmap]::new((Join-Path $folder "transmit$id.png"))
+    try {
+        $changed=0
+        $hot=0
+        for ($y=0;$y -lt 720;$y+=4) {
+            for ($x=0;$x -lt 1280;$x+=4) {
+                $one=$a.GetPixel($x,$y)
+                $two=$b.GetPixel($x,$y)
+                if ([Math]::Abs($one.G-$two.G) -gt 6) {$changed++}
+                if ($x -ge 476 -and $x -lt 538 -and $y -ge 422 -and $y -lt 498 -and
+                    $one.R+$one.G+$one.B -gt 600) {$hot++}
+            }
+        }
+        Write-Output "glass $id changed samples $changed, bright patch $hot"
+        if ($changed -lt 600 -or ($id -eq 9 -and $hot -gt 45)) {throw "Inspect glazing $name"}
+    } finally {$a.Dispose();$b.Dispose()}
+}
+Write-Output "ICE_REVIEW_OK 53 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"
