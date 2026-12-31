@@ -19,7 +19,7 @@ function Invoke-IceMotionCheck([string]$Label,[string]$Flags,[string]$Marker) {
         throw "Inspect $log"
     }
     Write-Host "$Label $log"
-    $rows | Where-Object {$_ -match '^ICE_' -and $_ -notmatch '^ICE_(SPAN|LEAD_ROW) '}
+    $rows | Where-Object {$_ -match '^ICE_' -and $_ -notmatch '^ICE_(SPAN|LEAD_ROW|PLANES|NATIVE) '}
 }
 
 $start=[DateTime]::UtcNow

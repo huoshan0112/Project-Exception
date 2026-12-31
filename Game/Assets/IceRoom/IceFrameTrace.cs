@@ -12,7 +12,8 @@ sealed class IceFrameTrace : IDisposable
     struct Span
     {
         public double input,mirrors,main,total;
-        public int section,draws;
+        public int section,draws,mask,fan,pixels,saved;
+        public FrameTiming timing;
     }
     // Diagnostic only. A single native-format pixel identifies completion
     // of the target write. The callback latency includes player-loop polling,
@@ -126,8 +127,12 @@ sealed class IceFrameTrace : IDisposable
         spans[frame].input=clock.Elapsed.TotalMilliseconds;
         lastDraws=draws;
     }
-    public void Reflected(int frame,int draws){
-        spans[frame].draws=draws-lastDraws;
+    public void Reflected(int frame,IceGlass glass){
+        spans[frame].draws=glass.Draws-lastDraws;
+        spans[frame].mask=glass.PassMask;
+        spans[frame].fan=glass.FanMask;
+        spans[frame].pixels=glass.Pixels;
+        spans[frame].saved=glass.Savings;
         spans[frame].mirrors=clock.Elapsed.TotalMilliseconds-spans[frame].input;
     }
     public void Submitted(int frame){
@@ -146,6 +151,7 @@ sealed class IceFrameTrace : IDisposable
            native[0].frameStartTimestamp!=lastTimestamp && native[0].gpuFrameTime>0){
             lastTimestamp=native[0].frameStartTimestamp;
             gpu[gpuCount++]=native[0].gpuFrameTime;
+            spans[frame].timing=native[0];
         }
         clock.Restart();
         return elapsed;
@@ -173,6 +179,12 @@ sealed class IceFrameTrace : IDisposable
             }else Debug.Log("ICE_GPU unavailable");
             for(int i=0;i<expected;i++){
                 var t=spans[i];
+                Debug.Log($"ICE_PLANES {i} {t.mask} {t.fan} {t.pixels} {t.saved}");
+                // Arrival index only. These measurements can be several
+                // frames behind the application and have their own clock.
+                var sample=t.timing;
+                if(sample.frameStartTimestamp!=0)
+                    Debug.Log(FormattableString.Invariant($"ICE_NATIVE {i} {sample.frameStartTimestamp} {sample.cpuMainThreadFrameTime:F3} {sample.cpuMainThreadPresentWaitTime:F3} {sample.cpuRenderThreadFrameTime:F3} {sample.gpuFrameTime:F3}"));
                 Debug.Log(FormattableString.Invariant($"ICE_SPAN {i} {t.section} {t.draws} {t.input:F3} {t.mirrors:F3} {t.main:F3} {t.total:F3}"));
             }
         }

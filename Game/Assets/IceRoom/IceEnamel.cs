@@ -246,46 +246,6 @@ sealed partial class IceEnamel : IDisposable
             Box(x,145,6,6,289,10,Ink);
         }
 
-        // Old painted sill, with one bay converted into a cold drinks case.
-        Box(-105,51,4,139,101,7,Sea);
-        Box(-105,101,14,145,7,18,Edge);
-        foreach(int x in new[]{-157,-131,-105,-79,-53})
-            Box(x,50,7,4,90,3,Ink);
-        Box(-105,130,9,140,6,12,Ink);
-        Box(-105,230,8,142,9,10,Ink);
-        for(int i=0;i<3;i++){
-            float x=-151+i*46;
-            Box(x,117,15,43,25,14,i==1?Edge:Red);
-            for(int j=0;j<3;j++)Box(x,108+j*8,16,39,3,1,Gold);
-            Box(x,128,17,12,7,1,Cream);
-        }
-        // Recessed rack, crown and side returns. Distinct bottle heights
-        // keep the silhouette legible without individual bottle renderers.
-        Box(127,110,20,91,218,24,Red);
-        Box(127,114,21,79,155,1,Ink);
-        Box(127,203,21,76,18,1,Cream);
-        Disk(127,203,7,Gold,22);
-        Band(128,207,136,211,3,1,Sea,22.3f);
-        for(int i=0;i<3;i++)Box(127,11+i*6,21,62,3,1,Edge);
-        for(int row=0;row<5;row++){
-            float y=40+row*30;
-            Box(127,y,25,76,3,4,Smoke);
-            for(int i=0;i<6;i++){
-                if((i+row*3)%11==3)continue;
-                float x=97+i*12,h=13+(i*2+row*3)%5;
-                int tint=row==0||row==3?Sea:row==2?Gold:Red;
-                Box(x,y+2+h*.5f,23,9,h,2,tint);
-                Box(x,y+4+h,23,4,7,2,tint);
-                Box(x,y+7+h,24,5,2,1,Smoke);
-                Box(x,y+9,24,9,5,1,(row+i)%3==0?Gold:Cream);
-            }
-        }
-        // The narrow display alongside the door carries a round soda sign.
-        Box(57,171,8,41,116,11,Sea);
-        Disk(57,177,19,Ink,10);Disk(57,177,17,Cream,10.4f);
-        Disk(57,175,12,Gold,11);
-        Band(55,185,66,191,6,1,Sea,11.6f);
-        Box(57,129,9,30,4,1,Cream);
-        foreach(int side in new[]{-1,1})Box(side*36,122,8,5,244,10,Ink);
+        StockGrocer();
     }
 }

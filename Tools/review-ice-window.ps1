@@ -1,15 +1,18 @@
 # A visible Unity window is required. Hidden/minimized players can tick with no camera draws.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [ValidateRange(1,8)][int]$Repeats=2
+    [ValidateRange(1,8)][int]$Repeats=2,
+    [switch]$Arrival
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
+$frames=if($Arrival){2010}else{1620}
 for($i=0;$i -le $Repeats;$i++){
     $mode=if($i -eq 0){'cold'}else{"warm$i"}
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
+    if($Arrival){$flags+=' -iceArrival'}
     if($i -eq 0){$flags+=' -iceCold'}
     $log="$run-$mode.log"
     Write-Output "$mode $log"
@@ -29,11 +32,12 @@ for($i=0;$i -le $Repeats;$i++){
        !($rows -match '^ICE_COVERAGE 1 TemporalAntiAliasing') -or
        !($rows -match '^ICE_LOOP window=True automatic=True limit=60$') -or
        !($rows -match '^ICE_PACE_DEVICE .+ 1280x720$') -or
-       !($rows -match '^ICE_DRAWS 1620 [1-9][0-9]* 0$') -or
+       !($rows -match "^ICE_DRAWS $frames [1-9][0-9]* 0$") -or
        !($rows -match "^ICE_WINDOW $cold 0 0 0$") -or
-       !($rows -match '^ICE_ROUTE_STATS 1620 ') -or
-       @($rows -match '^ICE_PACE_OK 1620 ').Count -ne 1 -or
-       @($rows -match '^ICE_SPAN ').Count -ne 1620){
+       !($rows -match "^ICE_ROUTE_STATS $frames ") -or
+       @($rows -match "^ICE_PACE_OK $frames ").Count -ne 1 -or
+       @($rows -match '^ICE_SPAN ').Count -ne $frames -or
+       @($rows -match '^ICE_PLANES ').Count -ne $frames){
         throw "Invalid or unfocused window run. Inspect $log"
     }
     $culture=[cultureinfo]::InvariantCulture
@@ -42,8 +46,8 @@ for($i=0;$i -le $Repeats;$i++){
     foreach($row in ($rows -match '^ICE_SPAN ')){
         $sum+=[double]::Parse(($row -split ' ')[-1],$culture)
     }
-    Write-Output ("Mean {0:F3} ms" -f ($sum/1620))
-    if(!($rows -match '^ICE_ROUTE_STATS 1620 0 0 ') -or $sum/1620 -gt 18 -or
+    Write-Output ("Mean {0:F3} ms" -f ($sum/$frames))
+    if(!($rows -match "^ICE_ROUTE_STATS $frames 0 0 ") -or $sum/$frames -gt 18 -or
        [double]::Parse($summary[3],$culture) -gt 20 -or
        [double]::Parse($summary[4],$culture) -gt 25){
         $failed+=$mode

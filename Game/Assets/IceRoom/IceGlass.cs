@@ -14,6 +14,7 @@ sealed class IceGlass
         public bool frontage, silvered, cooler, valid, reflectsFan;
         public Quaternion rotor,heading;
         public Vector3 origin;
+        public int captured;
     }
 
     readonly Camera eye, mirror;
@@ -23,11 +24,17 @@ sealed class IceGlass
     readonly Material side;
     readonly List<Material> drinks=new List<Material>();
     readonly Transform fan;
+    readonly bool original;
 
     Color lastSky;
     int lastMask;
     float lastFov,lastAspect;
     public int Draws { get; private set; }
+    // Bit 0 wall, 1 shopfront, 2 pastry case, 3 refrigerator.
+    public int PassMask {get;private set;}
+    public int FanMask {get;private set;}
+    public int Pixels {get;private set;}
+    public int Savings => detail.Saved;
     readonly List<Surface> surfaces=new List<Surface>();
     readonly Plane[] planes=new Plane[6];
 
@@ -44,6 +51,7 @@ sealed class IceGlass
         curved.SetFloat("_Reflectivity",1);
         side=new Material(curved);
         var args=System.Environment.GetCommandLineArgs();
+        original=System.Array.IndexOf(args,"-iceReview")>=0 && System.Array.IndexOf(args,"-iceStockMirror")>=0;
         bool raw=System.Array.IndexOf(args,"-iceMirror")>=0 &&
                  System.Array.IndexOf(args,"-iceMirrorRaw")>=0;
         // Only RGB is sampled. Use the same HDR target as the main eye on
@@ -186,9 +194,22 @@ sealed class IceGlass
             (center.x-w)*scale,(center.x+w)*scale,
             (center.y-h)*scale,(center.y+h)*scale,near,mirror.farClipPlane);
     }
+    // For an eye below the sill of the wall mirror, every reflected
+    // ray rises. If it also points away from the entrance, the only
+    // receivers are sheltered by the side walls and projecting slab.
+    // Check the bottom and near end including the 16 mm capture margin.
+    bool UnderRoof(Bounds bounds,Vector3 position,Light sun){
+        if(original || !sun || sun.shadowStrength<1 ||
+           position.y>bounds.min.y-.02f || position.z>bounds.min.z-.02f)return false;
+        var direction=sun.transform.forward;
+        return direction.y<-.5f && direction.z>0 &&
+               (bounds.min.z+2.0f)*(-direction.y)>(3.91f-bounds.min.y)*direction.z;
+    }
+
     public void Render(bool reflectWindow=true,bool fullWindow=false){
         // Choose once for the eye and all its projections.
         detail.Select();
+        PassMask=FanMask=Pixels=0;
         // Each reflection stores its own projector and reference pose. Compare
         // with the last render, not the previous frame, so slow motion accumulates.
         bool changed=!lastSky.Equals(eye.backgroundColor) || lastMask!=eye.cullingMask ||
@@ -208,6 +229,11 @@ sealed class IceGlass
             var axis=s.silvered?Vector3.right:Vector3.forward;
             float distance=Vector3.Dot(position-bounds.center,axis);
             float weight=Mathf.Clamp01((Mathf.Abs(distance)-.04f)/.12f);
+            // The dining mirror is high up, behind the front glazing. From
+            // the street its contribution is mostly at a grazing angle.
+            // Cross-fade to the existing dining probe before the kerb.
+            if(s.silvered && !original)
+                weight*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-3.6f,-.9f,position.z));
             if(!s.frontage && !s.silvered){
                 float range=Mathf.Sqrt(bounds.SqrDistance(position));
                 weight*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(3.8f,2.35f,range));
@@ -261,15 +287,32 @@ sealed class IceGlass
             // change the virtual eye. Leave a margin around the visible frame.
             bool followsEye=s.frontage && s.texture==s.full;
             float tolerance=s.silvered?.014f:Mathf.Min(.108f,Mathf.Abs(distance)*(s.frontage?.035f:.059f));
+            int bit=s.silvered?1:s.frontage?2:s.cooler?8:4;
+            // At distance, reuse at most one intervening frame while walking.
+            // The wall and counter window use fixed off-axis projectors.
+            // A turn alone cannot expose uncaptured glass. Do not delay
+            // close-ups, large steps, time changes or a newly visible pane.
+            bool distantProjector=s.texture==s.far || (s.silvered && bounds.SqrDistance(position)>9);
+            if(!original && distantProjector && s.valid && s.texture.IsCreated() &&
+               Time.frameCount==s.captured+1 && Time.unscaledDeltaTime<.025f &&
+               (position-s.origin).sqrMagnitude<.045f*.045f &&
+               (!fan || Quaternion.Angle(fan.rotation,s.rotor)<3.5f))continue;
             if(s.valid && s.texture.IsCreated() &&
                (position-s.origin).sqrMagnitude<tolerance*tolerance &&
-               (!followsEye || Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f) &&
-               !FanChanged(s,bounds,axis))continue;
+               (!followsEye || Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f)){
+                if(!FanChanged(s,bounds,axis))continue;
+                FanMask|=bit;
+            }
+            PassMask|=bit;
+            Pixels+=s.texture.width*s.texture.height;
+            s.captured=Time.frameCount;
             s.origin=position;
             s.heading=eye.transform.rotation;
             var normal=axis*Mathf.Sign(distance);
             position-=axis*(2*distance);
-            mirrorData.renderShadows=s.silvered;
+            var sun=RenderSettings.sun;
+            bool covered=s.silvered && UnderRoof(bounds,position,sun);
+            mirrorData.renderShadows=s.silvered && !covered;
             mirror.targetTexture=s.texture;
             mirror.ResetProjectionMatrix();
             if(followsEye){
@@ -285,7 +328,13 @@ sealed class IceGlass
             }else FramePane(bounds,position,normal,Mathf.Abs(distance));
             var matrix=mirror.projectionMatrix*mirror.worldToCameraMatrix;
             s.material.SetMatrix("_PaneVP",matrix);
-            mirror.Render();
+            if(covered){
+                float power=sun.intensity;
+                try{
+                    sun.intensity=0;
+                    mirror.Render();
+                }finally{sun.intensity=power;}
+            }else mirror.Render();
             s.texture.GenerateMips();
             Draws++;
             s.reflectsFan=CanReflectFan(position,bounds,axis,s.frontage);

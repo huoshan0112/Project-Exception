@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-public sealed class IceRoomWalk : MonoBehaviour
+public sealed partial class IceRoomWalk : MonoBehaviour
 {
     CharacterController body;
     Font font;
@@ -67,6 +67,10 @@ public sealed class IceRoomWalk : MonoBehaviour
             new Vector3(-.4f,.92f,6.63f),5.45f,125);
         arcadeSpill=Spill(shop.transform,"Shop light onto arcade",new Vector3(-.51f,2.36f,.53f),
             new Vector3(-.5f,.04f,-2.2f),6.56f,128);
+        var rack=Spill(shop.transform,"Grocer shelf light",new Vector3(0,2.75f,-16.03f),
+            new Vector3(0,1.1f,-17.71f),3.96f,129);
+        rack.color=new Color(1,.859f,.678f);
+        rack.intensity=4.9f;
         afterDark=new GameObject("Evening lights");
         afterDark.transform.SetParent(shop.transform,false);
         afterDark.SetActive(false);
@@ -180,12 +184,9 @@ public sealed class IceRoomWalk : MonoBehaviour
                         "街 坊 士 多","打 字 复 印","和 记 海 味","锦 华 理 发","粮 油","南 涌 花 店","凉 茶","益 记 家 具"};
         for(int i=0;i<shops.Length;i++)
             Sign(shops[i],(i-7)*4.14f,3.26f,-15.49f,.302f).transform.rotation=Quaternion.Euler(0,180,0);
-        foreach(float x in new[]{-6.76f,6.196f}){
-            Sign("江 湾 路  ·  北 站",x,3.476f,-13.652f,.18f).transform.rotation=Quaternion.Euler(0,180,0);
-            for(int i=0;i<3;i++)
-                Sign(new[]{"07  渡 口","12  南 涌","25  江 湾"}[i],x,2.622f-i*.5f,-13.647f,.107f).transform.rotation=Quaternion.Euler(0,180,0);
-        }
         enamel=new IceEnamel(GameObject.Find("Lingnan").transform);
+        enamel.NorthStop(Sign);
+        enamel.GrocerType(Sign);
         enamel.WindowTables(Sign);
         Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
         Sign("每日鲜制",2.84f,4.2f,-2.29f,.194f);
@@ -237,17 +238,26 @@ public sealed class IceRoomWalk : MonoBehaviour
             if(i<4 && j!=0)letter.color=new Color(.135f,.174f,.155f);
         }
         SetNight(false);
+        var args=System.Environment.GetCommandLineArgs();
+        review=!Application.isEditor && args.Contains("-iceReview");
+        bool testExit=review && args.Contains("-iceArrival") && !args.Contains("-iceTour");
+        if(testExit && !CheckBus()){
+            Debug.LogError("Blocked bus envelope");Application.Quit(30);return;
+        }
+        if(testExit)transform.position=new Vector3(ExitX,DeckY+1.64f,-12.87f);
+        else if(review?args.Contains("-iceArrival"):!args.Contains("-iceCafe")){
+            yaw=StartYaw;pitch=StartTilt;
+            transform.SetPositionAndRotation(new Vector3(ExitX,1.63f,LandingZ),Quaternion.Euler(pitch,yaw,0));
+        }
         var rig=new GameObject("Walker");
         rig.transform.position=transform.position;
         transform.SetParent(rig.transform,true);
-        body=rig.AddComponent<CharacterController>();
-        body.height=1.8f; body.radius=.29f; body.skinWidth=.022f;
-        body.center=new Vector3(0,-.72f,0); body.stepOffset=.16f;
-        review=!Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-iceReview");
+        body=Rider(rig);
         Application.targetFrameRate=60;
         if(review){
             Application.runInBackground=true;
-            if(System.Environment.GetCommandLineArgs().Contains("-iceBench"))
+            if(testExit)StartCoroutine(ArrivalReview());
+            else if(args.Contains("-iceBench"))
                 StartCoroutine(Benchmark());
             else if(System.Environment.GetCommandLineArgs().Contains("-iceEdges"))
                 StartCoroutine(Edges());
@@ -373,9 +383,12 @@ public sealed class IceRoomWalk : MonoBehaviour
         var cam=GetComponent<Camera>();
         var args=System.Environment.GetCommandLineArgs();
         bool measure=args.Contains("-icePace");
+        bool arrival=args.Contains("-iceArrival");
+        bool audit=!arrival && args.Contains("-icePlaneAudit") && !measure && args.Contains("-iceDay");
         bool window=measure && args.Contains("-iceWindow");
-        bool sixty=measure && args.Contains("-ice60");
+        bool sixty=(measure || audit) && args.Contains("-ice60");
         bool paced=sixty || window || (measure && (args.Contains("-iceLimit") || args.Contains("-iceLoop")));
+        if(sixty && !window && args.Contains("-iceDrain") && args.Contains("-iceFree"))paced=false;
         RenderTexture target=null;
         bool playerLoop=window || (measure && args.Contains("-iceLoop"));
         cam.enabled=playerLoop;
@@ -389,13 +402,14 @@ public sealed class IceRoomWalk : MonoBehaviour
             Application.targetFrameRate=paced?60:-1;
             Debug.Log($"ICE_LOOP window={window} automatic={playerLoop} limit={Application.targetFrameRate}");
         }else pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
-        bool daylight=System.Environment.GetCommandLineArgs().Contains("-iceDay");
-        string dir=Path.Combine(Application.dataPath,"..",daylight?"DayTour":"Tour");
+        bool daylight=arrival || args.Contains("-iceDay");
+        string dir=Path.Combine(Application.dataPath,"..",arrival?"NorthTour":audit?
+            (args.Contains("-iceStockMirror")?"PlaneStock":"PlaneTest"):daylight?"DayTour":"Tour");
         if(!measure)Directory.CreateDirectory(dir);
         SetNight(!daylight);
         float dt=sixty?1f/60:1f/24;
         // Move into position before the continuous take starts.
-        var start=daylight?new Vector2(-3.06f,-5.31f):new Vector2(4.49f,-14.72f);
+        var start=arrival?new Vector2(ExitX,LandingZ):daylight?new Vector2(-3.06f,-5.31f):new Vector2(4.49f,-14.72f);
         for(int i=0;i<160;i++){
             var delta=new Vector3(start.x-transform.position.x,0,start.y-transform.position.z);
             if(delta.magnitude<.055f)break;
@@ -428,7 +442,11 @@ public sealed class IceRoomWalk : MonoBehaviour
             };
             frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
         }
-        // -ice60 samples the same 27 seconds at a normal play cadence. Round
+        if(arrival){
+            NorthWalk(out path,out frames);
+            heading=StartYaw;tilt=StartTilt;
+        }
+        // -ice60 samples the same path at a normal play cadence. Round
         // cumulative frame counts so odd segment lengths do not add drift.
         if(sixty){
             int elapsed=0,previous=0;
@@ -474,8 +492,19 @@ public sealed class IceRoomWalk : MonoBehaviour
                 Spin(dt);
                 trace?.Moved(frame,s,glass.Draws);
                 pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt,false);
-                trace?.Reflected(frame,glass.Draws);
+                trace?.Reflected(frame,glass);
                 if(!playerLoop)cam.Render();
+                if(audit){
+                    // Hold the same simulation rate and Halton sequence for both passes.
+                    if((frame<390 || (frame>=440 && frame<610) || (frame>=1200 && frame<1520)) && frame%10==0){
+                        ReadDisplay(target,pixels);
+                        File.WriteAllBytes(Path.Combine(dir,frame.ToString("D4")+".png"),pixels.EncodeToPNG());
+                        Debug.Log($"ICE_AUDIT {frame} {Time.frameCount} {transform.position} {glass.PassMask}");
+                    }
+                    frame++;
+                    yield return null;
+                    continue;
+                }
                 if(measure){
                     trace.Submitted(frame);
                     yield return null;

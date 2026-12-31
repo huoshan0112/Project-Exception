@@ -1658,12 +1658,71 @@ for i in range(-7,8):
     trim=['Jade','Dark','Rose','Cotton'][i%4]
     levels=[2,3,2,4,3][i%5]
     height=3.9+levels*2.835
-    box(x,-18.521,height/2,4.139,5.19,height,m)
-    box(x,-15.846,1.54,3.77,.192,3.08,'Dark')
+    if i==0:
+        # The grocer is visible from the landing and the till. Cut back the
+        # ground floor, leaving a deep, shaded bay under the occupied floors.
+        # Keep all pieces in the existing material groups, including the LOD.
+        box(x,-18.521,(height+2.98)*.5,4.139,5.19,height-2.98,m)
+        box(x,-19.86,1.49,4.139,2.51,2.98,'Paint')
+        box(x,-17.25,.018,4.12,3.24,.072,'Stone')
+        box(x,-17.18,2.96,4.12,3.19,.076,'Ceiling')
+        for side in (-1,1):
+            box(side*1.923,-17.13,1.46,.291,3.16,2.96,'Tile')
+            box(side*1.821,-15.656,1.44,.151,.287,2.88,'Jade')
+            box(side*1.76,-15.55,1.49,.049,.123,2.98,'Brass')
+            box(side*1.705,-17.16,1.357,.144,2.627,2.623,'Wood')
+            for k in range(5):
+                box(side*1.55,-17.41,.57+.403*k,.408,2.17,.032,'Wood')
+        for z in (.15,.977,2.52,2.856):
+            box(0,-15.582,z,3.537,.093,.059,'Jade')
+        # Sliding timber panels are stacked on both sides of the opening.
+        for side in (-1,1):
+            for j in range(3):
+                box(side*(1.48+.074*j),-15.69-j*.056,1.33,.554,.049,2.47,'Jade')
+                for dz in range(8):
+                    box(side*(1.48+.074*j),-15.661-j*.056,1.82+dz*.064,.48,.027,.038,'Dark')
+        for x0 in (-1.16,0,1.16):
+            box(x0,-15.647,2.685,1.113,.025,.244,'Glass')
+            for j in (-1,1):
+                box(x0+j*.566,-15.612,2.685,.028,.058,.285,'Jade')
+        # Actual fluorescent fittings and a back shelf instead of a glowing
+        # window plane. The awning and door use the old sign's mounting line.
+        for y0 in (-16.18,-17.95):
+            box(0,y0,2.85,1.57,.156,.094,'Chrome')
+            for j in (-1,1):
+                bar((-.72,y0+.042*j,2.795),(.72,y0+.042*j,2.795),.019,'Lamp',8)
+        box(0,-18.46,1.45,3.45,.212,2.664,'Wood')
+        for j in range(4):
+            box(-1.48+j*.984,-18.271,1.427,.046,.32,2.61,'Dark')
+        for k in range(6):
+            z=.423+k*.398
+            box(0,-18.17,z,3.24,.39,.052,'Wood')
+            box(0,-17.965,z,3.24,.025,.021,'Brass')
+        # Ground floor service hatch faces the pavement. Brass feet,
+        # stainless return, dark wood below the worktop and a glazed case.
+        box(0,-15.994,.503,2.56,.596,.959,'Wood')
+        box(0,-15.956,.965,2.64,.741,.071,'Chrome')
+        box(0,-15.564,.927,2.658,.042,.074,'Wood')
+        for x0 in (-1.245,-.383,.371,1.245):
+            box(x0,-15.677,.49,.046,.062,.872,'Jade')
+        box(.854,-15.868,1.272,.945,.382,.018,'Chrome')
+        box(.854,-15.868,1.545,.969,.395,.032,'Chrome')
+        box(.854,-15.653,1.274,.934,.009,.504,'Glass')
+        for x0 in (.381,1.327):
+            for y0 in (-15.65,-16.082):
+                box(x0,y0,1.27,.021,.021,.534,'Chrome')
+            box(x0,-15.86,1.27,.006,.382,.522,'Glass')
+        box(0,-15.401,2.877,3.794,.964,.115,trim)
+        box(0,-15.225,2.799,1.881,.122,.066,'Lamp')
+    else:
+        box(x,-18.521,height/2,4.139,5.19,height,m)
+        box(x,-15.846,1.54,3.77,.192,3.08,'Dark')
     box(x,-15.726,3.26,4.064,.356,.66,trim)
     for z in (2.992,3.529):
         box(x,-15.537,z,3.963,.018,.021,'Canvas')
-    if i%4==1:
+    if i==0:
+        pass  # Open hatch above.
+    elif i%4==1:
         box(x,-15.677,1.476,3.626,.146,2.95,'Shutter')
         box(x,-15.59,.158,.246,.05,.103,'Dark')
     else:
