@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-labelledby="title desc">
+  <title id="title">江湾旧城 · 从北站到旧轮渡楼的取景与试走计划</title>
+  <desc id="desc">按现有模型坐标等比绘制。深绿是从公交站到上街的步行轨迹，棕红是下街与货运坡，金色虚线标出两个看钟位置。右侧给出六个观察任务。</desc>
+  <defs>
+    <pattern id="grid" x="20" y="59" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#dad8ca" stroke-width="1"/>
+    </pattern>
+    <style>
+      text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;fill:#173c39;font-size:18px}
+      .title{font-size:33px;font-weight:700}.sub{font-size:16px;fill:#4e6861}
+      .name{font-weight:700;font-size:19px}.tiny{font-size:15px}
+      .plate{paint-order:stroke;stroke:#faf8ee;stroke-width:6;stroke-linejoin:round}
+      .task{font-size:21px;font-weight:700}.caption{font-size:17px;fill:#405a53}
+      .tag circle{fill:#163f3c;stroke:#fffdf4;stroke-width:3}.tag text{fill:white;text-anchor:middle;font-weight:700;font-size:17px}
+      .tag.low circle{fill:#a7492f}.way{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:5}
+    </style>
+  </defs>
+  <rect width="1400" height="1080" fill="#faf8ee"/>
+  <text x="44" y="54" class="title">江湾旧城　从北站到旧轮渡大楼</text>
+  <text x="46" y="85" class="sub">JW4.0　取景与试走计划　／　版本 9294aeb　／　平面以 Unity 的 X、Z 轴定位，向上为 +Z</text>
+  <rect x="42" y="107" width="839" height="894" fill="url(#grid)" stroke="#b8bbad"/>
+  <path fill="#c8e2dd" d="M43 108H880V153H43Z"/>
+  <text x="100" y="137" class="name">江　面</text>
+  <path d="M506 155H837V379H783V527H664V597H599V527H531V371H506Z" fill="#efddc9" stroke="#c2a081"/>
+  <path d="M504 673H543V619H665V596H599V527H531V371H504Z" fill="#d7e3d0" stroke="#a9b99f"/>
+  <path d="M544 371V443A72 72 0 0 0 686 443V371" fill="none" stroke="#cdaf8a" stroke-width="17"/>
+  <path d="M555 155H675V371A60 60 0 0 1 555 371Z" stroke="#415d56" fill="#e8d2aa" stroke-width="2"/>
+  <path d="M555 335H587V189H675 M555 308H587 M555 371H675" fill="none" stroke="#a58551" stroke-width="2"/>
+  <path d="M606 453V490H624V453" stroke="#b88e64" fill="#f4ead2"/>
+  <path d="M606 462H624M606 470H624M606 478H624M606 486H624" stroke="#ad7f50"/>
+  <path d="M42 809H880V954H42" fill="#e9e8df" stroke="#c4c6ba"/>
+  <path d="M42 881H880" stroke="white" stroke-dasharray="22 14" stroke-width="3"/>
+  <path d="M272 779V724H118V633H243V654H368V779Z" fill="#e5cbab" stroke="#815e43" stroke-width="2"/>
+  <rect x="192.2" y="657.44" width="39.72" height="37.32" fill="#fefbed" stroke="#805e47"/>
+  <path d="M259.52 829.76V736.4H102.56V616.52H380.36V829.76" fill="none" stroke="#88968b" stroke-width="2" stroke-dasharray="5 4"/>
+  <rect x="395.72" y="622.04" width="54.12" height="184.44" stroke="#597471" stroke-width="2" fill="#c2d5d2"/>
+  <path d="M396 749H450M396 676H450" stroke="#72908b"/>
+  <circle cx="555" cy="538" r="34" fill="#b6caa4" stroke="#698553"/>
+  <circle cx="555" cy="538" r="6" fill="#486946"/>
+  <g class="way">
+    <path d="M377.84 957.92L280.16 953.72V829.76H517.28V683.6L517.64 646.04V579.56L591.8 551.72" stroke="#12695b"/>
+    <path d="M517.64 579.56V304.76H581.6" stroke="#12695b"/>
+    <path d="M320 829.76V741.44H280.64V711.61L257.72 711.78L212.84 711.8V681.2" stroke="#12695b"/>
+    <path d="M517.64 646.04H543.2L807.2 646.04V357.68H714.2V495.8H608.24L648.94 519.96L647.32 573.3" stroke="#ac5032"/>
+    <path d="M714.2 357.68V209.48H653.84" stroke="#ac5032"/>
+    <path d="M591.8 551.72L615.2 434.78L647.32 573.3" stroke="#b37e20" stroke-dasharray="5 7" stroke-width="3"/>
+  </g>
+  <circle cx="615.2" cy="434.78" r="8" fill="#b37e20" stroke="#fff" stroke-width="3"/>
+  <text x="615" y="280" text-anchor="middle" class="name">候船厅</text>
+  <text x="615" y="351" text-anchor="middle" class="tiny">旧轮渡大楼</text>
+  <text x="736" y="198" class="name plate">码头</text>
+  <text x="728" y="414" class="name plate">下街</text>
+  <text x="704" y="445" class="tiny plate">−3.36 m</text>
+  <text x="432" y="421" class="name plate">上街</text>
+  <text x="435" y="450" class="tiny plate">±0 m</text>
+  <text x="461" y="542" class="tiny plate">榕树</text>
+  <text x="708" y="677" class="name plate">货运缓坡</text>
+  <text x="458" y="772" class="tiny plate">骑楼</text>
+  <text x="171" y="597" class="sub">后巷</text>
+  <text x="430" y="667" transform="rotate(90 430 667)" class="tiny">照相馆</text>
+  <text x="137" y="674" class="tiny">天井</text>
+  <text x="293" y="757" class="tiny plate">冰室</text>
+  <text x="443" y="972" class="name plate">江湾路北站</text>
+  <text x="536" y="639" class="tiny plate">岔口</text>
+  <text x="636" y="421" class="tiny plate">钟</text>
+  <text x="60" y="183" class="sub">5 m 方格　／　建筑示意轮廓</text>
+  <g class="tag" transform="translate(377.84,957.92)"><circle r="16"/><text y="6">1</text></g>
+  <g class="tag" transform="translate(320,829.76)"><circle r="16"/><text y="6">2</text></g>
+  <g class="tag" transform="translate(212.84,681.2)"><circle r="16"/><text y="6">3</text></g>
+  <g class="tag" transform="translate(591.8,551.72)"><circle r="16"/><text y="6">4</text></g>
+  <g class="tag low" transform="translate(647.32,573.3)"><circle r="16"/><text y="6">5</text></g>
+  <g class="tag low" transform="translate(653.84,209.48)"><circle r="16"/><text y="6">6</text></g>
+  <g transform="translate(86,286)">
+    <path d="M0 0H274" stroke="#a2ab99"/>
+    <text y="-18" class="name">两种走法，一个地标</text>
+    <path d="M0 36H43" stroke="#12695b" stroke-width="5"/>
+    <text x="58" y="42" class="caption">过街、进店、向上街</text>
+    <path d="M0 76H43" stroke="#ac5032" stroke-width="5"/>
+    <text x="58" y="82" class="caption">经缓坡下街、到江边</text>
+    <path d="M0 116H43" stroke="#b37e20" stroke-dasharray="5 6" stroke-width="3"/>
+    <text x="58" y="122" class="caption">看向钟心的平面方向</text>
+    <path d="M0 179H120M0 172V185M60 172V185M120 172V185" fill="none" stroke="#173c39" stroke-width="2"/>
+    <text x="135" y="185" class="tiny">10 m</text>
+  </g>
+  <path d="M905 109V1001" stroke="#c4c8b5"/>
+  <g transform="translate(938,145)">
+    <text class="task">01　下车后，第一眼看哪儿</text>
+    <text y="37" class="caption">站稳后先找过街位置，再辨认冰室门洞。</text>
+    <text y="65" class="caption">遮住店名，记录是否会错认隔壁照相馆。</text>
+    <path d="M0 94H401" stroke="#d2d1c3"/>
+    <text y="145" class="task">02　退到对街，再走进骑楼</text>
+    <text y="182" class="caption">下层翻新的釉砖和上层旧拱窗应有分界。</text>
+    <text y="210" class="caption">保住站牌、窗座和从街上进店的视线。</text>
+    <path d="M0 239H401" stroke="#d2d1c3"/>
+    <text y="290" class="task">03　拐过老餐厅，头顶见天</text>
+    <text y="327" class="caption">从天井回头认木屏风，再从楼上往下看。</text>
+    <text y="355" class="caption">天井开口约 3.31 × 3.11 m，不能封顶。</text>
+    <path d="M0 384H401" stroke="#d2d1c3"/>
+    <text y="435" class="task">04　上街树下，露出大钟</text>
+    <text y="472" class="caption">从冰室前到看钟平台，折线约 44 m。</text>
+    <text y="500" class="caption">检查横枝、雨篷和二楼挑台会不会挡钟。</text>
+    <path d="M0 529H401" stroke="#d2d1c3"/>
+    <text y="580" class="task">05　下街广场，仰看楼与阶脚</text>
+    <text y="617" class="caption">以概念图核对弧窗、两侧街巷和一线江光。</text>
+    <text y="645" class="caption">上下街的两条虚线均为视线，不可直穿。</text>
+    <path d="M0 674H401" stroke="#d2d1c3"/>
+    <text y="725" class="task">06　候船厅里，找回程的路</text>
+    <text y="762" class="caption">看见从下街来的人，也看得见楼上长廊。</text>
+    <text y="790" class="caption">用内梯、外梯与缓坡分别验证回程。</text>
+    <text y="847" class="sub">图示未展开楼内梯段及所有回程支路。</text>
+  </g>
+  <text x="45" y="1044" class="sub">未至之日　／　南洄 · 江湾　　图中点位取自测试路线，建筑范围简化。用于核对普通视角，不作施工放样或通行证明。</text>
+</svg>
