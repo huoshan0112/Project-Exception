@@ -143,7 +143,7 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7') {
+foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7','seat-paper','seat-empty','seat-paper-night','seat-bag','seat-calendar') {
     $path=Join-Path $folder "$name.png"
     if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
     $hash=(Get-FileHash -LiteralPath $path).Hash
@@ -250,7 +250,27 @@ foreach ($time in 'day','night') {
         if ($delta -gt 3*$count -or $outliers -gt .01*$count) {throw "Inspect capture versus player $name"}
     } finally {foreach ($image in $pair) {$image.Dispose()}}
 }
-Write-Output "ICE_REVIEW_OK 69 frames. $log"
+if (!(Select-String -LiteralPath $log -Pattern '^ICE_SEATS_OK' -Quiet)) {throw 'Missing close inspection'}
+$empty=[Drawing.Bitmap]::new((Join-Path $folder "seat-empty.png"))
+$occupied=[Drawing.Bitmap]::new((Join-Path $folder "seat-paper.png"))
+try {
+    # The paper and thermos should change the occupied regions at stop 2.
+    # A camera move or exposure change would also affect the untouched glass.
+    foreach ($region in @(@('page',540,424,681,476,0.60,1),@('flask',344,50,475,247,0.60,1),@('drink',1110,60,1202,373,0,.12))){
+        $name,$left,$top,$right,$bottom,$min,$max=$region
+        $n=0
+        $changed=0
+        for ($y=$top;$y -lt $bottom;$y+=4){
+            for ($x=$left;$x -lt $right;$x+=4){
+                $n++
+                if ([math]::Abs($empty.GetPixel($x,$y).G-$occupied.GetPixel($x,$y).G) -gt 18){$changed++}
+            }
+        }
+        Write-Output "seats $name $changed/$n"
+        if ($changed/$n -lt $min -or $changed/$n -gt $max){throw "Check seat dressing at $name"}
+    }
+} finally {$empty.Dispose();$occupied.Dispose()}
+Write-Output "ICE_REVIEW_OK 74 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"

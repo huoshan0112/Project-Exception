@@ -4,6 +4,29 @@
 
 用 Unity 2022.3.62f3 打开 Game，双击 Assets/IceRoom/IceRoom.unity 后 Play。点击窗口锁定鼠标，WASD 行走，鼠标环视，Esc 释放，T 切换午后与夜间营业，Y 轮换午后、夜间、阴天、黄昏，F 在相同曝光下开关滤镜，P 开关相机后处理，G 开关降雨，R 切换单独的地面干湿。独立第一人称建筑检查，未接入街区、第三人称或存档。Windows 使用系统中文字体，不分发字库。
 
+## CITY-12 · 临窗客席与近看
+
+从门口走到第一排桌子中间，向右低头看报纸，向左看外带袋，右墙看挂历。点击锁定鼠标后按住鼠标右键近看，松开回到行走视角。右键会降低鼠标灵敏度。相机保留原位置与碰撞。诊断调用同一焦距切换逻辑，光学近看不拾取物品，不暂停时间。真实鼠标手感仍待人工试玩。
+
+[午后全景](ice-review/window-ice5.png) · [关闭后期](ice-review/window-raw5.png) · [夜间](ice-review/window-night5.png)
+
+[未加陈设](ice-review/window-seat-empty.png) · [读报桌](ice-review/window-seat-paper.png) · [灯下](ice-review/window-seat-paper-night.png) · [外带桌](ice-review/window-seat-bag.png) · [挂历](ice-review/window-seat-calendar.png)
+
+![南洄晚报和船票](ice-review/window-seat-paper.png)
+
+基线为 `1c47d4b`。保留原 Blender 导出的店面、灯具、桌椅和动线。新增 `IceWindowSeats.cs` 按米制坐标生成折页、眼镜、保温壶、票根、挂历、纸袋和点心碎屑。按材质合并网格，杯印用间断圆弧调暗原台面。未重烘已有环境遮蔽，纸张和眼镜的接触阴影还偏弱。近看能读报头和夜航标题，正文在斜视、720p 和移动中仍难读。正式可调查物要另做平视阅读和字号调节。日期与印刷内容为样张，未接入 NPC、营业与存档。
+
+**复现**　在独立副本跑 `./Tools/review-ice.ps1 -Game ./Game -Build`。使用已入库的印刷图集即可。改动图文后用 Windows PowerShell 7 运行 `./Tools/ice-prints.ps1`，保留 .meta，核对本机字体是否溢出。检查取景点 2 的五张附加图。脚本比较空桌与布置后报纸插图、壶身和未移动的饮料三个采样区，检验图片有变化且其余参照没有明显位移。人工另查印字方向、纸张受光、杯印白边和食物遮挡。前两轮曾出现方形底、遮挡、反字和纸面背光，已在实机对照中修正。
+
+**本机复验**　Unity 2022.3.62f3，Windows 独立包，Intel Arc，1280 × 720。原有 69 帧和附加 5 帧检查通过。与空桌对比，绿色通道差值超过 18 的采样点分别有 304/468、1646/1650 和 0/1817。逻辑回归 895 项通过。沿用下节晴天干地 `-icePace` 命令，两次各走完 648 帧，均绘制 778 次玻璃和 0 次湿地倒影。
+
+|测试|中位数 ms|P95 ms|P99 ms|最长 ms|
+|---|---:|---:|---:|---:|
+|晴天 1|5.65|29.90|32.92|36.58|
+|晴天 2|9.08|23.78|38.90|68.43|
+
+有超出 16.7 毫秒预算的帧。离屏结果不能证明实际窗口稳定 60 帧。仍需查慢帧位置、内存、跨机表现、近看时序重影和营业状态。此轮只验证独立建筑中的静态陈设。
+
 ## CITY-12 重制第七轮 · 先走稳晴天的江湾
 
 以 `813e5dc` 为前版。在[门前](ice-review/motion-day-0056.jpg)横移，从[门框旁](ice-review/motion-day-0121.jpg)看菜单，走到[收银台](ice-review/motion-day-0333.jpg)，绕到[茶档后](ice-review/motion-day-0528.jpg)，[转身看街](ice-review/motion-day-0646.jpg)。对照上一版的[进店](ice-review/colour-DayTour-0121.jpg)和[收银台](ice-review/colour-DayTour-0333.jpg)。暂停深化雨效。先在单店验证动作和画面，再考虑为新区域增加开销。

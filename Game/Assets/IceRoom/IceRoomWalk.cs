@@ -20,6 +20,15 @@ public sealed class IceRoomWalk : MonoBehaviour
     Light streetBounce,windowSpill,wallReturn,serviceSpill,arcadeSpill;
     IceOptics optics;
     IceGlass glass;
+    IceWindowSeats seats;
+    Camera lens;
+    float walkFov;
+    void Inspect(bool close){
+        float target=close?14:walkFov;
+        if(lens.fieldOfView==target)return;
+        lens.fieldOfView=target;
+        optics.ResetEye();
+    }
     Light NightLight(Vector3 position,Color color,float power,float range){
         var lamp=new GameObject("Evening").AddComponent<Light>();
         lamp.transform.SetParent(afterDark.transform,false);
@@ -47,7 +56,10 @@ public sealed class IceRoomWalk : MonoBehaviour
         rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
         pendants=shop.GetComponentsInChildren<Light>().Where(l=>l.name=="Pendant").ToArray();
         optics=new IceOptics(shop.transform,GetComponent<Camera>());
-        glass=new IceGlass(shop.transform,GetComponent<Camera>());
+        lens=GetComponent<Camera>();
+        walkFov=lens.fieldOfView;
+        seats=new IceWindowSeats(shop.transform);
+        glass=new IceGlass(shop.transform,lens);
         // Diffuse daylight returned by the paving under the arcade.
         streetBounce=new GameObject("Street bounce").AddComponent<Light>();
         streetBounce.transform.SetParent(shop.transform,false);
@@ -253,6 +265,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         }
     }
     void OnDestroy(){
+        seats?.Dispose();
         glass?.Dispose();
         optics?.Dispose();
         if(lettering) Destroy(lettering);
@@ -284,9 +297,12 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(k.gKey.wasPressedThisFrame)pavement.ToggleShower();
         if(m.leftButton.wasPressedThisFrame) Cursor.lockState=CursorLockMode.Locked;
         if(k.escapeKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
+        bool close=Cursor.lockState==CursorLockMode.Locked && m.rightButton.isPressed;
+        Inspect(close);
         if(Cursor.lockState==CursorLockMode.Locked){
             Vector2 d=m.delta.ReadValue();
-            yaw+=d.x*.11f; pitch=Mathf.Clamp(pitch-d.y*.11f,-80,80);
+            float speed=close?.026f:.11f;
+            yaw+=d.x*speed; pitch=Mathf.Clamp(pitch-d.y*speed,-80,80);
         }
         transform.rotation=Quaternion.Euler(pitch,yaw,0);
         Vector3 dir=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue());
@@ -637,6 +653,21 @@ public sealed class IceRoomWalk : MonoBehaviour
                 transform.rotation=Quaternion.Euler(24,-83,0);
                 pavement.Preview(false);
                 if(!Capture(cam,targetFrame,"tea2")){Application.Quit(17);yield break;}
+                var saved=transform.rotation;
+                foreach(string shot in new[]{"empty","paper","paper-night","bag","calendar"}){
+                    seats.Show(shot!="empty");
+                    SetNight(shot=="paper-night");
+                    Inspect(true);
+                    transform.LookAt(shot=="bag"?new Vector3(-1.841f,.953f,1.871f):
+                        shot=="calendar"?new Vector3(3.78f,2.09f,1.57f):new Vector3(1.722f,.849f,2.025f));
+                    glass.Render();
+                    if(!Capture(cam,targetFrame,"seat-"+shot)){Application.Quit(19);yield break;}
+                }
+                Inspect(false);
+                if(Mathf.Abs(cam.fieldOfView-walkFov)>.001f){Application.Quit(19);yield break;}
+                transform.rotation=saved;
+                glass.Render();
+                Debug.Log("ICE_SEATS_OK");
             }
             if(index==1){
                 SetNight(false);

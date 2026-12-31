@@ -1,6 +1,6 @@
 # 游戏概念台账
 
-**CITY-12 · 玩家确认的融合写实**　承接江湾观感试验。年代混杂、真实比例、面部适度艺术化、氛围随区域与世界状态变化。见[美术项目书](art-project.md)与 [Assets/IceRoom 证据](ice-room.md)。当前只验证建筑，湿润调查与冰室异场是候选，后续验干湿与角色。
+**CITY-12 · 玩家确认的融合写实**　承接江湾观感试验。年代混杂、真实比例、面部适度艺术化、氛围随区域与世界状态变化。见[美术项目书](art-project.md)与 [Assets/IceRoom 证据](ice-room.md)。[V1.1](art-project.md) 细化桌面陈设、人物、营业状态与轮回的边界。IceWindowSeats 以静态客席和近看对照验证使用痕迹。湿润调查与冰室异场是候选，后续需验证角色取放和读档。
 
 [项目构造书](plan.md) · [设计决议](decisions.md) · [复现](verification.md) · [世界观](vision.md)
 
