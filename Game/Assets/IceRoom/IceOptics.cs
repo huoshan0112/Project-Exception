@@ -33,16 +33,17 @@ sealed class IceOptics
     public void ResetEye(){
         if(Temporal)eye.resetHistory=true;
     }
-    public void SetTemporal(bool enable){
+    public void SetTemporal(bool enable,bool previous=false){
         Temporal=enable && Samples==1;
         eye.antialiasing=Temporal?AntialiasingMode.TemporalAntiAliasing:
             AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         if(Temporal){
             eye.taaSettings.quality=TemporalAAQuality.High;
-            eye.taaSettings.baseBlendFactor=.84f;
-            eye.taaSettings.varianceClampScale=.83f;
-            eye.taaSettings.mipBias=0;
-            eye.taaSettings.contrastAdaptiveSharpening=0;
+            eye.taaSettings.baseBlendFactor=previous?.84f:.88f;
+            eye.taaSettings.jitterScale=previous?1:.88f;
+            eye.taaSettings.varianceClampScale=previous?.83f:.90f;
+            eye.taaSettings.mipBias=previous?0:-.08f;
+            eye.taaSettings.contrastAdaptiveSharpening=previous?0:.265f;
             ResetEye();
         }
     }
@@ -62,7 +63,7 @@ sealed class IceOptics
         bool Flag(string name){return System.Array.IndexOf(args,name)>=0;}
         // One-shot diagnostic images change view or exposure several times per
         // frame. Their history must not be mixed. Tours use the play settings.
-        bool spatial=Flag("-iceMSAA") || (Flag("-iceReview") && !Flag("-iceTour"));
+        bool spatial=Flag("-iceMSAA") || (Flag("-iceReview") && !Flag("-iceTour") && !Flag("-iceEdges"));
         Samples=1;
         if(spatial && !Flag("-iceSingleSample")){
             var descriptor=new RenderTextureDescriptor(1280,720,FrameFormat,24){msaaSamples=4};

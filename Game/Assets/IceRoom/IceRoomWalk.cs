@@ -247,6 +247,8 @@ public sealed class IceRoomWalk : MonoBehaviour
             Application.runInBackground=true;
             if(System.Environment.GetCommandLineArgs().Contains("-iceBench"))
                 StartCoroutine(Benchmark());
+            else if(System.Environment.GetCommandLineArgs().Contains("-iceEdges"))
+                StartCoroutine(Edges());
             else if(System.Environment.GetCommandLineArgs().Contains("-iceTour"))
                 StartCoroutine(Tour());
             else StartCoroutine(Review());
@@ -366,22 +368,29 @@ public sealed class IceRoomWalk : MonoBehaviour
     IEnumerator Tour(){
         yield return null;
         var cam=GetComponent<Camera>();
-        bool measure=System.Environment.GetCommandLineArgs().Contains("-icePace");
-        var target=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
-        cam.enabled=false;
-        cam.targetTexture=target;
+        var args=System.Environment.GetCommandLineArgs();
+        bool measure=args.Contains("-icePace");
+        bool window=measure && args.Contains("-iceWindow");
+        bool sixty=measure && args.Contains("-ice60");
+        bool paced=sixty || window || (measure && (args.Contains("-iceLimit") || args.Contains("-iceLoop")));
+        RenderTexture target=null;
+        bool playerLoop=window || (measure && args.Contains("-iceLoop"));
+        cam.enabled=playerLoop;
+        if(!window){
+            target=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
+            cam.targetTexture=target;
+        }
         Texture2D pixels=null;
         if(measure){
             QualitySettings.vSyncCount=0;
-            Application.targetFrameRate=-1;
-        }else{
-            pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
-        }
+            Application.targetFrameRate=paced?60:-1;
+            Debug.Log($"ICE_LOOP window={window} automatic={playerLoop} limit={Application.targetFrameRate}");
+        }else pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
         bool daylight=System.Environment.GetCommandLineArgs().Contains("-iceDay");
         string dir=Path.Combine(Application.dataPath,"..",daylight?"DayTour":"Tour");
         if(!measure)Directory.CreateDirectory(dir);
         SetNight(!daylight);
-        const float dt=1f/24;
+        float dt=sixty?1f/60:1f/24;
         // Move into position before the continuous take starts.
         var start=daylight?new Vector2(-3.06f,-5.31f):new Vector2(4.49f,-14.72f);
         for(int i=0;i<160;i++){
@@ -416,23 +425,33 @@ public sealed class IceRoomWalk : MonoBehaviour
             };
             frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
         }
-        // Render the identical camera path to the same HDR target without readback
-        // when sampling frame times. The path itself still advances by 1/24 s.
+        // -ice60 samples the same 27 seconds at a normal play cadence. Round
+        // cumulative frame counts so odd segment lengths do not add drift.
+        if(sixty){
+            int elapsed=0,previous=0;
+            for(int i=0;i<frames.Length;i++){
+                elapsed+=frames[i];
+                int end=(elapsed*5+1)/2;
+                frames[i]=end-previous;
+                previous=end;
+            }
+        }
         double[] ms=null;
-        var timer=new System.Diagnostics.Stopwatch();
+        IceFrameTrace trace=null;
         int initialGlass=glass.Draws,initialWet=pavement.ReflectionCount;
         if(measure){
             ms=new double[frames.Sum()];
+            trace=new IceFrameTrace(cam,ms.Length,args.Contains("-iceTrace"));
             transform.rotation=Quaternion.Euler(tilt,heading,0);
             for(int i=0;i<36;i++){
                 pavement.Preview(!daylight,daylight?0:1,daylight?0:1,0,false);
-                cam.Render();
+                if(!playerLoop)cam.Render();
                 yield return null;
             }
             Debug.Log($"ICE_PACE_DEVICE {SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
             initialGlass=glass.Draws;
             initialWet=pavement.ReflectionCount;
-            timer.Start();
+            trace.Start();
         }
         for(int s=0;s<path.Length;s++){
             var stop=path[s];
@@ -444,16 +463,20 @@ public sealed class IceRoomWalk : MonoBehaviour
                 Vector3 offset=new Vector3(goal.x-pos.x,0,goal.y-pos.z);
                 Walk(Vector3.ClampMagnitude(offset/(2.4f*dt),1),dt);
                 if(offset.magnitude>.19f || pos.y<1.42f || pos.y>1.74f){
+                    trace?.Dispose();
                     Debug.LogError("Tour deviated "+frame+" "+pos);Application.Quit(16);yield break;
                 }
                 transform.rotation=Quaternion.Euler(Mathf.SmoothStep(tilt,stop.w,t),Mathf.SmoothStep(heading,stop.z,t),0);
                 Spin(dt);
+                trace?.Moved(frame,s,glass.Draws);
                 pavement.Preview(!daylight,daylight?0:1,daylight?0:1,frame*dt,false);
-                cam.Render();
+                trace?.Reflected(frame,glass.Draws);
+                if(!playerLoop)cam.Render();
                 if(measure){
+                    trace.Submitted(frame);
                     yield return null;
-                    ms[frame++]=timer.Elapsed.TotalMilliseconds;
-                    timer.Restart();
+                    ms[frame]=trace.Finish(frame);
+                    frame++;
                     continue;
                 }
                 ReadDisplay(target,pixels);
@@ -467,10 +490,69 @@ public sealed class IceRoomWalk : MonoBehaviour
         }
         Debug.Log($"ICE_DRAWS {frame} {glass.Draws-initialGlass} {pavement.ReflectionCount-initialWet}");
         if(measure){
+            bool rendered=trace.Report(frame);
+            trace.Dispose();
+            if(!rendered){
+                Debug.LogError("Incomplete main camera draws");
+                Application.Quit(22);yield break;
+            }
             System.Array.Sort(ms);
             double Percentile(float fraction){return ms[Mathf.CeilToInt(fraction*frame)-1];}
             Debug.Log(System.FormattableString.Invariant($"ICE_PACE_OK {frame} {Percentile(.5f):F2} {Percentile(.95f):F2} {Percentile(.99f):F2} {ms[frame-1]:F2}"));
         }else Debug.Log("ICE_TOUR_OK "+frame);
+        Application.Quit();
+    }
+    // A pure yaw sweep with the same eye point, light and stationary fan.
+    // Compare with spatial AA and the previous temporal settings. Render the
+    // central view at twice the linear resolution as a separate detail check.
+    IEnumerator Edges(){
+        yield return null;
+        if(optics.Samples!=1){Debug.LogError("Edges requires single sample");Application.Quit(23);yield break;}
+        var cam=GetComponent<Camera>();
+        cam.enabled=false;
+        var main=new RenderTexture(1280,720,24,optics.FrameFormat);
+        var large=new RenderTexture(2560,1440,24,optics.FrameFormat);
+        var stops=new[]{new Vector3(-3.06f,30,-5.31f),new Vector3(0,0,3.12f)};
+        // Two launches start the temporal sweeps on the same Halton sample.
+        bool baseline=System.Environment.GetCommandLineArgs().Contains("-icePrevious");
+        int count=0;
+        for(int i=0;i<stops.Length;i++){
+            var stop=stops[i];
+            // Same collision walk as the tour. Return to the centreline under
+            // the arcade before going indoors.
+            foreach(var goal in i==0?new[]{stop}:new[]{new Vector3(0,0,-3),stop}){
+                int n=0;
+                while(true){
+                    var delta=new Vector3(goal.x-transform.position.x,0,goal.z-transform.position.z);
+                    if(delta.magnitude<.045f)break;
+                    if(++n>300){Debug.LogError("Edge approach blocked");Application.Quit(23);yield break;}
+                    Walk(delta.normalized,1f/60);
+                }
+            }
+            foreach(string label in new[]{baseline?"previous":"current",baseline?"spatial":"reference"}){
+                if(label=="current" || label=="previous")
+                    Debug.Log($"ICE_PHASE {i} {Time.frameCount} {label}");
+                bool reference=label=="reference";
+                cam.targetTexture=reference?large:main;
+                optics.SetTemporal(label=="previous" || label=="current",label=="previous");
+                for(int step=-20;step<=7;step++){
+                    if(reference && step!=0){yield return null;continue;}
+                    transform.rotation=Quaternion.Euler(0,stop.y+step*.06f,0);
+                    pavement.Preview(false);
+                    if(step< -7)cam.Render();
+                    else{
+                        if(!Capture(cam,cam.targetTexture,$"edge-{i}-{label}-{step+7:D2}")){
+                            Application.Quit(23);yield break;
+                        }
+                        count++;
+                    }
+                    yield return null;
+                }
+            }
+        }
+        cam.targetTexture=null;
+        Destroy(main);Destroy(large);
+        Debug.Log($"ICE_EDGES_OK {count}");
         Application.Quit();
     }
     // URP inherits the off-screen target's format before bloom and tonemapping.

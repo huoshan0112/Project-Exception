@@ -11,7 +11,7 @@ sealed class IceGlass
         public Renderer pane;
         public RenderTexture texture;
         public Material material;
-        public bool frontage, silvered, valid, reflectsFan;
+        public bool frontage, silvered, cooler, valid, reflectsFan;
         public Quaternion rotor,heading;
         public Vector3 origin;
     }
@@ -62,8 +62,11 @@ sealed class IceGlass
                 continue;
             }
             var m=new Material(curved);
-            int w=wall?1152:front?768:448;
-            var target=new RenderTexture(w,w*9/16,24,RenderTextureFormat.ARGBHalf){
+            // The cases and wall mirror have independent apertures. Match
+            // their texel aspect to the pane instead of the player's monitor.
+            int w=wall?1024:front?768:cold?256:384;
+            int h=wall?384:front?432:cold?384:208;
+            var target=new RenderTexture(w,h,24,RenderTextureFormat.ARGBHalf){
                 name=part.name+" reflection",useMipMap=true,autoGenerateMips=false,
                 filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
             };
@@ -74,7 +77,7 @@ sealed class IceGlass
             // Omit glazing and wet film from secondary views to prevent recursion.
             part.gameObject.layer=4;
             part.sharedMaterial=m;
-            surfaces.Add(new Surface{pane=part,texture=target,material=m,frontage=front,silvered=wall});
+            surfaces.Add(new Surface{pane=part,texture=target,material=m,frontage=front,silvered=wall,cooler=cold});
         }
         if(surfaces.Count!=4)Debug.LogError("Incomplete glazing planes "+surfaces.Count);
         if(drinks.Count!=9)Debug.LogError("Incomplete iced tea layers "+drinks.Count);
@@ -92,7 +95,7 @@ sealed class IceGlass
     // Only the blades move in this study. Rain lives on an excluded layer.
     // Bound the entire rotating disc, not the blades at their current angle.
     // If the disc could be seen through the pane, track every change in angle.
-    static bool CanReflectFan(Vector3 virtualEye,Bounds pane,Vector3 axis){
+    static bool CanReflectFan(Vector3 virtualEye,Bounds pane,Vector3 axis,bool frontage){
         var hub=new Vector3(0,3.135f,3.25f);
         float near=Vector3.Dot(pane.center-virtualEye,axis);
         float far=Vector3.Dot(hub-pane.center,axis)*Mathf.Sign(near);
@@ -108,9 +111,35 @@ sealed class IceGlass
         float u=Mathf.Lerp(start,end,lo),v=Mathf.Lerp(start,end,t);
         float low=axis.x==0?pane.min.x:pane.min.z;
         float high=axis.x==0?pane.max.x:pane.max.z;
-        return Mathf.Max(u,v)+1.04f>=low && Mathf.Min(u,v)-1.04f<=high;
+        if(frontage && near>.12f){
+            // Both windows share one renderer. If the fan disc fits between
+            // the two rays to the jambs, even during the allowed .108 m eye
+            // motion, a moving fan only projects into the open doorway.
+            const float gap=.91f;
+            float depth=near-.11f;
+            float offset=Mathf.Abs(start)+.11f;
+            float margin=gap*(depth+far)-offset*far;
+            float reach=Mathf.Sqrt(depth*depth+(gap+offset)*(gap+offset));
+            if(margin>.98f*reach)return false;
+        }
+        float radius=t*.98f+.06f;
+        return Mathf.Max(u,v)+radius>=low && Mathf.Min(u,v)-radius<=high;
     }
 
+    // Off-axis pinhole projection from the virtual eye through a vertical
+    // rectangle. Its near plane clips the back of the cabinet. A turn in
+    // place can expose a different portion of this image without a redraw.
+    void FramePane(Bounds bounds,Vector3 position,Vector3 normal,float distance){
+        mirror.transform.SetPositionAndRotation(position,Quaternion.LookRotation(normal,Vector3.up));
+        var center=mirror.worldToCameraMatrix.MultiplyPoint(bounds.center);
+        float near=distance+.012f;
+        float scale=near/distance;
+        float w=(normal.x==0?bounds.extents.x:bounds.extents.z)+.016f;
+        float h=bounds.extents.y+.016f;
+        mirror.projectionMatrix=Matrix4x4.Frustum(
+            (center.x-w)*scale,(center.x+w)*scale,
+            (center.y-h)*scale,(center.y+h)*scale,near,mirror.farClipPlane);
+    }
     public void Render(bool reflectWindow=true){
         // Each reflection stores its own projector and reference pose. Compare
         // with the last render, not the previous frame, so slow motion accumulates.
@@ -131,8 +160,27 @@ sealed class IceGlass
             var axis=s.silvered?Vector3.right:Vector3.forward;
             float distance=Vector3.Dot(position-bounds.center,axis);
             float weight=Mathf.Clamp01((Mathf.Abs(distance)-.04f)/.12f);
-            if(!s.frontage && !s.silvered)weight*=Mathf.Clamp01((4.5f-Mathf.Sqrt(bounds.SqrDistance(position)))/1.5f);
+            if(!s.frontage && !s.silvered){
+                float range=Mathf.Sqrt(bounds.SqrDistance(position));
+                weight*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(3.8f,2.35f,range));
+                // The back and sides of the fridge are opaque. At grazing
+                // angles ease both cases into the existing service probe.
+                if(s.cooler && distance>=0)weight=0;
+                weight*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.07f,.29f,
+                    Mathf.Abs(distance)/Mathf.Max(.1f,range)));
+            }
             bool reflect=reflectWindow || !s.frontage;
+            if(s.frontage){
+                // Do not count a view through the open doorway as a pane hit.
+                var lite=bounds;
+                float w=bounds.extents.x-.91f;
+                lite.size=new Vector3(w,bounds.size.y,bounds.size.z);
+                lite.center=bounds.center+Vector3.left*(.91f+.5f*w);
+                if(!GeometryUtility.TestPlanesAABB(planes,lite)){
+                    lite.center=bounds.center+Vector3.right*(.91f+.5f*w);
+                    if(!GeometryUtility.TestPlanesAABB(planes,lite))weight=0;
+                }
+            }
             if(!reflect || !GeometryUtility.TestPlanesAABB(planes,bounds))weight=0;
             s.material.SetFloat("_Reflectivity",reflect?1:0);
             s.material.SetFloat("_PlanarWeight",weight);
@@ -140,30 +188,35 @@ sealed class IceGlass
             if(weight<=0)continue;
             // Project the saved texture in world space. Rotation does not
             // change the virtual eye. Leave a margin around the visible frame.
-            float tolerance=s.silvered?.019f:Mathf.Min(.111f,Mathf.Abs(distance)*.035f);
+            float tolerance=s.silvered?.014f:Mathf.Min(.108f,Mathf.Abs(distance)*(s.frontage?.035f:.059f));
             if(s.valid && s.texture.IsCreated() &&
                (position-s.origin).sqrMagnitude<tolerance*tolerance &&
-               Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f &&
+               (!s.frontage || Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f) &&
                (!s.reflectsFan || (fan && s.rotor.Equals(fan.rotation))))continue;
             s.origin=position;
             s.heading=eye.transform.rotation;
             var normal=axis*Mathf.Sign(distance);
             position-=axis*(2*distance);
-            mirror.transform.SetPositionAndRotation(position,
-                Quaternion.LookRotation(Vector3.Reflect(eye.transform.forward,normal),Vector3.up));
             mirrorData.renderShadows=s.silvered;
             mirror.targetTexture=s.texture;
             mirror.ResetProjectionMatrix();
-            var view=mirror.worldToCameraMatrix;
-            var clipNormal=view.MultiplyVector(normal);
-            var clipPoint=view.MultiplyPoint(bounds.center+normal*.012f);
-            mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new Vector4(
-                clipNormal.x,clipNormal.y,clipNormal.z,-Vector3.Dot(clipPoint,clipNormal)));
-            s.material.SetMatrix("_PaneVP",mirror.projectionMatrix*view);
+            if(s.frontage){
+                // The window spans almost eight metres. Keep full pixel
+                // density near the eye instead of fitting the entire facade.
+                mirror.transform.SetPositionAndRotation(position,
+                    Quaternion.LookRotation(Vector3.Reflect(eye.transform.forward,normal),Vector3.up));
+                var view=mirror.worldToCameraMatrix;
+                var clipNormal=view.MultiplyVector(normal);
+                var clipPoint=view.MultiplyPoint(bounds.center+normal*.012f);
+                mirror.projectionMatrix=mirror.CalculateObliqueMatrix(new Vector4(
+                    clipNormal.x,clipNormal.y,clipNormal.z,-Vector3.Dot(clipPoint,clipNormal)));
+            }else FramePane(bounds,position,normal,Mathf.Abs(distance));
+            var matrix=mirror.projectionMatrix*mirror.worldToCameraMatrix;
+            s.material.SetMatrix("_PaneVP",matrix);
             mirror.Render();
             s.texture.GenerateMips();
             Draws++;
-            s.reflectsFan=CanReflectFan(position,bounds,axis);
+            s.reflectsFan=CanReflectFan(position,bounds,axis,s.frontage);
             if(fan)s.rotor=fan.rotation;
             s.valid=true;
         }

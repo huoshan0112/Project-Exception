@@ -242,8 +242,10 @@ public static class IceRoomBuild
 
     public static void Build(){
         if(!Application.isBatchMode) throw new Exception("Batch only");
+        bool timing=PlayerSettings.enableFrameTimingStats;
         var oldSize=PlayerSettings.resizableWindow; var oldMode=PlayerSettings.fullScreenMode;
         try {
+            PlayerSettings.enableFrameTimingStats=true;
             PlayerSettings.resizableWindow=true;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
@@ -251,6 +253,7 @@ public static class IceRoomBuild
                 locationPathName="Builds/IceRoom/IceRoom.exe"});
             if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
         } finally {
+            PlayerSettings.enableFrameTimingStats=timing;
             PlayerSettings.resizableWindow=oldSize;
             PlayerSettings.fullScreenMode=oldMode;
         }
