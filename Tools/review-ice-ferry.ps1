@@ -1,22 +1,34 @@
-param([Parameter(Mandatory=$true)][string]$Folder,[switch]$Tea)
+param([Parameter(Mandatory=$true)][string]$Folder,[switch]$Tea,[switch]$Studio)
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $log=Join-Path $env:TEMP ('Ferry-'+[guid]::NewGuid().ToString('N')+'.log')
 $started=[DateTime]::UtcNow
 $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceFerry'
-$root=if($Tea){'tea'}else{'ferry'}
+if($Studio -and $Tea){throw 'Choose one building route'}
+$root=if($Studio){'studio'}elseif($Tea){'tea'}else{'ferry'}
+if($Studio){$flags+=' -iceStudio'}
 if($Tea){$flags+=' -iceTea'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(FERRY_|TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
+   @($rows -match '^ICE_STUDIO_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_TEA_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1){
     throw "Check the scene and mesh imports in $log"
 }
-if($Tea){
+if($Studio){
+    if(!($rows -match '^ICE_PAIR studio 84$') -or
+       @($rows -match '^ICE_DOOR (inside|outside) ').Count -ne 2 -or
+       @($rows -match '^ICE_STUDIO_PATH [01] 19 ').Count -ne 2 -or
+       !($rows -match '^ICE_STUDIO_OK 13$')){
+        throw "Check the portrait studio in $log"
+    }
+    $views='front','row','shop','lobby','inside','bellows','roof','lens','set','store','reverse','strip','file'
+}elseif($Tea){
     if(!($rows -match '^ICE_PAIR tea 88$') -or
+       @($rows -match '^ICE_DOOR (room|tower) ').Count -ne 2 -or
        @($rows -match '^ICE_TEA_PATH [01] 37 ').Count -ne 2 -or
        !($rows -match '^ICE_TEA_PATH 2 11 ') -or
        !($rows -match '^ICE_TEA_SUPPORT [1-9][0-9]{3,} 63$') -or

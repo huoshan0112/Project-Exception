@@ -43,9 +43,8 @@ sealed partial class IceDistrict
         panes.SetOverrideTag("RenderType","Transparent");
         panes.renderQueue=3000;
         Flush();
-        // Old background flats span a street that can now be entered.
-        foreach(var r in shop.GetComponentsInChildren<MeshRenderer>())
-            if(r.name.StartsWith("FarBlocks_",StringComparison.Ordinal))r.enabled=false;
+        // The secondary street export leaves the ferry corner clear and
+        // retains the cross-street wall, poles and the wires above the road.
         var prefab=Resources.Load<GameObject>("JiangwanFerry");
         if(!prefab)throw new InvalidOperationException("Missing JiangwanFerry");
         var model=UnityEngine.Object.Instantiate(prefab,root,false);
@@ -60,6 +59,7 @@ sealed partial class IceDistrict
         foreach(var r in model.GetComponentsInChildren<MeshRenderer>())
             if(r.enabled)r.gameObject.layer=4;
         TeaRoom(shop,model.transform.localRotation);
+        Studio(model.transform.localRotation);
         Cell("Dispatch boards");
         string[] windows={"问  询","市  区","南  涌","江  湾","寄  存"};
         for(int i=0;i<5;i++)

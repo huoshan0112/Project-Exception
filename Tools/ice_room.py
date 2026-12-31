@@ -8,6 +8,9 @@ dest = Path(sys.argv[sys.argv.index('--') + 1])
 dest.mkdir(parents=True, exist_ok=True)
 distance = '--distance' in sys.argv[sys.argv.index('--') + 2:]
 tea_wall = '--tea-wall' in sys.argv[sys.argv.index('--') + 2:]
+studio = '--studio-street' in sys.argv[sys.argv.index('--') + 2:]
+if tea_wall and studio:
+    raise ValueError('Choose one building export')
 if distance and tea_wall:
     raise ValueError('The tea room only replaces the near shell')
 # Keep every opening, railing, pipe and shop sign. At a distance a 7 mm
@@ -1380,7 +1383,7 @@ for x,y,z in ((-2.46,-.62,0),(-2.46,-.62,.339),(-2.544,-1.183,0)):
 group='Frontage'
 for side in (-1,1):
     for b in range(3):
-        if side>0 and b==2:continue
+        if side>0 and (b==2 or (studio and b==0)):continue
         # The cloth shop faces a small square set nine metres back from
         # the street. Its whole balcony and plants move with the shop.
         offset=9 if side>0 and b==1 else 0
@@ -1538,8 +1541,8 @@ for x in (-8.572,8.572,-13.082):
     for side in (-1,1):
         bar((x+side*2,-2.351,2.219),(x+side*2,-3.567,2.633),.026,'Chrome')
     box(x,-3,2.666,2.65,.107,.055,'Lamp')
-# Backlit photo samples and a counter with display stock.
-for j in range(3):
+# The replacement shop has display bays inside the glazed front.
+for j in range(0 if studio else 3):
     x=7.345+j*.982
     box(x,-2.456,1.667,.863,.119,1.129,'Wood')
     box(x,-2.524,1.667,.785,.026,1.052,'Porcelain')
@@ -1622,7 +1625,20 @@ def banyan(x,y,height,seed):
                 wing=Vector((-sin(angle),cos(angle),rng.uniform(-.55,.56)))*rng.uniform(.057,.104)
                 m=rng.choice(['Leaf','Leaf','Jade','Shoot'] if delta.z>.158 else ['Leaf','Leaf','Dark'])
                 bm=parts.setdefault((group,m),bmesh.new())
-                vs=[bm.verts.new(v) for v in (mid-axis,mid-wing,mid+Vector((0,0,.04)),mid+wing,mid+axis)]
+                if studio:
+                    # Orient each spray along its branch instead of making
+                    # four equal fins. Shorten the leaves on the oldest tree
+                    # to compensate for the broad, stretched crown below.
+                    scale=.902 if seed==113 else .91
+                    axis*=scale
+                    wing*=.865*scale
+                    axis.z-=.043
+                    # Keep the stem narrow and pull the tip downward.
+                    leaf=(mid-axis*.82,mid-wing-axis*.18,mid+Vector((0,0,.018)),
+                          mid+wing-axis*.18,mid+axis+Vector((0,0,-.024)))
+                else:
+                    leaf=(mid-axis,mid-wing,mid+Vector((0,0,.04)),mid+wing,mid+axis)
+                vs=[bm.verts.new(v) for v in leaf]
                 for face in ((0,1,2),(0,2,3),(2,1,4),(3,2,4)):
                     bm.faces.new([vs[k] for k in face]).smooth=True
     for s in (-1,1):
@@ -1642,6 +1658,10 @@ for key,mesh in parts.items():
         if v in existing.get(key,()):continue
         p=v.co
         p.x=13.64+1.62*(p.x-13.64)
+        # The clerestory and the ground glass back onto this tree. Prune
+        # the whole west side (branches as well as leaves) progressively.
+        if studio and p.x<12.43:
+            p.x=12.43-1.39*math.tanh((12.43-p.x)/1.39)
         p.y=1.24+1.43*(p.y-1.24)
 for i in range(7):
     a=i*2.4
@@ -1875,6 +1895,7 @@ for x in (-6.76,6.196):
 group='FarBlocks'
 for side in (-1,1):
     for j in range(7):
+        if studio and side>0 and j==0:continue
         x=side*(20+j*4.86)
         h=8.366+(j*3+side)%5*2.645
         box(x,1.058,h*.5,4.891,5.96,h,['Lime','Paint','Tile'][j%3])
@@ -1889,6 +1910,7 @@ for side in (-1,1):
     for j in range(9):
         h=12+((5*j+side)%7)*2.81
         y=-30+j*5.894
+        if studio and side>0 and y>4:continue
         x=side*(39.211+3*sin(j))
         box(x,y,h*.5,8,6,h,['Tile','Lime','Paint'][j%3])
         for k in range(7):
@@ -1906,10 +1928,13 @@ for side in (-1,1):
             def line(t):
                 return (side*(14.35+t*19),-13.57,h-.571*abs(sin(t*2*pi)))
             bar(line(j/26),line((j+1)/26),.014,'Ink',8)
-if not distance and not tea_wall:
+if not distance and not tea_wall and not studio:
     import runpy
     runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
 for (group,m),bm in parts.items():
+    if studio and group not in ('Frontage','Tenants','FarBlocks','Trees'):
+        bm.free()
+        continue
     if tea_wall and group!='Shell':
         bm.free()
         continue
@@ -1942,8 +1967,11 @@ for (group,m),bm in parts.items():
     mesh.materials.append(materials[m])
     obj=bpy.data.objects.new(mesh.name,mesh)
     bpy.context.collection.objects.link(obj)
+stem = 'TeaShell' if tea_wall else ('IceDistance' if distance else 'IceRoom')
+if studio:
+    stem='StudioStreetLow' if distance else 'StudioStreet'
 if not distance:
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest/('TeaShell.blend' if tea_wall else 'IceRoom.blend')))
-output = 'TeaShell.fbx' if tea_wall else ('IceDistance.fbx' if distance else 'IceRoom.fbx')
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest/(stem+'.blend')))
+output = stem+'.fbx'
 bpy.ops.export_scene.fbx(filepath=str(dest/output),object_types={'MESH'},bake_anim=False,
                          apply_scale_options='FBX_SCALE_UNITS',use_triangles=True)

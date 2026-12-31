@@ -141,6 +141,10 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!Capture(cam,rt,"tea-"+node.frame)){Application.Quit(57);yield break;}
+                if((node.frame=="room" || node.frame=="tower") && !CheckPanel(node.frame,Vector3.left,false)){
+                    Debug.LogError("Blocked tea panel "+node.frame);
+                    Application.Quit(66);yield break;
+                }
                 count++;
                 yield return null;
             }

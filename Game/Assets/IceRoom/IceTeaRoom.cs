@@ -5,8 +5,11 @@ sealed partial class IceDistrict
 {
     GameObject teaLamps;
     void TeaLight(Vector3 at,Color tint,float intensity,float range,bool spot){
-        var lamp=new GameObject("Tea room bounce");
-        lamp.transform.SetParent(teaLamps.transform,false);
+        RoomLight(teaLamps.transform,at,tint,intensity,range,spot);
+    }
+    static void RoomLight(Transform rooms,Vector3 at,Color tint,float intensity,float range,bool spot){
+        var lamp=new GameObject("Room bounce");
+        lamp.transform.SetParent(rooms,false);
         lamp.transform.position=at;
         var light=lamp.AddComponent<Light>();
         light.type=spot?LightType.Spot:LightType.Point;
@@ -68,6 +71,8 @@ sealed partial class IceDistrict
         ledger.color=new Color(.19f,.142f,.097f);
         ledger.transform.rotation=Quaternion.Euler(90,180,0);
         ledger.transform.SetParent(cell.transform,true);
+        foreach(float z in new[]{4.165f,7.085f})
+            PocketDoor(new Vector3(.772f,4.06f,z),1.117f,2.347f,true,true);
         teaLamps=new GameObject("Old dining lights");
         teaLamps.transform.SetParent(root,false);
         var honey=new Color(1,.737f,.424f);

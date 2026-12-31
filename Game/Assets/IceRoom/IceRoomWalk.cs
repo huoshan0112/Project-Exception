@@ -291,6 +291,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         if(review){
             Application.runInBackground=true;
             if(testExit)StartCoroutine(ArrivalReview());
+            else if(args.Contains("-iceFerry") && args.Contains("-iceStudio") && !args.Contains("-iceTour"))
+                StartCoroutine(StudioReview());
             else if(args.Contains("-iceFerry") && args.Contains("-iceTea") && !args.Contains("-iceTour"))
                 StartCoroutine(TeaReview());
             else if(args.Contains("-iceFerry") && !args.Contains("-iceTour"))
@@ -336,6 +338,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             data.renderPostProcessing=!data.renderPostProcessing;
             optics.ResetEye();
         }
+        if(k.eKey.wasPressedThisFrame)district?.UseDoor(transform.position);
         if(k.rKey.wasPressedThisFrame)pavement.Toggle();
         if(k.gKey.wasPressedThisFrame)pavement.ToggleShower();
         if(m.leftButton.wasPressedThisFrame) Cursor.lockState=CursorLockMode.Locked;
@@ -353,7 +356,10 @@ public sealed partial class IceRoomWalk : MonoBehaviour
     void Walk(Vector3 dir,float dt){
         dt=Mathf.Min(dt,.15f);
         int steps=Mathf.Clamp(Mathf.CeilToInt(dt*60),1,9);
-        for(int i=0;i<steps;i++)Move(dir,dt/steps);
+        for(int i=0;i<steps;i++){
+            district?.SlideDoors(transform.position,dt/steps);
+            Move(dir,dt/steps);
+        }
     }
     void Move(Vector3 dir,float dt){body.Move((dir*2.4f-Vector3.up*3)*dt);}
     IEnumerator Benchmark(){

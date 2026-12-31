@@ -1,0 +1,103 @@
+using System.Collections;
+using UnityEngine;
+
+public sealed partial class IceRoomWalk
+{
+    static Crossing[] StudioPath(){
+        return new[]{
+            new Crossing(ExitX,LandingZ,0),
+            new Crossing(9.11f,-14.66f,0,"front",-2,-15),
+            new Crossing(2.46f,-14.56f,0),
+            new Crossing(-3.32f,-14.56f,0),new Crossing(-3.32f,-4.23f,0),
+            new Crossing(3.851f,-4.23f,0,"row",64,-26),
+            new Crossing(7.521f,-4.23f,0,"shop",20,-12),
+            new Crossing(7.521f,-1.422f,0,"lobby",43,5),
+            new Crossing(7.521f,1.376f,0,"inside",5,-5),
+            new Crossing(7.521f,3.575f,0,"bellows",9,6),
+            new Crossing(9.642f,3.575f,0,"roof",-14,-52),
+            new Crossing(9.642f,5.82f,0,"lens",-113,6),
+            new Crossing(9.802f,7.851f,0,"set",-102,8),
+            new Crossing(9.802f,8.919f,0,"store",0,-9),
+            new Crossing(9.802f,9.982f,0),new Crossing(9.802f,10.883f,0,"reverse",180,1),
+            new Crossing(9.802f,11.344f,0),new Crossing(8.942f,11.344f,0,"strip",0,33),
+            new Crossing(8.21f,11.344f,0,"file",-90,8)
+        };
+    }
+
+    // Probe the actual moving collider, not just the requested door state.
+    bool CheckPanel(string name,Vector3 toward,bool closed){
+        var start=transform.position;
+        bool Shut()=>Physics.Raycast(transform.position,toward,1.16f);
+        bool Toggle(){
+            if(!district.UseDoor(transform.position))return false;
+            for(int i=0;i<48;i++)Walk(Vector3.zero,1f/60);
+            return true;
+        }
+        if(Shut()!=closed || (!closed && !Toggle()) || !Shut())return false;
+        for(int i=0;i<32;i++)Walk(toward,1f/60);
+        float moved=Vector3.Dot(transform.position-start,toward);
+        if(moved<.20f || moved>.87f || !Toggle() || Shut())return false;
+        if(!ApproachLevel(start))return false;
+        // Let the door start closing, then approach while it is moving.
+        // The moving slab must reverse and clear the entire aperture.
+        if(!district.UseDoor(transform.position))return false;
+        for(int i=0;i<56;i++)Walk(i<32?toward:Vector3.zero,1f/60);
+        if(Vector3.Dot(transform.position-start,toward)<1.17f || !ApproachLevel(start) || Shut())return false;
+        Debug.Log($"ICE_DOOR {name} {moved:F3}");
+        return true;
+    }
+
+    bool ApproachLevel(Vector3 goal){
+        for(int step=0;step<120;step++){
+            var delta=goal-transform.position;
+            if(delta.magnitude<.034f)return true;
+            delta.y=0;
+            Walk(Vector3.ClampMagnitude(delta*24,1),1f/60);
+        }
+        return false;
+    }
+
+    IEnumerator StudioReview(){
+        yield return null;
+        Physics.SyncTransforms();
+        if(!PassPair("studio",new Vector3(7.53f,0,-3.49f),new Vector3(7.53f,0,-.582f),.681f)){
+            Application.Quit(61);yield break;
+        }
+        var cam=GetComponent<Camera>();
+        cam.enabled=false;
+        var rt=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
+        cam.targetTexture=rt;
+        var route=StudioPath();
+        int count=0;
+        for(int pass=0;pass<2;pass++){
+            if(pass==1)System.Array.Reverse(route);
+            foreach(var p in route){
+                if(!Approach(body,p.floor.x,p.floor.z) || Mathf.Abs(transform.position.y-1.63f)>.14f){
+                    Debug.LogError($"Blocked studio {pass} at {transform.position} toward {p.floor}");
+                    Application.Quit(62);yield break;
+                }
+                if(Mathf.Abs(p.floor.z-9.982f)<.01f && district.UseDoor(transform.position)){
+                    Debug.LogError("Door accepted a close request on an occupied threshold");
+                    Application.Quit(64);yield break;
+                }
+                if(p.frame==null || pass!=0)continue;
+                SetLook(0);
+                transform.rotation=Quaternion.Euler(p.tilt,p.heading,0);
+                pavement.Preview(false);
+                if(!Capture(cam,rt,"studio-"+p.frame)){Application.Quit(63);yield break;}
+                if((p.frame=="store" && !CheckPanel("outside",Vector3.forward,true)) ||
+                   (p.frame=="reverse" && !CheckPanel("inside",Vector3.back,false))){
+                    Debug.LogError("Blocked plate store door "+p.frame);
+                    Application.Quit(65);yield break;
+                }
+                count++;
+                yield return null;
+            }
+            Debug.Log($"ICE_STUDIO_PATH {pass} {route.Length} {transform.position}");
+        }
+        cam.targetTexture=null;
+        Destroy(rt);
+        Debug.Log($"ICE_STUDIO_OK {count}");
+        Application.Quit();
+    }
+}

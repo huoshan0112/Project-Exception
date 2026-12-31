@@ -46,6 +46,10 @@ sealed partial class IceDistrict : IDisposable
             bool near=eye.x<5 && eye.z> -6 && eye.z<18;
             if(teaLamps.activeSelf!=near)teaLamps.SetActive(near);
         }
+        if(studioLamps){
+            bool near=eye.x>4.2f && eye.x<13 && eye.z> -7.4f && eye.z<14;
+            if(studioLamps.activeSelf!=near)studioLamps.SetActive(near);
+        }
         bool open=eye.x>10.85f && eye.z>-4;
         if(river.activeSelf!=open)river.SetActive(open);
         float distance=(eye-new Vector3(13.247f,.84f,3.762f)).sqrMagnitude;
@@ -194,8 +198,10 @@ sealed partial class IceDistrict : IDisposable
             Box("Stone",axis,rise*.5f-.09f,7.736f,2.35f,.18f,d,true,0,slope);
             // The existing floor remains below the new stone ramp.
             Box("Lime",s*6.11f,1.56f,-1.06f,.41f,3.12f,2.84f,true);
-            Block(new Vector3(s*8.58f,1.5f,.01f),new Vector3(4.6f,3,4.89f),Quaternion.identity);
-            Box("Lime",s*8.55f,3.51f,7.79f,4.51f,7.48f,10.58f,true);
+            if(!ferry){
+                Block(new Vector3(s*8.58f,1.5f,.01f),new Vector3(4.6f,3,4.89f),Quaternion.identity);
+                Box("Lime",s*8.55f,3.51f,7.79f,4.51f,7.48f,10.58f,true);
+            }
             Box("Tile",s*6.284f,.84f,6.54f,.044f,1.68f,8.13f);
             Box("Jade",s*6.235f,1.69f,6.54f,.095f,.081f,8.13f);
             foreach(float x in new[]{4.04f,5.923f})
@@ -350,7 +356,7 @@ sealed partial class IceDistrict : IDisposable
         Box("Stone",16.16f,-.11f,4.41f,11.73f,.216f,8.82f,true);
         if(!ferry)
             Box("Stone",18.05f,-.11f,15.31f,17.5f,.216f,12.98f,true);
-        Box("Lime",10.718f,3.59f,4.79f,.218f,7.32f,5.72f,true);
+        if(!ferry)Box("Lime",10.718f,3.59f,4.79f,.218f,7.32f,5.72f,true);
         Block(new Vector3(13.081f,3.45f,8.96f),new Vector3(4.54f,7.14f,4.94f),Quaternion.identity);
         Block(new Vector3(13.64f,1.19f,1.24f),new Vector3(1.994f,2.38f,1.769f),Quaternion.identity);
         Block(new Vector3(17.73f,2.4f,1.44f),new Vector3(.228f,5.33f,7.48f),Quaternion.identity);

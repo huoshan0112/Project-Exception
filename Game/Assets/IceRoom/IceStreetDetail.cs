@@ -20,10 +20,41 @@ sealed class IceStreetDetail
     public int MaxSaved {get;private set;}
     public int MinSaved {get;private set;}=int.MaxValue;
 
+    // The shop used to be a solid volume joined to its neighbours by
+    // material. Replacing just the high mesh would seal the entrance again
+    // on the next distance switch. Both variants omit the same volume.
+    static bool StreetGroup(string name){
+        return name.StartsWith("Frontage_",System.StringComparison.Ordinal) ||
+               name.StartsWith("Tenants_",System.StringComparison.Ordinal) ||
+               name.StartsWith("FarBlocks_",System.StringComparison.Ordinal) ||
+               name.StartsWith("Trees_",System.StringComparison.Ordinal);
+    }
+
+    static void InstallStudioStreet(Transform shop){
+        var walls=Resources.Load<GameObject>("StudioStreet");
+        if(!walls)throw new System.InvalidOperationException("Missing StudioStreet");
+        int replaced=0;
+        foreach(var part in shop.GetComponentsInChildren<MeshFilter>()){
+            if(!StreetGroup(part.name))continue;
+            var target=walls.transform.Find(part.name);
+            if(target){
+                part.sharedMesh=target.GetComponent<MeshFilter>().sharedMesh;
+                replaced++;
+            }else{
+                // Some finishes appeared only on the former display prints.
+                part.GetComponent<MeshRenderer>().enabled=false;
+            }
+        }
+        if(replaced!=walls.GetComponentsInChildren<MeshFilter>().Length || replaced==0)
+            throw new System.InvalidOperationException("Studio frontage mismatch");
+    }
+
     public IceStreetDetail(Transform shop,Camera camera){
         eye=camera;
         var args=System.Environment.GetCommandLineArgs();
         bool review=System.Array.IndexOf(args,"-iceReview")>=0;
+        bool studio=System.Array.IndexOf(args,"-iceFerry")>=0;
+        if(studio)InstallStudioStreet(shop);
         if(review && System.Array.IndexOf(args,"-iceFullGeometry")>=0)return;
         var model=Resources.Load<GameObject>("IceDistance");
         if(!model){
@@ -32,7 +63,13 @@ sealed class IceStreetDetail
         }
         var meshes=new Dictionary<string,Mesh>();
         foreach(var target in model.GetComponentsInChildren<MeshFilter>())
-            meshes.Add(target.name,target.sharedMesh);
+            if(!studio || !StreetGroup(target.name))meshes.Add(target.name,target.sharedMesh);
+        if(studio){
+            var alternate=Resources.Load<GameObject>("StudioStreetLow");
+            if(!alternate)throw new System.InvalidOperationException("Missing StudioStreetLow");
+            foreach(var target in alternate.GetComponentsInChildren<MeshFilter>())
+                meshes.Add(target.name,target.sharedMesh);
+        }
         int count=0,before=0,after=0;
         foreach(var part in shop.GetComponentsInChildren<MeshFilter>()){
             if(!meshes.TryGetValue(part.name,out var far))continue;
