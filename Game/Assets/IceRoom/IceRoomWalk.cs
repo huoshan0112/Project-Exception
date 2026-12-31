@@ -186,6 +186,7 @@ public sealed class IceRoomWalk : MonoBehaviour
                 Sign(new[]{"07  渡 口","12  南 涌","25  江 湾"}[i],x,2.622f-i*.5f,-13.647f,.107f).transform.rotation=Quaternion.Euler(0,180,0);
         }
         enamel=new IceEnamel(GameObject.Find("Lingnan").transform);
+        enamel.WindowTables(Sign);
         Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
         Sign("每日鲜制",2.84f,4.2f,-2.29f,.194f);
         Sign("南  洄    ·    江  湾",0,3.36f,-.16f,.23f);
@@ -208,7 +209,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         Sign("鲜  奶  红  茶",3.707f,2.784f,3.31f,.182f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("江 湾  ·  每 日 鲜 煮",3.707f,2.206f,3.31f,.072f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("南 洄",1.562f,1.31f,7.86f,.017f).color=new Color(.18f,.103f,.062f);
-        var items=new[]{"冻柠茶\n菠萝油","热奶茶\n奶黄包","红豆冰\n少  冰",
+        var items=new[]{"冻柠茶\n蛋  挞","热奶茶\n奶黄包","红豆冰\n少  冰",
             "鸳  鸯\n云  吞","滑蛋饭\n冻奶茶","杏仁冻\n外  带","菠萝油\n热奶茶"};
         var quantities=new[]{"1\n1","2\n1","1\n·","1\n1","1\n1","2\n·","2\n2"};
         for(int i=0;i<items.Length;i++){
@@ -807,6 +808,20 @@ public sealed class IceRoomWalk : MonoBehaviour
             SetNight(evening);
             glass.Render();
             if(!Capture(cam,targetFrame,evening?"drink-night":"drink-day")){Application.Quit(17);yield break;}
+        }
+        foreach(bool timetable in new[]{false,true}){
+            if(timetable)for(int i=0;i<22;i++)Move(Vector3.right,.02f);
+            var focus=timetable?new Vector3(1.71f,.797f,1.96f):new Vector3(-1.57f,.797f,1.91f);
+            cam.fieldOfView=23;
+            transform.LookAt(focus);
+            foreach(bool evening in new[]{false,true}){
+                SetNight(evening);
+                glass.Render();
+                string seat=timetable?"leaflet":"receipt";
+                if(!Capture(cam,targetFrame,seat+(evening?"-night":"-day"))){
+                    Application.Quit(17);yield break;
+                }
+            }
         }
         cam.fieldOfView=originalFov;
         SetNight(false);

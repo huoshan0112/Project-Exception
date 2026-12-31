@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 // Hand-drawn shop lettering and the river frieze share a tiny indexed
 // enamel palette. Bake each wall to a single static mesh at construction.
-sealed class IceEnamel : IDisposable
+sealed partial class IceEnamel : IDisposable
 {
     readonly List<Vector3> xyz=new List<Vector3>();
     readonly List<Vector2> uv=new List<Vector2>();
@@ -18,14 +18,18 @@ sealed class IceEnamel : IDisposable
     const int Cream=0,Gold=1,Edge=2,Ink=3,Sea=4,Hills=5,Red=6,Smoke=7;
     public IceEnamel(Transform shop){
         parent=shop;
-        colors=new Texture2D(8,1,TextureFormat.RGBA32,false){
+        colors=new Texture2D(16,1,TextureFormat.RGBA32,false){
             name="Jiangwan sign enamels",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp
         };
         colors.SetPixels32(new[]{
             new Color32(255,232,174,255),new Color32(232,165,71,255),
             new Color32(92,38,29,255),new Color32(20,68,63,255),
             new Color32(47,124,119,255),new Color32(120,164,144,255),
-            new Color32(180,66,37,255),new Color32(225,208,163,255)});
+            new Color32(180,66,37,255),new Color32(225,208,163,255),
+            new Color32(249,243,221,255),new Color32(223,210,181,255),
+            new Color32(193,167,129,255),new Color32(118,98,72,255),
+            new Color32(192,111,42,255),new Color32(239,174,79,255),
+            new Color32(72,55,44,255),new Color32(101,135,136,255)});
         colors.Apply(false,true);
         paint=new Material(Shader.Find("Universal Render Pipeline/Lit"));
         paint.SetTexture("_BaseMap",colors);
@@ -62,7 +66,7 @@ sealed class IceEnamel : IDisposable
     void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tint){
         int i=xyz.Count;
         xyz.Add(a);xyz.Add(b);xyz.Add(c);xyz.Add(d);
-        for(int n=0;n<4;n++)uv.Add(new Vector2((tint+.5f)/8,.5f));
+        for(int n=0;n<4;n++)uv.Add(new Vector2((tint+.5f)/colors.width,.5f));
         indices.Add(i);indices.Add(i+1);indices.Add(i+2);
         indices.Add(i+2);indices.Add(i+3);indices.Add(i);
     }

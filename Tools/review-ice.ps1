@@ -143,7 +143,7 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7') {
+foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','leaflet-day','leaflet-night','receipt-day','receipt-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7') {
     $path=Join-Path $folder "$name.png"
     if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
     $hash=(Get-FileHash -LiteralPath $path).Hash
@@ -250,7 +250,7 @@ foreach ($time in 'day','night') {
         if ($delta -gt 3*$count -or $outliers -gt .01*$count) {throw "Inspect capture versus player $name"}
     } finally {foreach ($image in $pair) {$image.Dispose()}}
 }
-Write-Output "ICE_REVIEW_OK 69 frames. $log"
+Write-Output "ICE_REVIEW_OK 73 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"
