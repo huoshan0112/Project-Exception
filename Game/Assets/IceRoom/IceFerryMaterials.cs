@@ -2,7 +2,7 @@ using UnityEngine;
 
 sealed partial class IceDistrict
 {
-    Material aggregate, oldGlass;
+    Material aggregate, oldGlass, dial;
     Texture2D grain;
 
     void FerryMaterials(){
@@ -37,11 +37,16 @@ sealed partial class IceDistrict
         aggregate=new Material(Resources.Load<Shader>("JiangwanRender"));
         oldGlass=new Material(Resources.Load<Shader>("JiangwanPane"));
         aggregate.SetTexture("_Grain",grain);
+        // The old enamel is matte. Its dial shares the stone shader's
+        // sampling and avoids the white glint of glossy table china.
+        dial=new Material(aggregate);
+        dial.SetColor("_BaseColor",new Color(.73f,.707f,.622f,1));
         oldGlass.SetTexture("_Grain",grain);
     }
     void ReleaseFerryMaterials(){
         if(grain)Object.Destroy(grain);
         if(aggregate)Object.Destroy(aggregate);
         if(oldGlass)Object.Destroy(oldGlass);
+        if(dial)Object.Destroy(dial);
     }
 }

@@ -116,11 +116,21 @@ def approaches():
     balustrade((17.53,20.9),(17.53,33.96),.19,.19)
     # The previous market mass blocked the entire landmark on approach.
     # Open a raised belvedere above the original quay retaining wall.
-    box('Stone',17.6,28.71,13.32,21,LOW-.4,0,True)
-    box('Plaster',17.6,28.71,20.94,21.08,LOW,0,True)
+    # Fold the terrace back into the corner shop. This opens a pocket
+    # at quay level, far enough from the clock to see its base as well.
+    box('Stone',17.6,28.71,13.32,15.26,LOW-.4,0,True)
+    loft('Stone',[(17.6,15.26),(25.123,15.26),(23.364,21),(17.6,21)],LOW-.4,0,True)
+    loft('Stone',[(25.123,15.26),(28.71,15.26),(28.71,21),(23.364,21)],LOW-.27,LOW,True)
+    for p,q in [((17.6,21),(23.364,21)),((23.364,21),(25.123,15.26)),((25.123,15.26),(28.71,15.26))]:
+        edge('Plaster',p,q,.162,LOW,-.104,True)
+        edge('Stone',p,q,.237,-.179,.021,True)
+        edge('Lime',p,q,.19,LOW,LOW+.418)
+        edge('Jade',p,q,.182,-.489,-.394)
+        balustrade(p,q,0,0)
+        box('Plaster',p[0]-.115,p[0]+.115,p[1]-.115,p[1]+.115,0,1.127)
+        box('Stone',p[0]-.143,p[0]+.143,p[1]-.143,p[1]+.143,1.103,1.189)
     box('Tile',18.6,28.71,13.32,13.5,-1.02,.16,True)
     balustrade((18.68,13.45),(28.67,13.45),.13,.13)
-    balustrade((17.62,20.92),(28.7,20.92),0,0)
     # Benches sit flush with the rail, leaving the central path clear.
     for x in (18.22,24.6):
         box('Wood',x,x+2.34,13.83,14.26,.384,.451,True)
@@ -275,6 +285,13 @@ def approaches():
         frontage(28.71,15.24+3.84*j,0,0,1,1.917,j+1,True)
         frontage(15.35,14.14+j*4.9,0,0,-1,2.424,2-j,True)
         frontage(38.6,15.24+j*3.84,-1.68-(1.92+j*3.84)*.084,0,-1,1.914,j+3,True)
+    # The party wall drops to the old quay, underneath the raised shop.
+    box('Tile',28.559,28.711,15.29,20.996,LOW,-.136,True)
+    for j in range(5):
+        u=15.612+j*1.187
+        box('Plaster',28.426,28.619,u-.111,u+.111,LOW,0,True)
+        for h in (LOW+.155,-.452):
+            box('Stone',28.419,28.593,u-.137,u+.137,h,h+.211)
     for j in range(6):
         x=20.689+j*4.099
         z=max(LOW/2,LOW*(x-18.6)/40)
@@ -596,7 +613,7 @@ def bow_details():
             bar('Dark',rim(a,1.362),rim(a,1.474),.009,6)
     # Anchor the outer rail in concrete at each landing. The outer
     # edge remains outside the swept body of the walking controller.
-    for j,drop in [(0,0),(13,6),(23,12),(33,18),(48,24)]:
+    for j,drop in [(0,0),(13,6),(33,18),(48,24)]:
         t=-pi/2+j*pi/48
         x,y=polar(6.908,t)
         h=LOW*drop/24
@@ -604,6 +621,61 @@ def bow_details():
                           ('Plaster',.173,1.081,1.19),('Jade',.152,1.178,1.214)]:
             bar(m,(x,y,h+za),(x,y,h+zb),r,8)
         box(None,x-.141,x+.141,y-.141,y+.141,h-.04,h+1.195,True)
+
+def square_steps():
+    """From the foot of the market, meet the existing mid-flight landing."""
+    global ZONE
+    ZONE='Square'
+    # The four level sectors have an outer chord of 1.83 m. The small
+    # fan at the head of the flight connects each chord without overlaps.
+    end=26.971
+    start=24.091
+    radius=7.
+    half=radius*sin(pi/24)
+    for j in range(-2,2):
+        a,b=polar(radius,j*pi/48),polar(radius,(j+1)*pi/48)
+        loft('Terrazzo',[(a[0],end),(b[0],end),b,a],LOW-.126,LOW*.5,True)
+    pitch=(end-start)/12
+    for j in range(12):
+        y=start+j*pitch
+        z=LOW+(j+1)*.14
+        box('Plaster',CX-half,CX+half,y,y+pitch,LOW-.152,z)
+        box('Stone',CX-half+.083,CX+half-.083,y-.023,y+pitch-.007,z-.034,z+.002)
+        box('Dark',CX-half+.136,CX+half-.136,y+.015,y+.037,z-.001,z+.006)
+        # Shallow stringers follow the real stair rather than a sloped wall.
+        for s in (-1,1):
+            x=CX+s*(half-.053)
+            box('Plaster',x-.103,x+.103,y,y+pitch,LOW-.081,z+.083)
+    loft(None,[(CX-half,start),(CX+half,start),(CX+half,end),(CX-half,end)],
+         LOW-.176,[LOW,LOW,LOW*.5,LOW*.5],True)
+    for s in (-1,1):
+        x=CX+s*(half-.06)
+        p,q=(x,start),(x,end)
+        edge(None,p,q,.139,LOW-.034,LOW*.5+1.136,True)
+        for j in range(13):
+            z=LOW+.14*j
+            y=start+j*pitch
+            if j in (0,12):
+                for m,w,a,b in [('Stone',.156,-.037,.213),('Plaster',.136,.213,1.065),
+                                ('Stone',.164,1.065,1.139),('Plaster',.145,1.139,1.177)]:
+                    box(m,x-w,x+w,y-w,y+w,z+a,z+b)
+            else:
+                bar('Jade',(x,y,z+.074),(x,y,z+1.046),.032)
+                if j%4==0:
+                    bar('Brass',(x,y,z+.173),(x,y,z+.299),.057)
+        for h,r in [(.307,.024),(.798,.03),(1.043,.052)]:
+            bar('Wood' if h>1 else 'Jade',(*p,LOW+h),(*q,LOW*.5+h),r,12)
+    # The two old Frontage pots on the cut-back terrace now sit on a
+    # shallow steel-braced ledge. Their bases are at -4 mm in the street FBX.
+    loft('Plaster',[(24.38,18.026),(25.727,18.026),(25.727,19.627),(23.897,19.627)],
+         -.146,-.004,True)
+    for y in (18.134,19.503):
+        x=25.123-(y-15.26)*(25.123-23.364)/5.74
+        bar('Dark',(x+.058,y,-.86),(25.618,y,-.138),.054)
+        box('Jade',x+.02,25.725,y-.041,y+.041,-.217,-.144)
+    box('Jade',25.655,25.717,18.026,19.623,-.126,.111)
+    for y in (18.052,19.595):
+        box('Jade',24.438,25.671,y-.024,y+.024,-.104,.103)
 
 def stair_and_bow():
     global ZONE
@@ -623,6 +695,7 @@ def stair_and_bow():
         if t:
             sector('Lime',5.04,6.96,b-.009,b,z-.036,z+.004)
         for r in (5.14,6.9):
+            if r>6 and 22<=i<26:continue
             balustrade(polar(r,a),polar(r,b),z,next_z)
         z=next_z
     assert abs(z-LOW)<1e-5
@@ -678,6 +751,86 @@ def stair_and_bow():
     bar('Brass',(CX,axis-.441,5.32),(CX,axis-.29,5.32),.093,16)
 
 
+def ferry_verandah():
+    """Join the curve to the public door and open the west wall of the gallery."""
+    global ZONE
+    ZONE='WestPlatform'
+    # A steel sash stands inside a deep masonry reveal. The continuous
+    # invisible glass collider stops a capsule at the line of the sash.
+    for a,b in [(34.,38.23),(40.81,52.)]:
+        box('Plaster',WEST,WEST+.23,a,b,0,.94,True)
+        box('Plaster',WEST,WEST+.23,a,b,3.428,5.2,True)
+        box(None,WEST+.061,WEST+.168,a,b,.92,3.447,True)
+        box('Plaster',WEST-.176,WEST+.292,a,b,.83,.963)
+        box('Plaster',WEST-.064,WEST+.231,a,b,.582,.701)
+        bays=1 if a<38 else 3
+        width=(b-a)/bays
+        for j in range(bays):
+            lo=a+j*width
+            hi=lo+width
+            for p in (lo,hi-.175):
+                box('Plaster',WEST-.105,WEST+.272,p,p+.175,.939,3.511)
+            t,u=lo+.174,hi-.174
+            put('WestPlatform_Glass',[(WEST+.122,y,z) for y,z in
+                [(u,.96),(t,.96),(t,3.438),(u,3.438)]],[(0,1,2,3)])
+            for k in range(6):
+                p=t+(u-t-.068)*k/5
+                box('Jade',WEST+.04,WEST+.194,p,p+.068,.954,3.448)
+            for h in (.967,1.431,2.72,3.377):
+                box('Jade',WEST+.028,WEST+.207,t,u,h,h+.064)
+            # Thin concrete eyebrows are braced by chamfered timber knees.
+            for p in (lo+.126,hi-.126):
+                bar('Dark',(WEST-.046,p,2.749),(WEST-1.031,p,3.394),.054)
+                box('Jade',WEST-.198,WEST+.031,p-.065,p+.065,2.654,3.457)
+            p=(lo+hi)*.5
+            bar('Dark',(WEST-.613,p,3.416),(WEST-.613,p,3.085),.018)
+            bar('Jade',(WEST-.613,p,3.046),(WEST-.613,p,3.146),.164,14)
+            bar('Lamp',(WEST-.613,p,3.008),(WEST-.613,p,3.049),.114,14)
+    # Lintel and awning span the public door but leave the upper walk open.
+    box('Plaster',WEST,WEST+.23,38.23,40.81,3.41,5.2,True)
+    box('Jade',WEST-.087,WEST+.22,38.209,38.311,0,3.425,True)
+    box('Jade',WEST-.087,WEST+.22,40.718,40.831,0,3.425,True)
+    box('Plaster',WEST-1.24,WEST+.09,34.012,51.975,3.416,3.603)
+    box('Plaster',WEST-1.266,WEST-.943,34.002,51.987,3.334,3.529)
+    box('Dark',WEST-1.279,WEST-1.208,34.006,51.983,3.336,3.394)
+    box('Plaster',WEST-.263,WEST+.114,34.,52.,4.893,5.074)
+    box('Plaster',WEST-.371,WEST+.228,34.,52.,5.114,5.321)
+    # Recess the lettering over the actual doorway. Its lower edge
+    # remains above head height when read from the opposite shop.
+    box('Jade',WEST-.253,WEST+.073,38.183,40.858,2.891,3.401)
+    box('Dark',WEST-.272,WEST-.241,38.239,40.804,2.934,3.357)
+    for h in (2.958,3.305):
+        box('Brass',WEST-.284,WEST-.269,38.269,40.771,h,h+.024)
+    for y in (38.301,40.731):
+        for h in (3.014,3.266):
+            bar('Brass',(WEST-.311,y,h),(WEST-.269,y,h),.024)
+    # A low wall fan above each side of the entry.
+    for y in (37.119,41.942):
+        x=WEST-.411
+        bar('Dark',(x,y,3.418),(x,y,2.881),.024)
+        bar('Jade',(x,y,2.786),(x,y,2.924),.11,12)
+        for j in range(3):
+            angle=j*2*pi/3+.4
+            p=(x+.081*cos(angle),y+.081*sin(angle))
+            q=(x+.508*cos(angle),y+.508*sin(angle))
+            edge('Wood',p,q,.106,2.796,2.828)
+    # A bench against the wall leaves the line to the doorway unobstructed.
+    for y in (42.84,47.63):
+        for j in range(5):
+            x=WEST-.711+j*.094
+            box('Wood',x,x+.077,y,y+2.042,.406,.464)
+        for j in range(3):
+            z=.568+.117*j
+            box('Wood',WEST-.307,WEST-.241,y,y+2.042,z,z+.091)
+        for p in (y+.177,y+1.84):
+            box('Jade',WEST-.721,WEST-.254,p,p+.059,.351,.421)
+            box('Dark',WEST-.308,WEST-.266,p,p+.051,.384,.948)
+            for x in (WEST-.673,WEST-.352):
+                box('Jade',x,x+.059,p,p+.064,0,.389)
+        box(None,WEST-.703,WEST-.242,y,y+2.042,0,.464,True)
+        box(None,WEST-.304,WEST-.254,y,y+2.042,.462,.934,True)
+
+
 def hall():
     global ZONE
     ZONE='PassengerHall'
@@ -692,10 +845,7 @@ def hall():
     balustrade((22.25,36.93),(26.51,36.93),0,0)
     balustrade((29.08,36.93),(29.55,36.93),0,0)
     box('Plaster',WEST,WEST+.23,34,52,LOW,-.22,True)
-    box('Lime',WEST,WEST+.23,34,38.23,0,5.2,True)
-    box('Paint',WEST,WEST+.23,40.81,52,0,5.2,True)
-    box('Lime',WEST,WEST+.23,38.23,40.81,3.41,5.2,True)
-    box('Jade',WEST-.42,WEST+.2,37.71,41.24,3.34,3.53)
+    # The west arcade is assembled separately, with real openings.
     # Lower street door clears the foot of the internal stair.
     for a,b in [(34,46.32),(48.82,52)]:
         box('Plaster',EAST-.23,EAST,a,b,LOW,1.02,True)
@@ -881,9 +1031,11 @@ def export(folder,stem='JiangwanFerry'):
 if __name__=='__main__':
     approaches()
     stair_and_bow()
+    square_steps()
     bow_details()
     arcade_return()
     forecourt_fig()
+    ferry_verandah()
     hall()
     ticket_hall()
     export(Path(sys.argv[sys.argv.index('--')+1]))

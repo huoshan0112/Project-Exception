@@ -40,6 +40,7 @@ sealed partial class IceDistrict : IDisposable
     }
 
     public bool Select(Vector3 eye){
+        if(ferry)SelectPier(eye);
         // The bank mesh spans the valley. Its large bounds would otherwise
         // intersect the shop frustum even behind both rows of houses.
         if(teaLamps){

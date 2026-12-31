@@ -271,6 +271,99 @@ public sealed partial class IceRoomWalk
         }
     }
 
+    bool SquareWalk(Camera cam,RenderTexture rt,ref int pictures){
+        // Start at the foot of the old clock. Climb the new flight and
+        // turn onto the original arc, all the way to the west verandah.
+        var level=transform.position;
+        int count=0;
+        bool Visit(Vector3 floor){
+            for(int step=0;step<140;step++){
+                var delta=floor-transform.position;
+                delta.y=0;
+                if(delta.magnitude<.03f){
+                    if(Mathf.Abs(transform.position.y-floor.y-1.62f)<.138f){
+                        count++;
+                        return true;
+                    }
+                    break;
+                }
+                Walk(Vector3.ClampMagnitude(delta*24,1),1f/60);
+            }
+            Debug.LogError($"Blocked square at {transform.position} toward {floor}");
+            return false;
+        }
+        var route=new List<Vector3>{new Vector3(24.6f,-3.36f,23.64f)};
+        for(int step=0;step<=12;step++)
+            route.Add(new Vector3(24.6f,-3.36f+.14f*step,24.091f+.24f*step));
+        var arc=FerryPath();
+        int junction=arc.FindIndex(p=>p.frame=="landing");
+        if(junction<0)return false;
+        for(int j=junction;j<=junction+25;j++)route.Add(arc[j].floor);
+        route.Add(new Vector3(17.64f,0,37.94f));
+        route.Add(new Vector3(16.36f,0,39.52f));
+        foreach(var point in route)if(!Visit(point))return false;
+        transform.rotation=Quaternion.Euler(-13,90,0);
+        pavement.Preview(false);
+        if(!CheckPierView(cam,rt,"verandah") || !Capture(cam,rt,"ferry-verandah"))return false;
+        pictures++;
+        route.Reverse();
+        foreach(var point in route)if(!Visit(point))return false;
+        if(!Visit(level-Vector3.up*1.62f))return false;
+        Debug.Log($"ICE_SQUARE_PATH {count}");
+        return true;
+    }
+
+    // Run the two renders in one frame with the same projection and
+    // exposure. Moving water and clocks may advance between frames.
+    bool CheckPierView(Camera cam,RenderTexture rt,string name){
+        var here=cam.transform.position;
+        int triangles=district.SelectPier(here);
+        if(triangles==0 && name!="verandah")return true;
+        var pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+        // Comparing two unmodified frames with the normal SSAO pipeline
+        // also produces differences. Use the project's noise-free forward+
+        // renderer to isolate the entire pier, retaining its own shadows
+        // and materials. Restore the street for the actual review images.
+        var data=cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        bool post=data.renderPostProcessing;
+        int mask=cam.cullingMask;
+        try{
+            district.PierReviewLayer(true);
+            cam.cullingMask=1<<31;
+            data.SetRenderer(1);
+            data.renderPostProcessing=false;
+            byte[] Draw(){
+                cam.Render();
+                ReadDisplay(rt,pixels);
+                return pixels.GetRawTextureData();
+            }
+            var sample=Draw();
+            district.SelectPier(here,true);
+            var reference=Draw();
+            var control=Draw();
+            // Check that the comparison would catch real missing geometry.
+            cam.cullingMask=0;
+            var empty=Draw();
+            int peak=0,different=0,drift=0,signal=0;
+            for(int i=0;i<reference.Length;i++){
+                int d=Mathf.Abs(sample[i]-reference[i]);
+                if(d>peak)peak=d;
+                if(d>1)different++;
+                if(Mathf.Abs(control[i]-reference[i])>1)drift++;
+                if(Mathf.Abs(empty[i]-reference[i])>16)signal++;
+            }
+            Debug.Log($"ICE_PIER_COMPARE {name} {triangles} {peak} {different} {drift} {signal}");
+            return different==0 && drift==0 && signal>1000;
+        }finally{
+            district.PierReviewLayer(false);
+            cam.cullingMask=mask;
+            data.SetRenderer(0);
+            data.renderPostProcessing=post;
+            district.SelectPier(here);
+            Destroy(pixels);
+        }
+    }
+
     IEnumerator FerryReview(){
         yield return null;
         var cam=GetComponent<Camera>();
@@ -308,11 +401,17 @@ public sealed partial class IceRoomWalk
                     Debug.Log($"ICE_FERRY_SIGHT {trip} {node.frame} {visible}");
                     if(!visible){Application.Quit(51);yield break;}
                 }
+                if(trip==0 && i<4){
+                    transform.rotation=Quaternion.LookRotation(new Vector3(24.6f,3.17f,28.72f)-transform.position);
+                    SetLook(0);
+                    pavement.Preview(false);
+                    if(!CheckPierView(cam,rt,"approach"+i)){Application.Quit(71);yield break;}
+                }
                 if(node.frame==null || trip!=0)continue;
                 transform.rotation=Quaternion.Euler(node.tilt,node.heading,0);
                 SetLook(0);
                 pavement.Preview(false);
-                if(!Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
                 if(node.frame=="clock"){
                     var p=transform.position;
                     if(!ApproachLevel(new Vector3(27.412f,p.y,21.587f))){
@@ -320,8 +419,19 @@ public sealed partial class IceRoomWalk
                     }
                     transform.rotation=Quaternion.Euler(-22.75f,-4.35f,0);
                     pavement.Preview(false);
-                    if(!Capture(cam,rt,"ferry-street") || !ApproachLevel(p)){Application.Quit(68);yield break;}
-                    pics++;
+                    if(!CheckPierView(cam,rt,"street") || !Capture(cam,rt,"ferry-street")){Application.Quit(68);yield break;}
+                    var lip=transform.position;
+                    if(!ApproachLevel(new Vector3(27.277f,p.y,17.142f))){
+                        Debug.LogError("Blocked quayside pocket");Application.Quit(69);yield break;
+                    }
+                    transform.rotation=Quaternion.Euler(-13.4f,-18.56f,0);
+                    pavement.Preview(false);
+                    if(!CheckPierView(cam,rt,"square") || !Capture(cam,rt,"ferry-square") ||
+                       !ApproachLevel(lip) || !ApproachLevel(p)){
+                        Application.Quit(70);yield break;
+                    }
+                    pics+=2;
+                    if(!SquareWalk(cam,rt,ref pics)){Application.Quit(72);yield break;}
                 }
                 pics++;
                 yield return null;
@@ -335,6 +445,7 @@ public sealed partial class IceRoomWalk
         if(!PassPair("upper",new Vector3(17.9f,0,39.52f),new Vector3(21.55f,0,39.52f),.86f) ||
            !PassPair("lower",new Vector3(27.63f,-3.36f,47.46f),new Vector3(31.43f,-3.36f,47.46f),.86f) ||
            !PassPair("flight",new Vector3(27.82f,0,37),new Vector3(27.82f,-1.68f,40.6f),.86f) ||
+           !PassPair("square",new Vector3(24.6f,-3.36f,24.091f),new Vector3(24.6f,-1.68f,26.971f),.728f) ||
            !Handcart()){Application.Quit(60);yield break;}
         if(!CheckFerryTour()){Application.Quit(53);yield break;}
         Debug.Log($"ICE_FERRY_OK {pics} {steps}");

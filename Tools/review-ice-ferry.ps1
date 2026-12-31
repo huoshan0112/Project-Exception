@@ -11,7 +11,7 @@ if($Tea){$flags+=' -iceTea'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|SQUARE_|TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_STUDIO_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
@@ -41,16 +41,20 @@ if($Studio){
     if(!($rows -match '^ICE_PAIR upper 105$') -or
        !($rows -match '^ICE_PAIR lower 109$') -or
        !($rows -match '^ICE_PAIR flight 114$') -or
+       !($rows -match '^ICE_PAIR square 96$') -or
        !($rows -match '^ICE_CART 817$') -or
        @($rows -match '^ICE_FERRY_PATH [01] [0-9]+ [0-9]+ ').Count -ne 2 -or
        @($rows -match '^ICE_FERRY_SIGHT [01] (gallery|chairs) True$').Count -ne 4 -or
        !($rows -match '^ICE_FERRY_SUPPORT [1-9][0-9]{4,} 63$') -or
        !($rows -match '^ICE_FERRY_TIMELINE 102 12953 ') -or
-       !($rows -match '^ICE_FERRY_OK 19 [1-9][0-9]+$')){
+       !($rows -match '^ICE_SQUARE_PATH 85$') -or
+       @($rows -match '^ICE_PIER_COMPARE approach[0-3] [1-9][0-9]+ [01] 0 0 [1-9][0-9]{3,}$').Count -ne 4 -or
+       !($rows -match '^ICE_PIER_COMPARE verandah 0 [01] 0 0 [1-9][0-9]{3,}$') -or
+       !($rows -match '^ICE_FERRY_OK 21 [1-9][0-9]+$')){
         throw "Check the high and low entrances in $log"
     }
     $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
-           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street'
+           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street','square','verandah'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}

@@ -16,7 +16,8 @@ sealed partial class IceDistrict
                 collision=(int)mesh.GetIndexCount(0)/3;
             }else{
                 var finish=r.name.Split('_')[1];
-                if(finish=="Glass"){
+                if(r.name=="Clock_Porcelain")r.sharedMaterial=dial;
+                else if(finish=="Glass"){
                     r.sharedMaterial=kind=="FERRY"?oldGlass:panes;
                     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 }else if(kind=="FERRY" &&
@@ -61,10 +62,14 @@ sealed partial class IceDistrict
         // the arcade blocks. Use their existing secondary exclusion layer.
         // Only the renderers move layers, never the walkable mesh collider.
         foreach(var r in model.GetComponentsInChildren<MeshRenderer>())
-            if(r.enabled)r.gameObject.layer=4;
+            if(r.enabled){
+                r.gameObject.layer=4;
+                RegisterPier(r);
+            }
         TeaRoom(shop,model.transform.localRotation);
         Studio(model.transform.localRotation);
         Cell("Dispatch boards");
+        Label("江 湾 轮 渡",19.299f,3.137f,39.52f,.236f,90);
         Label("江 湾 货 运 站",42.742f,1.061f,10.887f,.239f,90);
         string[] windows={"问  询","市  区","南  涌","江  湾","寄  存"};
         for(int i=0;i<5;i++)
