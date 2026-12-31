@@ -11,12 +11,19 @@ sealed class IceGlass
         public Renderer pane;
         public RenderTexture texture;
         public Material material;
-        public bool frontage, silvered;
+        public bool frontage, silvered, valid, reflectsFan;
+        public Quaternion rotor;
     }
 
     readonly Camera eye, mirror;
     readonly UniversalAdditionalCameraData mirrorData;
     readonly Material curved;
+    readonly Transform fan;
+    Matrix4x4 lastView;
+    Color lastSky;
+    int lastMask;
+    float lastFov,lastAspect;
+    public int Draws { get; private set; }
     readonly List<Surface> surfaces=new List<Surface>();
     readonly Plane[] planes=new Plane[6];
 
@@ -31,6 +38,7 @@ sealed class IceGlass
         curved=new Material(Resources.Load<Shader>("IceGlass"));
         curved.SetFloat("_Reflectivity",1);
         foreach(var part in shop.GetComponentsInChildren<MeshRenderer>()){
+            if(part.name=="Fan_Wood")fan=part.transform;
             if(!part.name.EndsWith("_Glass"))continue;
             bool front=part.name=="Windows_Glass";
             bool wall=part.name=="LookingGlass_Glass";
@@ -57,7 +65,38 @@ sealed class IceGlass
         if(surfaces.Count!=4)Debug.LogError("Incomplete glazing planes "+surfaces.Count);
     }
 
+    // Only the blades move in this study. Rain lives on an excluded layer.
+    // Bound the entire rotating disc, not the blades at their current angle.
+    // If the disc could be seen through the pane, track every change in angle.
+    static bool CanReflectFan(Vector3 virtualEye,Bounds pane,Vector3 axis){
+        var hub=new Vector3(0,3.135f,3.25f);
+        float near=Vector3.Dot(pane.center-virtualEye,axis);
+        float far=Vector3.Dot(hub-pane.center,axis)*Mathf.Sign(near);
+        if(far<-.98f)return false;
+        float t=Mathf.Abs(near)/(Mathf.Abs(near)+Mathf.Max(0,far-.98f));
+        // All possible intersections lie between these two positions in Y.
+        float lo=Mathf.Abs(near)/(Mathf.Abs(near)+far+.98f);
+        float a=Mathf.Lerp(virtualEye.y,hub.y-.035f,lo);
+        float b=Mathf.Lerp(virtualEye.y,hub.y+.035f,t);
+        if(Mathf.Max(a,b)<pane.min.y-.06f || Mathf.Min(a,b)>pane.max.y+.06f)return false;
+        float start=axis.x==0?virtualEye.x:virtualEye.z;
+        float end=axis.x==0?hub.x:hub.z;
+        float u=Mathf.Lerp(start,end,lo),v=Mathf.Lerp(start,end,t);
+        float low=axis.x==0?pane.min.x:pane.min.z;
+        float high=axis.x==0?pane.max.x:pane.max.z;
+        return Mathf.Max(u,v)+1.04f>=low && Mathf.Min(u,v)-1.04f<=high;
+    }
+
     public void Render(bool reflectWindow=true){
+        // A camera or light change invalidates every view, including hidden ones.
+        bool changed=!lastView.Equals(eye.worldToCameraMatrix) ||
+            !lastSky.Equals(eye.backgroundColor) || lastMask!=eye.cullingMask ||
+            lastFov!=eye.fieldOfView || lastAspect!=eye.aspect;
+        lastView=eye.worldToCameraMatrix;
+        lastSky=eye.backgroundColor;
+        lastMask=eye.cullingMask;
+        lastFov=eye.fieldOfView;
+        lastAspect=eye.aspect;
         GeometryUtility.CalculateFrustumPlanes(eye,planes);
         mirror.cullingMask=eye.cullingMask & ~(1<<4);
         mirror.backgroundColor=eye.backgroundColor;
@@ -74,7 +113,10 @@ sealed class IceGlass
             if(!reflect || !GeometryUtility.TestPlanesAABB(planes,bounds))weight=0;
             s.material.SetFloat("_Reflectivity",reflect?1:0);
             s.material.SetFloat("_PlanarWeight",weight);
+            if(changed)s.valid=false;
             if(weight<=0)continue;
+            if(s.valid && s.texture.IsCreated() &&
+               (!s.reflectsFan || (fan && s.rotor.Equals(fan.rotation))))continue;
             var normal=axis*Mathf.Sign(distance);
             position-=axis*(2*distance);
             mirror.transform.SetPositionAndRotation(position,
@@ -90,6 +132,10 @@ sealed class IceGlass
             s.material.SetMatrix("_PaneVP",mirror.projectionMatrix*view);
             mirror.Render();
             s.texture.GenerateMips();
+            Draws++;
+            s.reflectsFan=CanReflectFan(position,bounds,axis);
+            if(fan)s.rotor=fan.rotation;
+            s.valid=true;
         }
     }
 

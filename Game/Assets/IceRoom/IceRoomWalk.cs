@@ -274,8 +274,8 @@ public sealed class IceRoomWalk : MonoBehaviour
                 int mode=(slot+round)%labels.Length;
                 float rain=mode>=2?1:0;
                 void Draw(int n){
-                    pavement.Preview(mode>0,rain,rain,n/60f,mode!=3);
                     Spin(1/60f);
+                    pavement.Preview(mode>0,rain,rain,n/60f,mode!=3);
                     cam.Render();
                 }
                 for(int i=0;i<12;i++)Draw(i);
@@ -420,6 +420,24 @@ public sealed class IceRoomWalk : MonoBehaviour
         int index=0;
         var blades=rotor.GetComponent<Renderer>();
         var initial=rotor.rotation;
+        var direction=transform.rotation;
+        glass.Render();
+        int first=glass.Draws;
+        glass.Render();
+        if(first==0 || first!=glass.Draws){
+            Debug.LogError("Static glazing cache failed");Application.Quit(18);yield break;
+        }
+        transform.Rotate(0,3,0);
+        glass.Render();
+        int turned=glass.Draws;
+        SetNight(true);
+        glass.Render();
+        if(turned<=first || glass.Draws<=turned){
+            Debug.LogError("Stale glazing on turn or lighting change");Application.Quit(18);yield break;
+        }
+        Debug.Log($"ICE_GLASS_OK {first} {turned} {glass.Draws}");
+        SetNight(false);
+        transform.rotation=direction;
         Spin(.25f);
         if(blades.isPartOfStaticBatch || Quaternion.Angle(initial,rotor.rotation)<30){
             Debug.LogError("Fan is static"); Application.Quit(5);yield break;
@@ -464,6 +482,17 @@ public sealed class IceRoomWalk : MonoBehaviour
                 transform.rotation=Quaternion.Euler(-7,-71,0);
                 pavement.Preview(false);
                 if(!Capture(cam,targetFrame,"silver2")){Application.Quit(17);yield break;}
+                var pose=rotor.rotation;
+                int before=glass.Draws;
+                Spin(.1f);
+                glass.Render();
+                if(glass.Draws==before){
+                    Debug.LogError("Stale mirror fan");Application.Quit(18);yield break;
+                }
+                Spin(-.1f);
+                if(Quaternion.Angle(pose,rotor.rotation)>.1f){
+                    Debug.LogError("Mirror test changed fan pose");Application.Quit(18);yield break;
+                }
                 transform.rotation=Quaternion.Euler(24,-83,0);
                 pavement.Preview(false);
                 if(!Capture(cam,targetFrame,"tea2")){Application.Quit(17);yield break;}
