@@ -37,8 +37,8 @@ public sealed partial class IceRoomWalk
         return new[]{
             new Crossing(-3.32f,-14.56f,0),new Crossing(-3.32f,-4.23f,0),
             new Crossing(-5.04f,-4.23f,0),new Crossing(-5.04f,3.55f,0,"lane",-90,0),
-            new Crossing(-18.12f,3.55f,0),new Crossing(-18.12f,13.54f,.39f,"back",90,0),
-            new Crossing(5.03f,13.54f,.39f),new Crossing(5.03f,-4.23f,0),
+            new Crossing(-18.12f,3.55f,0,"return",79,-14),new Crossing(-18.12f,13.54f,.39f,"back",90,0),
+            new Crossing(5.03f,13.54f,.39f,"flue",-124,-17),new Crossing(5.03f,-4.23f,0),
             new Crossing(-3.32f,-4.23f,0),new Crossing(-3.32f,-14.56f,0),new Crossing(ExitX,LandingZ,0)
         };
     }
@@ -157,6 +157,8 @@ public sealed partial class IceRoomWalk
         cam.targetTexture=rt;
         Physics.SyncTransforms();
         if(!PassPair("tea",new Vector3(-6.49f,4.06f,8.24f),new Vector3(-6.49f,4.06f,11.31f),.72f) ||
+           !PassPair("westLane",new Vector3(-6.87f,0,3.55f),new Vector3(-17.37f,0,3.55f),.79f) ||
+           !PassPair("backLane",new Vector3(-17.04f,.39f,13.54f),new Vector3(-6.89f,.39f,13.54f),.83f) ||
            !TeaSurvey()){Application.Quit(58);yield break;}
         var path=TeaPath();
         int count=0;

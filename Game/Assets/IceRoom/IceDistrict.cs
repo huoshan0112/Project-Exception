@@ -308,8 +308,12 @@ sealed partial class IceDistrict : IDisposable
             Box("Paint",-3.977f,6.07f,9.339f,.157f,4.34f,2.18f);
             Box("Paint",-3.977f,6.09f,3.45f,.157f,4.34f,2.66f);
         }
-        Box("Paint",0,6.072f,10.411f,8.116f,4.298f,.174f);
-        Box("Lime",0,8.258f,6.353f,8.482f,.249f,8.933f);
+        // In the ferry district the rear elevation and the coping are
+        // part of JiangwanHouse so the vents sit on the wall they belong to.
+        if(!ferry){
+            Box("Paint",0,6.072f,10.411f,8.116f,4.298f,.174f);
+            Box("Lime",0,8.258f,6.353f,8.482f,.249f,8.933f);
+        }
         // The kitchen stays private. The hatch, tray stack and bottle
         // empties belong to the same ice room as the front delivery sign.
         Box("Tile",0,.934f,10.479f,7.97f,1.269f,.094f);

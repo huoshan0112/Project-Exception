@@ -43,10 +43,12 @@ if($Studio){
        !($rows -match '^ICE_TEA_PATH 2 11 ') -or
        !($rows -match '^ICE_TEA_SUPPORT [1-9][0-9]{3,} 63$') -or
        !($rows -match '^ICE_TEA_TIMELINE 79 9953 ') -or
-       !($rows -match '^ICE_TEA_OK 16$')){
+       !($rows -match '^ICE_PAIR westLane 30[01]$') -or
+       !($rows -match '^ICE_PAIR backLane 29[01]$') -or
+       !($rows -match '^ICE_TEA_OK 18$')){
         throw "Check the tea rooms and public lane in $log"
     }
-    $views='arch','counter','well','light','table','up','stair','turn','gallery','down','office','room','tower','window','lane','back'
+    $views='arch','counter','well','light','table','up','stair','turn','gallery','down','office','room','tower','window','lane','return','back','flue'
 }else{
     if(!($rows -match '^ICE_PAIR upper 105$') -or
        !($rows -match '^ICE_PAIR canopy 214$') -or

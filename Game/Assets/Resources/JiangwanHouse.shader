@@ -65,6 +65,15 @@ Shader "Nanhui/JiangwanHouse" {
                     half fade=1-smoothstep(.21,.65,max(width.x,width.y));
                     base*=1-.29*max(grout.x,grout.y)*fade;
                 }
+                // Lime salts and splashback concentrate at the two alley
+                // datums. Keep signs, upstairs and the street facade clean.
+                if(p.z>2.45 && p.y<1.32){
+                    half above=p.y-step(10.4,p.z)*.39;
+                    half tide=1-smoothstep(.036,.362,above+grain.g*.15+stain.g*.37);
+                    half salt=1-smoothstep(.02,.14,abs(above-.255+stain.g*.218));
+                    base*=1-tide*half3(.38,.295,.322);
+                    base+=half3(.029,.022,.013)*salt*saturate(rough-.32);
+                }
                 half runoff=1-smoothstep(-.257,-.064,stain.g);
                 half sill=1-smoothstep(.036,.417,abs(p.y-6.89));
                 base*=1-plaster*runoff*(.121+sill*.212);
@@ -75,6 +84,10 @@ Shader "Nanhui/JiangwanHouse" {
                 half3 h=SafeNormalize(view+sun.direction);
                 half glint=pow(saturate(dot(n,h)),lerp(94,12,rough));
                 half3 bounce=sun.color*half3(.066,.039,.018)*saturate(-n.z);
+                // The narrow lane picks up warm diffuse light from the
+                // plaster wall opposite, without a new per-pixel point light.
+                half lane=smoothstep(2.28,2.86,p.z)*(1-smoothstep(4.16,7.19,p.y));
+                bounce+=sun.color*half3(.031,.022,.013)*lane*(.32+.68*abs(n.z));
                 half3 color=base*(sky*.96+bounce+direct*saturate(dot(n,sun.direction))*.68);
                 color+=direct*glint*(1-rough)*.073;
                 // Imitation panes only on the sealed upper and flanking rooms.

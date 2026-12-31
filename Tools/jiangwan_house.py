@@ -268,11 +268,176 @@ def service():
             bar('Iron',(x,-2.437,z),(x,-2.437,z+.066),.059)
             bar('Iron',(x,-2.437,z),(x,-2.043,z),.024)
 
+def alley():
+    # Continuous ring beam underneath both independent additions. The
+    # original side passages and their roller shutters stay at ground level.
+    for a,b in ((-6.34,-3.978),(3.978,6.34)):
+        box('Stone',a,b,-2.106,2.242,3.948,4.089)
+        box('Lime',a,b,-2.184,2.255,4.038,4.115)
+    # North-facing landing windows at the rear of the brick stairwell.
+    for x,z in [(-5.167,5.324),(-5.167,8.473)]:
+        box('Shadow',x-.611,x+.611,2.196,2.244,z,z+1.45)
+        for k in range(3):
+            box('Glass' if k!=1 else 'Shade',x-.55+k*.371,x-.189+k*.371,2.244,2.262,z+.05,z+1.397)
+        for k in range(9):
+            h=z+.147+k*.146
+            bar('Blue',(x-.573,2.284,h),(x+.573,2.284,h),.026,6)
+        box('Stone',x-.677,x+.677,2.181,2.416,z-.085,z+.012)
+        for u in (x-.586,x+.586):
+            box('Iron',u-.028,u+.028,2.233,2.309,z,z+1.433)
+    # Close the unlit crack along the service strip. The adjacent street
+    # block was built from the other direction, down to street level.
+    box('Roof',-19.33,-6.301,2.479,2.578,-.081,.293)
+    box('Stone',-19.33,-6.301,2.508,2.597,.284,.321)
+    # Foul and storm water pipes have separate runs and iron clips.
+    def stack(x,y,sign,bottom,top,metal):
+        p=y+sign*.089
+        bar(metal,(x,p,bottom),(x,p,top),.061,10)
+        for j in range(int((top-bottom-.24)/1.392)+1):
+            h=bottom+.192+j*1.392
+            bar('Iron',(x,p,h),(x,p,h+.061),.075,10)
+            box('Iron',x-.106,x+.106,min(y,p)-.015,max(y,p)+.015,h+.014,h+.049)
+        bar('Ink',(x,p,bottom),(x,p,bottom+.302),.076,10)
+        bar('Iron',(x,p,top),(x,y-.026*sign,top+.062),.064,8)
+    for x in (-6.495,-10.932,-15.39):
+        stack(x,2.52,1,.012,6.122,'Tin')
+    # Fixed shelves, vent grilles and conduit behind the three shops.
+    # Their high sills leave the wall below free of projections.
+    for k,x in enumerate((-8.572,-13.082,-17.592)):
+        box('Shadow',x-1.09,x+1.09,2.506,2.542,1.892,2.689)
+        for i in range(8):
+            z=1.934+.094*i
+            box(('Iron','Wood','Tin')[k],x-1.045,x+1.045,2.539,2.621,z,z+.051)
+        for u in (x-1.056,x+.02,x+1.056):
+            box('Ink',u-.03,u+.03,2.531,2.645,1.863,2.716)
+        box('Stone',x-1.15,x+1.15,2.483,2.681,1.822,1.908)
+        box('Lime',x-1.229,x+1.229,2.491,2.836,2.708,2.793)
+        u=x-1.523
+        box('Ink',u-.257,u+.257,2.51,2.58,1.169,1.833)
+        box('Blue' if k==1 else 'Tin',u-.232,u+.232,2.576,2.649,1.197,1.812)
+        box('Shade',u-.168,u+.168,2.648,2.659,1.543,1.721)
+        for m in (-1,1):
+            bar('Iron',(u+m*.118,2.586,1.804),(u+m*.118,2.586,3.195),.021)
+            bar('Tin',(u+m*.118,2.586,.316),(u+m*.118,2.586,1.19),.024)
+        bar('Tin',(x-2.252,2.593,3.197),(x+2.268,2.593,3.197),.031)
+    # The tea house has wrought-iron rain hoods and a fired tile dado.
+    # All windows exist in the FBX. Keep the lower panes see-through.
+    for y,sign,bays,end,ground in [(4.62,-1,4,-4,0),(12.14,1,3,-6.42,.39)]:
+        def panel(mat,x0,x1,d0,d1,z0,z1):
+            f,b=sorted((y+d0*sign,y+d1*sign))
+            box(mat,x0,x1,f,b,z0,z1)
+        pitch=(end+16.82)/bays
+        panel('Roof',-16.815,end,0,.038,ground-.022,ground+.172)
+        panel('Tile',-16.815,end,0,.026,ground+.166,1.044)
+        panel('Apron',-16.819,end,0,.049,1.033,1.094)
+        panel('Stone',-16.82,end,0,.079,3.756,3.863)
+        panel('Light',-16.82,end,0,.084,7.783,7.944)
+        for k in range(bays):
+            x=-16.82+pitch*(k+.5)
+            if k:
+                stack(x-pitch/2,y,sign,ground,7.741,'Tin' if k%2 else 'Iron')
+            for z in (0,4.06):
+                cx=x if z==0 or sign<0 else -16.82+(16.82-5.44)/3*(k+.5)
+                panel('Pine',cx-.986,cx+.986,-.02,.112,z+1.077,z+1.155)
+                for side in (-1,1):
+                    u=cx+side*.925
+                    panel('Pine',u-.04,u+.04,-.019,.07,z+1.154,z+3.029)
+                    panel('Stone',u-.07,u+.07,0,.092,z+2.868,z+3.038)
+                panel('Light',cx-1.014,cx+1.014,-.023,.109,z+2.963,z+3.128)
+                # Corbel-supported awnings alternate fabric and metal.
+                if z and (k+int(sign>0))%2:continue
+                for u in (cx-.838,cx+.838):
+                    bar('Iron',(u,y,2.768+z),(u,y+.48*sign,2.995+z),.023,6)
+                    bar('Iron',(u,y,3.143+z),(u,y+.583*sign,2.966+z),.023,6)
+                y0,y1=sorted((y-.015*sign,y+.567*sign))
+                f,b=(3.191,3.018) if sign>0 else (3.018,3.191)
+                for j in range(13):
+                    a=cx-1.086+j*.167
+                    mat=('Apron','Blue','Red','Roof')[k] if j%2==0 or z else 'Linen'
+                    prism(mat,[(a,z+2.94),(a+.167,z+2.94),(a+.167,z+3.022),(a,z+3.022)],
+                          min(y+sign*.544,y+sign*.576),max(y+sign*.544,y+sign*.576))
+                    points=[(a,y0,z+f),(a+.167,y0,z+f),(a+.167,y1,z+b),(a,y1,z+b)]
+                    g.put(g.ZONE+'_'+mat,points+[(u,v,h-.025) for u,v,h in points],
+                          [(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)])
+        stack(-16.571,y,sign,ground,7.745,'Iron')
+    # Cap the return above the cantilevered upper passage.
+    box('Stone',-16.846,-5.41,12.126,12.245,7.788,7.96)
+    # Rear wall and coping match the IceDistrict.Court dimensions. The
+    # opening for deliveries, its awning and sign still belong to Unity.
+    box('Lime',-4.058,4.058,10.324,10.498,3.923,8.221)
+    box('Stone',-4.241,4.241,1.8865,10.8195,8.1335,8.3825)
+    box('Light',-4.265,4.265,10.478,10.854,8.339,8.413)
+    box('Stone',-3.992,3.992,10.396,10.579,3.848,4.112)
+    for x in (-3.717,3.896):
+        stack(x,10.499,1,3.72,8.071,'Iron')
+        stack(x,10.526,1,.39,3.724,'Iron')
+    # Each bracket sits above the CANOPY. The spigot never runs through
+    # its underside or the sign. Two bands clasp the brick return above.
+    u=-2.892
+    box('Tin',u-.295,u+.295,10.449,11.447,3.635,4.184)
+    box('Tin',u-.295,u+.295,10.884,11.447,4.184,8.938)
+    for z in (3.719,4.15,5.309,6.468,7.815,8.764):
+        box('Iron',u-.316,u+.316,10.859,11.473,z,z+.049)
+        if 4.1<z<8:
+            for s in (-1,1):
+                a=u+s*.281
+                bar('Iron',(a,10.466,z-.208),(a,10.951,z+.017),.029)
+                bar('Iron',(a,10.466,z+.017),(a,10.951,z+.017),.025)
+    box('Ink',u-.299,u+.299,10.865,11.467,8.936,9.132)
+    box('Tin',u-.417,u+.417,10.792,11.558,9.121,9.175)
+    for j in range(3):
+        x=-1.515+j*1.955
+        box('Shadow',x-.721,x+.721,10.476,10.523,5.359,6.979)
+        for k in range(14):
+            z=5.39+k*.111
+            box('Apron' if j!=1 else 'Pine',x-.685,x+.685,10.513,10.597,z,z+.067)
+        for d in (-.706,0,.706):
+            box('Wood',x+d-.039,x+d+.039,10.501,10.614,5.341,7.017)
+        box('Stone',x-.796,x+.796,10.465,10.778,5.254,5.359)
+        box('Light',x-.864,x+.864,10.48,11.03,7.009,7.102)
+        for s in (-1,1):
+            a=x+s*.614
+            bar('Iron',(a,10.492,6.789),(a,10.928,7.017),.027)
+    # Tension rods, timber eaves and flashing just above the Unity canopy.
+    for x in (-3.329,-1.626,1.139,3.414):
+        bar('Iron',(x,10.421,4.437),(x,11.542,3.492),.025)
+        box('Iron',x-.064,x+.064,10.48,10.571,4.313,4.547)
+    box('Wood',-3.495,3.796,11.596,11.656,3.335,3.471)
+    box('Copper',-3.5,3.808,11.599,11.673,3.465,3.51)
+    # A slim iron channel along each run of the old lane. Avoid tiny
+    # repeated slits at grazing angles. Use paired channels at the outlets.
+    for y,z,end in ((4.429,0,-4.078),(12.343,.39,-6.469)):
+        box('Roof',-16.82,end,y-.063,y+.063,z-.003,z+.006)
+        for d in (-.064,.064):
+            box('Tin',-16.82,end,y+d-.009,y+d+.009,z+.003,z+.011)
+        for j in range(6):
+            x=-16.624+j*1.872
+            for k in range(6):
+                u=x+k*.039
+                box('Iron',u,u+.019,y-.057,y+.057,z+.004,z+.012)
+    # A single hinged screen on the return catches light at the bend.
+    # The face of the return is at x=-19.34. Keep it clear of the turn.
+    box('Pine',-19.372,-19.268,2.886,4.739,.208,2.682)
+    for i in range(2):
+        y=2.943+i*.887
+        box('Apron',-19.275,-19.236,y,y+.842,.235,2.631)
+        for j in range(13):
+            z=1.27+j*.091
+            box('Blue',-19.241,-19.191,y+.058,y+.793,z,z+.064)
+        box('Wood',-19.236,-19.197,y+.071,y+.773,.319,1.15)
+        bar('Copper',(-19.156,3.717+.199*i,.942),(-19.156,3.717+.199*i,1.22),.022)
+        for z in (.948,1.214):
+            bar('Copper',(-19.242,3.717+.199*i,z),(-19.155,3.717+.199*i,z),.019)
+    box('Stone',-19.366,-18.853,2.792,4.815,2.686,2.794)
+    box('Salt',-19.352,-18.831,2.756,4.857,2.79,2.836)
+
+
 def build(dest):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     dest.mkdir(exist_ok=True,parents=True)
     shop()
     service()
+    alley()
     points,faces,labels=[],[],[]
     for group,(verts,polys) in g.parts.items():
         mat=group.split('_',1)[1]
@@ -292,6 +457,28 @@ def build(dest):
         for z in (5.1,5.67,5.841):
             hit=tree.ray_cast(Vector((x,-1.71,z)),Vector((0,-1,0)),1.65)
             assert hit[0] is None,(x,z,hit)
+    # Window axes and shutter clearances on both alleys, and both bearing seats.
+    for y,s,n,end in [(4.62,-1,4,-4),(12.14,1,3,-6.42)]:
+        for j in range(n):
+            for z in (0,4.06):
+                b=-5.44 if z and s>0 else end
+                x=-16.82+(j+.5)*(b+16.82)/n
+                for dx in (-.64,-.23,.23,.64):
+                    for h in (1.44,2.276):
+                        start=Vector((x+dx,y-s*.12,z+h))
+                        assert tree.ray_cast(start,Vector((0,s,0)),.85)[0] is None,(start,s)
+    for s in (-1,1):
+        for x in (4.071,4.327,5.595,6.181):
+            for z in (3.985,4.026,4.071):
+                assert tree.ray_cast(Vector((x*s,-2.404,z)),Vector((0,1,0)),.465)[0] is not None
+    # Check the Unity hatch, delivery sign and the top of the canopy.
+    for x in (1.533,1.83,2.17,2.51,2.85,3.19,3.487):
+        for z in (.72,1.386,2.227,2.713,2.895,3.05,3.216):
+            assert tree.ray_cast(Vector((x,11.96,z)),Vector((0,-1,0)),1.275)[0] is None,(x,z)
+    for i in range(36):
+        x=-3.46+i*.205
+        for y in (10.718,10.938,11.183,11.363):
+            assert tree.ray_cast(Vector((x,y,3.274)),Vector((0,0,1)),.255)[0] is None,(x,y)
     mesh=bpy.data.meshes.new('Tea elevation')
     mesh.from_pydata(points,[],faces)
     assert not mesh.validate(verbose=True)
@@ -323,7 +510,7 @@ def build(dest):
     bpy.ops.wm.save_as_mainfile(filepath=str(dest/'JiangwanHouse.blend'))
     bpy.ops.export_scene.fbx(filepath=str(dest/'JiangwanHouse.fbx'),object_types={'MESH'},
         bake_anim=False,apply_scale_options='FBX_SCALE_UNITS',use_triangles=True,colors_type='LINEAR')
-    print('House', 'loggia' if alternate else 'paired',len(mesh.loop_triangles),'triangles, nine clear sightlines')
+    print('House', 'loggia' if alternate else 'paired',len(mesh.loop_triangles),'triangles, 121 clear sightlines, 24 bearing samples, 193 kitchen samples')
 
 if __name__=='__main__':
     build(Path(sys.argv[sys.argv.index('--')+1]))

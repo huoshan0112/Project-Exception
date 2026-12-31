@@ -59,6 +59,9 @@ def wing_shell():
         # it the public lane keeps its full width. Clear upper width 1.62 m.
         box('Terrazzo',x0,-5.44,10.44,12.14,y-.21,y,True)
     box('Plaster',-16.82,-16.635,4.62,12.14,0,TOP,True)
+    # The void over the returning flight does not extend through the
+    # external wall. Close the missing fascia at the landing, not the void.
+    box('Plaster',-16.635,-13.12,11.964,12.14,TEA-.21,TEA,True)
     for h,top,x in [(0,TEA-.21,-6.42),(TEA,TOP,-5.44)]:
         box('Plaster',x-.2,x,10.44,12.14,h,top,True)
         box('Plaster',x,-3.98,10.26,10.44,h,top,True)
@@ -90,6 +93,17 @@ def wing_shell():
         for i in range(int((end+16.51)/.42)):
             u=-16.5+i*.42
             box('Wood',u,u+.046,z-.069,z+.069,.12,1.1)
+    # The plaster over the stair wraps through the landing. Check the
+    # joint directly so an awning or a pipe cannot hide a leak in the wall.
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    verts,polys=g.parts['TeaShell_Plaster']
+    joint=BVHTree.FromPolygons(verts,polys)
+    for i in range(17):
+        x=-16.61+i*.217
+        for dz in (-.201,-.109,-.01):
+            hit=joint.ray_cast(Vector((x,12.42,TEA+dz)),Vector((0,-1,0)),.34)
+            assert hit[0] is not None and abs(hit[0].y-12.14)<.001,(x,dz)
     # Safe inner edges on all four sides of the gallery.
     outline=[(A,C),(B,C),(B,D),(A,D),(A,C)]
     for p,q in zip(outline,outline[1:]):

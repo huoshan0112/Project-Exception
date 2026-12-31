@@ -1916,6 +1916,22 @@ for side in (-1,1):
         if studio and side>0 and j==0:continue
         x=side*(20+j*4.86)
         h=8.366+(j*3+side)%5*2.645
+        if studio and side<0 and j==0:
+            # Last old bay sits between the ironmonger's party wall and
+            # the next terrace. Keep its back flush with the west lane.
+            x=-21.147
+            box(x,.299,h*.5,2.601,4.442,h,'Lime')
+            box(x,-2.074,1.451,2.118,.313,2.988,'Shutter')
+            box(x,-2.293,3.246,2.562,.605,.551,'Jade')
+            for k in range(5):
+                z=4.67+k*2.747
+                u=x+.136*(-1)**k
+                box(u,-2.015,z,1.486,.273,1.612,'Ink' if k!=1 else 'WarmPane')
+                box(u,-2.167,z,.076,.062,1.661,'Dark')
+                box(u,-2.213,z-.836,1.637,.649,.142,'Lime')
+                box(u,2.549,z,1.443,.122,1.264,'Dark')
+            box(x,.23,h,2.713,4.724,.236,'Paint')
+            continue
         box(x,1.058,h*.5,4.891,5.96,h,['Lime','Paint','Tile'][j%3])
         box(x,-2.074,1.451,4.093,.313,2.988,'Shutter')
         box(x,-2.293,3.246,4.773,.605,.551,'Jade' if j%2 else 'Rose')
@@ -1934,8 +1950,25 @@ for side in (-1,1):
         for k in range(7):
             if 4+k*3>h: break
             for dy in (-1.312,1.312):
-                box(x-side*4.058,y+dy,2.83+3*k,.208,1.966,1.59,
-                    'WarmPane' if (k+j*4+int(dy>0))%6==0 else 'Ink')
+                if studio and side<0:
+                    # Roof lines above the tea court. Deep eaves for
+                    # apartment blocks, slim rippled sunshades for offices.
+                    z=2.83+3*k
+                    tall=1.91 if j%2 else 1.526
+                    w=1.472 if j%2 else 2.111
+                    box(x-side*4.058,y+dy,z,.208,w,tall,
+                        'WarmPane' if (k+j*4+int(dy>0))%6==0 else 'Ink')
+                    box(x+4.167,y+dy,z,.083,.102,tall+.046,'Dark')
+                    box(x+4.236,y+dy,z+.494*tall,.749,w+.341,.134,'Lime')
+                    if j%2:
+                        box(x+4.43,y+dy,z-.846,1.06,2.178,.165,'Paint')
+                        box(x+4.949,y+dy,z-.466,.127,2.072,.618,'Jade')
+                else:
+                    box(x-side*4.058,y+dy,2.83+3*k,.208,1.966,1.59,
+                        'WarmPane' if (k+j*4+int(dy>0))%6==0 else 'Ink')
+        if studio and side<0:
+            box(x,y,h,8.22,6.28,.268,'Paint')
+            box(x+1.24,y-1.026,h+.865,3.92,2.813,1.718,'Tile' if j%2 else 'Paint')
     for j in range(3):
         x=side*(14.35+9.5*j)
         roundel(x,-13.57,2.33,.088,5.034,'Dark',.716)
@@ -1946,6 +1979,26 @@ for side in (-1,1):
             def line(t):
                 return (side*(14.35+t*19),-13.57,h-.571*abs(sin(t*2*pi)))
             bar(line(j/26),line((j+1)/26),.014,'Ink',8)
+if studio:
+    # CharacterController tests alone cannot see a renderer without a
+    # collider. Sweep both arm spans across the real return corner on
+    # both street LODs. These three prisms include the eye and head.
+    runs=[(-18.52,-4.75,2.85,4.25,.082,2.09),
+          (-18.54,-17.69,3.13,13.96,.461,2.413),
+          (-18.52,-6.98,12.82,14.26,.475,2.487)]
+    tested=0
+    for (g,m),bm in parts.items():
+        if g not in ('FarBlocks','Frontage','Tenants','Fascia'):continue
+        for f in bm.faces:
+            co=[v.co for v in f.verts]
+            if min(p.x for p in co)>-4.75 or max(p.y for p in co)<2.85:continue
+            limits=[(min(p[j] for p in co),max(p[j] for p in co)) for j in range(3)]
+            tested+=1
+            for run in runs:
+                assert any(hi < run[2*j] or lo > run[2*j+1] for j,(lo,hi) in enumerate(limits)),(g,m,limits)
+    assert tested>0
+    print('West lane clear',tested,'candidate faces, 3 corridors, distant',distance)
+
 if not distance and not tea_wall and not studio:
     import runpy
     runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
@@ -1964,7 +2017,11 @@ for (group,m),bm in parts.items():
         bm.free()
         continue
     bm.normal_update()
-    if not distance and m not in ('Glass','Contact') and group not in ('Arch','Cloth','Trees','Cycle','Laundry'):
+    # The 7 mm rounds on buildings beyond the playable street fall
+    # below a pixel. Keep the real ledges, sills and overhangs instead.
+    if (not distance and m not in ('Glass','Contact') and
+            group not in ('Arch','Cloth','Trees','Cycle','Laundry') and
+            not (studio and group=='FarBlocks')):
         edges=[e for e in bm.edges if e.is_manifold and not any(f.smooth for f in e.link_faces) and e.calc_face_angle()>.65]
         if edges:
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
@@ -1988,6 +2045,7 @@ for (group,m),bm in parts.items():
 stem = 'TeaShell' if tea_wall else ('IceDistance' if distance else 'IceRoom')
 if studio:
     stem='StudioStreetLow' if distance else 'StudioStreet'
+    print(stem,'triangles',sum(len(o.data.loop_triangles) for o in bpy.context.scene.objects if o.type=='MESH'))
 if not distance:
     bpy.ops.wm.save_as_mainfile(filepath=str(dest/(stem+'.blend')))
 output = stem+'.fbx'
