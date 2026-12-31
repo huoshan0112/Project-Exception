@@ -78,9 +78,17 @@ public static class IceRoomBuild
             string key=renderer.name.Split('_')[1];
             renderer.sharedMaterial=Finish(key,renderer.sharedMaterial.color);
             if(key=="Glass" || key=="Contact") renderer.shadowCastingMode=ShadowCastingMode.Off;
+            if(key=="Lamp"){
+                var bulb=renderer.sharedMaterial;
+                bulb.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;
+                bulb.SetColor("_EmissionColor",new Color(4.2f,3.25f,2.1f));
+                bulb.EnableKeyword("_EMISSION");
+                EditorUtility.SetDirty(bulb);
+            }
             if(key=="Glass"){
-                renderer.sharedMaterial.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-                renderer.sharedMaterial.SetFloat("_SpecularHighlights",0);
+                renderer.sharedMaterial.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                renderer.sharedMaterial.SetFloat("_SpecularHighlights",1);
+                renderer.sharedMaterial.SetFloat("_Smoothness",.81f);
                 EditorUtility.SetDirty(renderer.sharedMaterial);
             }
             if((key=="Stone" || key=="Lime" || key=="Wood") && !renderer.name.StartsWith("Fan_"))
@@ -122,6 +130,11 @@ public static class IceRoomBuild
                 var lamp=new GameObject("Pendant").AddComponent<Light>();
                 lamp.transform.SetParent(root.transform,false);
                 lamp.transform.position=new Vector3(x,2.48f,z);
+                lamp.type=LightType.Spot;
+                lamp.transform.rotation=Quaternion.Euler(90,0,0);
+                lamp.shadows=LightShadows.Soft;
+                lamp.shadowStrength=.76f;
+                lamp.spotAngle=135; lamp.innerSpotAngle=70;
                 lamp.range=4.6f; lamp.intensity=2.1f; lamp.color=new Color(1,.76f,.49f);
             }
         foreach (float x in new[]{-1.18f,1.25f}) {
@@ -137,10 +150,29 @@ public static class IceRoomBuild
             light.transform.rotation=Quaternion.Euler(66,0,0);
             light.shadows=LightShadows.Soft;
         }
+        // Soft spill onto the ceiling, counter and circulation area.
+        foreach(var pos in new[]{new Vector3(0,3.02f,2.85f),new Vector3(.14f,2.38f,5.82f)}){
+            var fill=new GameObject("Ceiling bounce").AddComponent<Light>();
+            fill.transform.SetParent(root.transform,false);
+            fill.transform.position=pos;
+            fill.range=5.3f;
+            fill.color=new Color(1,.833f,.659f);
+            fill.intensity=1.35f;
+        }
+        foreach(var pos in new[]{new Vector3(-1.33f,1.694f,6.22f),new Vector3(-1.33f,1.42f,6.22f),
+            new Vector3(-2.91f,1.53f,6.79f),new Vector3(-2.91f,.82f,6.79f)}){
+            bool cold=pos.x<-2;
+            var light=new GameObject(cold?"Cooler strip":"Hot case strip").AddComponent<Light>();
+            light.transform.SetParent(root.transform,false);
+            light.transform.position=pos;
+            light.range=cold?1.38f:.81f;
+            light.color=cold?new Color(.58f,.85f,1):new Color(1,.715f,.41f);
+            light.intensity=cold?.165f:.086f;
+        }
         var prep=new GameObject("Kitchen task light").AddComponent<Light>();
         prep.transform.SetParent(root.transform,false);
         prep.transform.position=new Vector3(.2f,1.93f,8.86f);
-        prep.intensity=1.45f;
+        prep.intensity=.89f;
         prep.range=3.4f;
         prep.color=new Color(.91f,.94f,1);
         PrefabUtility.SaveAsPrefabAssetAndConnect(root,Dir+"Lingnan.prefab",InteractionMode.AutomatedAction);

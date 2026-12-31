@@ -16,7 +16,8 @@ public sealed class IceRoomWalk : MonoBehaviour
     bool night;
     Light[] pendants;
     GameObject afterDark;
-    Color sky,ambient,sunlight;
+    Color sky,sunlight;
+    IceOptics optics;
     float sunPower;
     void NightLight(Vector3 position,Color color,float power,float range){
         var lamp=new GameObject("Evening").AddComponent<Light>();
@@ -31,7 +32,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
         pendants=shop.GetComponentsInChildren<Light>().Where(l=>l.name=="Pendant").ToArray();
         sky=GetComponent<Camera>().backgroundColor;
-        ambient=RenderSettings.ambientLight;
+        optics=new IceOptics(shop.transform);
         sunlight=RenderSettings.sun.color;
         sunPower=RenderSettings.sun.intensity;
         afterDark=new GameObject("Evening lights");
@@ -47,11 +48,12 @@ public sealed class IceRoomWalk : MonoBehaviour
     void SetNight(bool value){
         night=value;
         afterDark.SetActive(value);
-        foreach(var light in pendants)light.intensity=value?3.3f:2.1f;
+        foreach(var light in pendants)light.intensity=value?2.55f:1.72f;
         GetComponent<Camera>().backgroundColor=value?new Color(.045f,.083f,.16f):sky;
-        RenderSettings.ambientLight=value?new Color(.16f,.20f,.3f):ambient;
+
         RenderSettings.sun.color=value?new Color(.42f,.57f,.9f):sunlight;
         RenderSettings.sun.intensity=value?.18f:sunPower;
+        optics.Apply(value,GetComponent<Camera>().backgroundColor);
     }
     void Spin(float dt){
         rotor.RotateAround(new Vector3(0,3.135f,3.25f),Vector3.up,138*dt);
@@ -73,7 +75,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         PrepareShop();
         pavement=gameObject.AddComponent<IcePavement>();
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},96);
-        lettering=new Material(Resources.Load<Shader>("NanhuiLetter"));
+        lettering=new Material(Resources.Load<Shader>("IceType"));
         lettering.mainTexture=font.material.mainTexture;
         Sign("岭 南 冰 室",0,4.2f,-2.29f,.54f);
         Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
@@ -98,6 +100,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         Sign("鲜  奶  红  茶",3.707f,2.784f,3.31f,.182f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("江 湾  ·  每 日 鲜 煮",3.707f,2.206f,3.31f,.072f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("￥  0.00",.276f,1.44f,6.065f,.048f);
+        SetNight(false);
         var rig=new GameObject("Walker");
         rig.transform.position=transform.position;
         transform.SetParent(rig.transform,true);
@@ -114,6 +117,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         }
     }
     void OnDestroy(){
+        optics?.Dispose();
         if(lettering) Destroy(lettering);
         if(font) Destroy(font);
     }
@@ -233,6 +237,9 @@ public sealed class IceRoomWalk : MonoBehaviour
                 SetNight(mode%2==1);
                 if(mode==2)transform.rotation=Quaternion.Euler(index==7?2:17,0,0);
                 if(mode==8)SetNight(true);
+                if(!optics.Ready() || (index==0 && mode<2 && !optics.CheckCapture())){
+                    Debug.LogError("Missing shop reflections");Application.Quit(11);yield break;
+                }
                 pavement.Preview(mode>=4,mode>=6 && mode<=8?1:0,mode>=6?1:0,mode==8?1.63f:1.37f);
                 yield return null;
                 cam.Render();

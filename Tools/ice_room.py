@@ -12,7 +12,7 @@ palette = dict(Lime='d7caa9', Jade='236455', Dark='183633', Brass='bf9047',
                Rose='9d3726', Porcelain='fff3cc', Chrome='9eaba6', Glass='87bcb3',
                Wood='965234', Stone='918c7e', Tile='90b5a1', Lamp='fff3cf',
                Ink='262824', Tea='6b2b17', Canvas='e5be79', Ceiling='dfd6bc',
-               Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
+               Spar='ddddcc', Glaze='fff7e1', Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
                Grout='afaa94', Linen='b16955', Cotton='69897b')
 materials = {}
 for name, rgb in palette.items():
@@ -87,7 +87,9 @@ for i in [-2,0,2]:
 for s in [-1,1]:
     box(s*3.9,4,1.95,.2,8,3.9,'Paint')
     # Raised panels with dark reveals, so a damaged tile reads at grazing angles.
-    box(s*3.795,4,.782,.02,7.95,1.25,'Grout')
+    # The tile joints live in a filtered normal map. The mint cap and
+    # replacements stand proud of the bed by 3 mm.
+    box(s*3.79,4,.782,.04,7.95,1.25,'Glaze')
     box(s*5.14,-1.8,2,2.33,.45,4,'Lime')
     box(s*3.95,-.94,1.95,.2,2,3.9,'Paint')
     box(s*4.97,-2.05,1.63,1.85,.18,3.26,'Dark')
@@ -98,7 +100,8 @@ for s in [-1,1]:
     for i in range(31):
         for j in range(5):
             repaired = (s,i,j) in [(1,11,3),(1,12,3),(-1,7,2)]
-            box(s*3.79,.15+i*.25,.285+j*.25,.04,.247,.247,'Tile' if j==4 or repaired else 'Porcelain')
+            if j==4 or repaired:
+                box(s*3.769,.15+i*.25,.285+j*.25,.004,.245,.245,'Tile')
     box(s*3.6,-1.86,1.85,.48,.51,3.7,'Lime')
     for z,w,h,m in [(.45,.59,.9,'Jade'),(.09,.69,.18,'Dark'),(.95,.65,.105,'Porcelain'),(2.72,.64,.15,'Canvas')]:
         box(s*3.6,-1.86,z,w,w,h,m)
@@ -163,7 +166,7 @@ for i in range(4):
     shade(x,y,1.12)
     shade(x,y,.56)
     roundel(x,y,.755,.56,.064,'Wood',n=48)
-    roundel(x,y,.79,.543,.012,'Porcelain',n=48)
+    roundel(x,y,.79,.543,.012,'Spar',n=48)
     roundel(x,y,.39,.067,.7,'Chrome')
     for z,r,h in ((.105,.11,.046),(.668,.091,.039),(.704,.221,.036)):
         roundel(x,y,z,r,h,'Dark',n=36)
@@ -239,12 +242,10 @@ for x in (-2,2.16,2.7,3.74):
     box(x,7.82,1.16,.076,.21,2.32,'Dark')
 for z in (.96,2.29):
     box(.08,7.83,z,4.23,.33,.067,'Chrome')
-box(.08,7.82,1,4.23,.55,.04,'Porcelain')
+box(.08,7.82,1,4.23,.55,.04,'Spar')
 # Back kitchen tiled splashback, worktop and base cabinets.
-box(0,10.21,1.58,7.55,.05,1.5,'Grout')
-for j in range(6):
-    for i in range(30):
-        box((i-14.5)*.25,10.17,1.0+.25*j,.245,.04,.244,'Tile' if j==5 else 'Porcelain')
+box(0,10.18,1.625,7.5,.06,1.5,'Glaze')
+box(0,10.145,2.28,7.5,.02,.069,'Jade')
 box(0,9.85,.41,7.42,.68,.82,'Dark')
 box(0,9.84,.86,7.5,.75,.08,'Chrome')
 for i in range(12):
@@ -304,13 +305,42 @@ roundel(-1.49,7.535,1.29,.016,.087,'Chrome')
 box(-1.49,7.535,1.367,.096,.027,.025,'Rose')
 for i in range(9):
     box(-1.66+i*.04,7.626,1.096,.014,.156,.012,'Chrome')
-for x,r in ((-.93,.115),(-.57,.094)):
-    roundel(x,7.78,1.159,r,.278,'Chrome',.81,36)
-    roundel(x,7.78,1.31,r,.028,'Dark',.47)
-    roundel(x,7.78,1.34,.025,.034,'Ink')
-    bar((x-.08,7.78,1.11),(x-.196,7.78,1.28),.022,'Chrome')
-    for a,b in ((.10,.16),(.16,.25)):
-        bar((x+.077,7.78,1.02+b),(x+.146,7.78,1.18),.012,'Ink')
+# Spun stainless tea pots with a swaged base, lid lip, arched grip and a
+# tapered pouring neck. Keep a clear gap between handles at service height.
+def teapot(x,y,r):
+    def shell(section,mat):
+        turned(x,y,1.021,[(a*r,h*r) for a,h in section],mat,40)
+    shell([(.68,0),(.89,0),(.95,.04),(.996,.17),(1,.28),(.959,.61),
+           (.792,1.69),(.753,1.81),(.739,1.97),(.751,2.03),(.772,2.07),
+           (.751,2.11),(.696,2.11),(.688,1.81),(.58,.11)],'Chrome')
+    shell([(.92,.09),(.981,.12),(1,.168),(.99,.205),(.945,.20)],'Dark')
+    shell([(.57,2.104),(.78,2.104),(.8,2.14),(.74,2.186),(.57,2.233),
+           (.33,2.35),(.18,2.37),(.13,2.29)],'Chrome')
+    roundel(x,y,1.021+2.4*r,.144*r,r*.12,'Brass')
+    roundel(x,y,1.021+2.52*r,.213*r,r*.136,'Ink',1.19)
+    def point(a,h):
+        return (x+a*r,y,1.021+h*r)
+    handle=[(.762,1.782),(1.16,1.863),(1.34,1.804),(1.415,1.67),
+            (1.41,1.50),(1.29,.716),(1.19,.621),(.951,.62)]
+    for i,(a,b) in enumerate(zip(handle,handle[1:])):
+        bar(point(*a),point(*b),r*(.079 if i in (0,6) else .109),'Chrome' if i in (0,6) else 'Ink')
+    for a,b in ((.829,1.72),(.974,.662)):
+        for sign in (-1,1):
+            bar(point(a,b),(x+a*r,y+sign*r*.21,1.021+b*r),.004,'Brass')
+    spout=[(-.704,.635,.344),(-1.062,.797,.305),(-1.278,1.022,.228),
+           (-1.46,1.507,.159),(-1.618,1.846,.139),(-1.79,1.986,.152)]
+    for (a,b,c),(e,f,g) in zip(spout,spout[1:]):
+        start=Vector(point(a,b))
+        end=Vector(point(e,f))
+        v=end-start
+        bm=parts.setdefault((group,'Chrome'),bmesh.new())
+        transform=Matrix.Translation((start+end)*.5) @ v.to_track_quat('Z','Y').to_matrix().to_4x4()
+        bmesh.ops.create_cone(bm,segments=20,radius1=r*c,radius2=r*g,depth=v.length+.004,
+                              cap_ends=True,matrix=transform)
+    bar(point(-1.8,1.994),point(-1.822,2.012),r*.112,'Ink')
+    shade(x,y,r*1.34,1.022)
+teapot(-.913,7.737,.113)
+teapot(-.49,7.843,.087)
 # Order rail, lamp housings and clipped tickets.
 box(.08,7.62,2.196,4.24,.067,.065,'Dark')
 for i,x in enumerate((-.32,-.18,-.04,.1,.83,.97,1.11)):
@@ -342,7 +372,7 @@ for i in range(31):
     box(-1.81+i*.152,5.99,.54,.127,.035,.91,'Wood')
 for z in (.123,.968):
     box(.46,5.957,z,4.76,.075,.057,'Jade')
-box(.46,6.38,1.055,4.88,.91,.083,'Porcelain')
+box(.46,6.38,1.055,4.88,.91,.083,'Spar')
 box(.46,5.913,1.05,4.89,.03,.034,'Brass')
 for x in (-1.37,.43,2.24):
     box(x,5.939,.739,.77,.049,.295,'Brass')
@@ -393,11 +423,24 @@ for i,z in enumerate((1.265,1.538)):
     box(-1.29,6.014,z+.017,1.072,.026,.05,'Porcelain')
     for k in range(5-i):
         for row in range(2):
-            x,y=-1.7+k*.204,6.137+row*.211
-            roundel(x,y,z+.045,.077,.062,'Wood',1.14)
-            roundel(x,y,z+.094,.091,.049,'Canvas',.66)
-            for p in (-1,0,1):
-                box(x+p*.031,y,z+.119,.005,.086-.018*abs(p),.003,'Wood',.25)
+            if (i,k,row) in [(0,1,0),(0,4,1),(1,0,0)]: continue
+            x,y=-1.7+k*.204+.01*sin(k*5+row),6.137+row*.211
+            # Baked crown with a scored diamond crust.
+            roundel(x,y,z+.04,.071,.049,'Wood',1.17,28)
+            bm=parts.setdefault((group,'Canvas'),bmesh.new())
+            rows=[]
+            for j in range(10):
+                phi=j*pi/20
+                rowverts=[]
+                for t in range(40):
+                    u,v=cos(phi)*cos(t*pi/20),cos(phi)*sin(t*pi/20)
+                    depth=.0026*(cos(9*(u+v)) + cos(9*(u-v)))
+                    rowverts.append(bm.verts.new((x+u*.087,y+v*.084,z+.063+.057*sin(phi)+depth)))
+                if j:
+                    for k2 in range(40):
+                        bm.faces.new((rows[-1][k2-1],rows[-1][k2],rowverts[k2],rowverts[k2-1])).smooth=True
+                rows.append(rowverts)
+            bm.faces.new(rows[-1]).smooth=True
 # Used trays, nested dishes, napkin dispenser.
 for x,n in ((2.18,4),(2.48,2)):
     for k in range(n):
@@ -407,18 +450,33 @@ box(1.58,6.22,1.298,.202,.031,.012,'Ink')
 box(1.58,6.22,1.335,.161,.008,.072,'Ceiling',.08)
 # Small countertop register with a raised customer display, cash drawer and receipt slot.
 group='Register'
-box(.385,6.233,1.157,.484,.438,.12,'Dark')
+box(.385,6.233,1.157,.484,.438,.12,'Jade')
+for x in (.181,.581):
+    for z in (1.14,1.19):
+        bar((x,5.991,z),(x,5.988,z),.005,'Ink')
+for k in range(12):
+    box(.433+k*.012,6.021,1.278,.006,.012,.042,'Dark')
+box(.451,6.022,1.242,.298,.008,.008,'Chrome')
+box(.336,6.016,1.288,.061,.009,.022,'Brass')
+for k in range(3):
+    bar((.431+k*.022,6.025,1.313),(.431+k*.022,6.012,1.313),.004,'Lamp' if k==0 else 'Jade')
 box(.385,6.006,1.161,.439,.025,.084,'Chrome')
 box(.385,5.99,1.17,.16,.016,.019,'Ink')
 box(.385,6.22,1.218,.489,.437,.024,'Ink')
 roundel(.276,6.135,1.318,.019,.19,'Chrome')
 box(.276,6.112,1.44,.235,.071,.107,'Ink')
+box(.276,6.078,1.44,.223,.007,.095,'Chrome')
+box(.276,6.067,1.494,.239,.045,.009,'Dark')
+roundel(.276,6.135,1.264,.032,.064,'Dark')
+roundel(.276,6.135,1.296,.03,.012,'Brass')
+for x in (.163,.389):
+    bar((x,6.081,1.439),(x,6.072,1.439),.004,'Brass')
 box(.276,6.073,1.44,.21,.011,.082,'Dark')
 box(.215,6.351,1.274,.122,.124,.112,'Ceiling')
 box(.215,6.35,1.331,.093,.012,.009,'Ink')
 box(.215,6.35,1.374,.072,.003,.082,'Porcelain')
 
-box(.452,6.215,1.28,.32,.38,.105,'Ink')
+box(.452,6.215,1.28,.32,.38,.105,'Cotton')
 box(.452,6.085,1.341,.25,.089,.026,'Dark')
 for row in range(4):
     for col in range(5):
@@ -429,6 +487,19 @@ for i in range(3):
 bar((.78,6.13,1.125),(1,6.18,1.125),.008,'Ink')
 for i in range(9):
     box(1.025,6.20+i*.009,1.119,.035+.02*sin(i),.003,.001,'Dark')
+# Footed saucers and a cup awaiting service.
+for x,y in ((-.272,6.169),(-.503,6.392)):
+    shade(x,y,.146,1.098)
+    turned(x,y,1.097,[(.041,0),(.057,0),(.092,.013),(.093,.019),(.084,.019),(.034,.009)],'Porcelain')
+    roundel(x,y,1.104,.046,.01,'Porcelain')
+    turned(x,y,1.109,[(.029,0),(.034,0),(.037,.012),(.049,.041),(.052,.076),
+               (.051,.083),(.046,.084),(.046,.072),(.038,.034),(.026,.012)],'Porcelain')
+    turned(x,y,1.109,[(.051,.068),(.052,.068),(.053,.074),(.051,.074)],'Jade')
+    roundel(x,y,1.17,.046,.004,'Tea')
+    for j in range(12):
+        def grip(t):
+            return (x+.043+.03*sin(t),y,1.151+.023*cos(t))
+        bar(grip(j*pi/12),grip((j+1)*pi/12),.006,'Porcelain')
 for x in [.43,.91,1.73]:
     shade(x,6.2,.32,1.098)
 
@@ -531,7 +602,11 @@ for (group,m),bm in parts.items():
         axis=max(range(3),key=lambda i:abs(f.normal[i]))
         for loop in f.loops:
             p=loop.vert.co
-            loop[uv].uv=(p[1 if axis==0 else 0],p[1 if axis==2 else 2])
+            u,v=p[1 if axis==0 else 0],p[1 if axis==2 else 2]
+            if m=='Glaze':
+                u-=.025 if axis==0 else 0
+                v-=.16 if axis==0 else .875
+            loop[uv].uv=(u,v)
     mesh=bpy.data.meshes.new(group+'_'+m)
     bm.to_mesh(mesh)
     bm.free()

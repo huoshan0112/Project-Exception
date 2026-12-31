@@ -5,3 +5,4 @@ ICE-03,墙面,rough_plaster_03,Rob Tuytel,https://polyhaven.com/a/rough_plaster_
 ICE-04,木饰面,wood_table_worn,Dimitrios Savva 与 Rico Cilliers,https://polyhaven.com/a/wood_table_worn,2026-12-30,CC0 1.0,https://polyhaven.com/license,不限,复用Diffuse,是,是,无需,棕色材质,Codex,按江湾登记复用
 ICE-05,冰室地面,TerrazzoGrain,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,碎石与抛光参数,是,是,按项目约定,素色地面,Codex,样板
 ICE-06,局部旧漆,PaintGrain,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,灰泥水印与光滑度,是,是,按项目约定,素色墙面,Codex,样板
+ICE-SURF-02,金属釉砖与台面,Chrome Glaze Spar,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,生成颜色光滑度与法线,是,是,按项目约定,单色材质,Codex,待美术验收

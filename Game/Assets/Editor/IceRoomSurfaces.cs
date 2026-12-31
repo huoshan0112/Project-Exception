@@ -92,7 +92,100 @@ public static class IceRoomSurfaces
         EditorUtility.SetDirty(mat);
     }
 
+    // World-metre UVs. Keep the height field periodic so the normals at a
+    // material seam are the same as those inside a tile.
+    static void WorkSurface(string key)
+    {
+        bool metal=key=="Chrome", glaze=key=="Glaze";
+        var mat=AssetDatabase.LoadAssetAtPath<Material>(Dir+key+".mat");
+        if(!mat)throw new System.Exception("Missing "+key);
+        var pixels=new Color32[Size*Size];
+        var height=new float[pixels.Length];
+        var random=new System.Random(metal?89:glaze?203:633);
+        for(int j=0;j<Size;j++){
+            float striation=(float)random.NextDouble()-.5f;
+            for(int i=0;i<Size;i++){
+                int k=j*Size+i;
+                float u=(i+.5f)/Size,v=(j+.5f)/Size;
+                float grain=(float)random.NextDouble()-.5f;
+                float cloud=Cloud(u,v,5)-.5f, detail=Cloud(u,v,37)-.5f;
+                if(metal){
+                    float streak=striation*(.84f+.38f*cloud)+.48f*grain;
+                    float tone=.745f+.11f*cloud+.074f*streak;
+                    pixels[k]=new Color(tone*.96f,tone,tone*1.018f,
+                        .716f+.22f*streak-.19f*detail);
+                    height[k]=.065f*streak+.06f*detail;
+                }else if(glaze){
+                    // Four 25 cm tiles per axis. A sunken joint, rolled edge
+                    // and gently warped centre break up the reflected window.
+                    float du=Mathf.Abs(Mathf.Repeat(u*4,1)-.5f);
+                    float dv=Mathf.Abs(Mathf.Repeat(v*4,1)-.5f);
+                    float d=.5f-Mathf.Max(du,dv)+.004f*detail;
+                    float face=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.004f,.013f,d));
+                    float edge=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.027f,d));
+                    float tile=Mathf.Sin(Mathf.Floor(u*4)*37+Mathf.Floor(v*4)*15);
+                    float c=.86f+.042f*tile+.059f*cloud+.033f*detail;
+                    var joint=new Color(.43f,.422f,.37f,.075f)*(.92f+grain*.19f+cloud*.3f);
+                    pixels[k]=Color.Lerp(joint,new Color(c*1.02f,c,c*.916f,.63f+.12f*cloud),face);
+                    height[k]=.56f*edge+.06f*detail+.54f*cloud+.17f*(1-face)*grain;
+                }else{
+                    float ripple=Cloud(u+.094f*cloud,v+.038f*detail,8)-.5f;
+                    float line=Mathf.Abs(cloud+.215f*ripple+.072f*detail);
+                    float vein=Mathf.Exp(-line*66);
+                    float inclusions=(.057f*vein+.045f*Mathf.Exp(-line*19))*(.78f+ripple);
+                    float stone=.81f+.115f*cloud+.092f*ripple+.077f*detail+.04f*grain-inclusions;
+                    pixels[k]=new Color(stone*1.018f,stone,stone*.932f,
+                        .554f+.16f*cloud+.155f*ripple+.067f*grain-.055f*vein);
+                    height[k]=.021f*grain+.043f*detail-.048f*vein;
+                }
+            }
+        }
+        var normals=new Color32[pixels.Length];
+        for(int j=0;j<Size;j++)
+        for(int i=0;i<Size;i++){
+            float dx=height[j*Size+(i+Size-1)%Size]-height[j*Size+(i+1)%Size];
+            float dy=height[((j+Size-1)%Size)*Size+i]-height[((j+1)%Size)*Size+i];
+            Vector3 n=new Vector3(dx,dy,1).normalized;
+            normals[j*Size+i]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1);
+        }
+        SetMap(mat,"_BaseMap",key+"Finish",pixels,false);
+        SetMap(mat,"_BumpMap",key+"Normal",normals,true);
+        mat.SetFloat("_Metallic",metal?.91f:0);
+        mat.SetFloat("_SmoothnessTextureChannel",1);
+        mat.SetFloat("_Smoothness",1);
+        mat.SetFloat("_BumpScale",1);
+        mat.EnableKeyword("_NORMALMAP");
+        mat.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+        mat.SetTextureScale("_BaseMap",Vector2.one*(metal?2:glaze?1:.64f));
+        mat.color=Color.white;
+        EditorUtility.SetDirty(mat);
+    }
+
+    static void SetMap(Material mat,string slot,string name,Color32[] pixels,bool normal)
+    {
+        string path=Dir+name+".png";
+        var current=mat.GetTexture(slot);
+        if(current && AssetDatabase.GetAssetPath(current)!=path)
+            throw new System.Exception("Keep custom "+slot+" on "+mat.name);
+        var texture=new Texture2D(Size,Size,TextureFormat.RGBA32,false,normal);
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        File.WriteAllBytes(path,texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+        var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;
+        importer.sRGBTexture=!normal;
+        importer.alphaIsTransparency=false;
+        importer.wrapMode=TextureWrapMode.Repeat;
+        importer.filterMode=FilterMode.Trilinear;
+        importer.anisoLevel=8;
+        importer.SaveAndReimport();
+        mat.SetTexture(slot,AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+    }
+
     public static void Bake(){
+        foreach(var key in new[]{"Glaze","Spar","Chrome"}) WorkSurface(key);
         Apply("Terrazzo",true);
         Apply("Paint",false);
         AssetDatabase.SaveAssets();
