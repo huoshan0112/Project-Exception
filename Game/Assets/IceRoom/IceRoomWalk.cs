@@ -11,6 +11,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
     Font font;
     Material lettering;
     IceEnamel enamel;
+    IceDistrict district;
     float yaw,pitch=-9;
     bool review;
     Transform rotor;
@@ -71,6 +72,14 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             new Vector3(0,1.1f,-17.71f),3.96f,129);
         rack.color=new Color(1,.859f,.678f);
         rack.intensity=4.9f;
+        // The case faces the shadow of the banyan even at midday. Wash
+        // the three paper prints from the fitting below the awning.
+        foreach(float z in new[]{2.265f,4.433f}){
+            var print=Spill(shop.transform,"Print case light",new Vector3(11.84f,3.29f,z),
+                new Vector3(11.16f,1.984f,z),3.36f,126);
+            print.color=new Color(1,.845f,.616f);
+            print.intensity=3.69f;
+        }
         afterDark=new GameObject("Evening lights");
         afterDark.transform.SetParent(shop.transform,false);
         afterDark.SetActive(false);
@@ -101,6 +110,27 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         }
         foreach(float x in new[]{-14.35f,14.35f,-23.85f,23.85f})
             NightLight(new Vector3(x,4.69f,-12.17f),new Color(.506f,.77f,1),14.31f,10.759f);
+        // Local pools under the covered entries. These have short ranges
+        // and no shadow atlases or additional reflection cameras.
+        void Porch(float x,float y,float z,float reach,float strength,bool warm){
+            var light=NightLight(new Vector3(x,y,z),warm?new Color(1,.636f,.32f):new Color(.522f,.824f,1),strength,reach);
+            light.type=LightType.Spot;
+            light.transform.rotation=Quaternion.Euler(90,0,0);
+            light.spotAngle=136;
+            light.innerSpotAngle=88;
+        }
+        foreach(int s in new[]{-1,1}){
+            Porch(s*5.14f,3.597f,-.59f,5.25f,7.33f,s<0);
+            Porch(s*4.066f,2.819f,15.44f,5.08f,7.81f,true);
+        }
+        Porch(-.43f,3.203f,11.352f,5.46f,8.42f,false);
+        Porch(-.88f,2.811f,15.368f,4.36f,6.16f,true);
+        Porch(16.53f,3.569f,2.112f,6.8f,12.11f,true);
+        Porch(12.11f,3.257f,3.37f,5.36f,2.291f,true);
+        Porch(24.88f,3.489f,16.59f,6.46f,8.89f,true);
+        Porch(29.83f,3.624f,14.875f,6.7f,11.41f,true);
+        foreach(float x in new[]{25.21f,33.55f})
+            NightLight(new Vector3(x,4.21f,20.86f),new Color(.52f,.828f,1),8.19f,6.77f);
         NightLight(new Vector3(-3,3.8f,-12),new Color(.59f,.78f,1),5,9);
     }
     // T toggles the original day/night pair. Y also exposes the two
@@ -137,6 +167,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             lighting==0?HarbourLight.Afternoon:Quaternion.Euler(33,-29,0);
         RenderSettings.sun.shadowStrength=cloudy?.19f:1;
         glass.SetRooms(null,null);
+        // The probe cameras are inside even when the player is in the yard.
+        district?.DiningVisible(true);
         optics.Apply(lighting,cam.backgroundColor);
         glass.SetRooms(optics.Dining,optics.Service);
     }
@@ -176,9 +208,9 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         Sign("套 餐  12 元",-1.56f,.335f,-1.535f,.065f);
         Sign("荣 记  五 金",-8.572f,3.466f,-2.51f,.396f);
         Sign("永  兴  药  行",-13.082f,3.466f,-2.51f,.347f);
-        Sign("昌  记  布  行",13.082f,3.466f,-2.51f,.335f);
-        Sign("百  货",-4.97f,3.41f,-2.346f,.131f);
-        Sign("修  表",4.97f,3.41f,-2.346f,.131f);
+        Sign("昌  记  布  行",13.082f,3.466f,6.49f,.335f);
+        Sign("榕 荫 里   西 巷",-4.97f,3.41f,-2.346f,.131f);
+        Sign("榕 荫 里   东 巷",4.97f,3.41f,-2.346f,.131f);
         Sign("江 湾 照 相 馆",8.572f,3.466f,-2.51f,.39f);
         string[] shops={"恒 记 伞 业","南 洄 茶 庄","水  果","江 湾 书 屋","文  具","嘉 和 饼 家","钟 表 维 修",
                         "街 坊 士 多","打 字 复 印","和 记 海 味","锦 华 理 发","粮 油","南 涌 花 店","凉 茶","益 记 家 具"};
@@ -188,6 +220,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         enamel.NorthStop(Sign);
         enamel.GrocerType(Sign);
         enamel.WindowTables(Sign);
+        district=new IceDistrict(GameObject.Find("Lingnan").transform,Sign);
+        glass.District=district;
         Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
         Sign("每日鲜制",2.84f,4.2f,-2.29f,.194f);
         Sign("南  洄    ·    江  湾",0,3.36f,-.16f,.23f);
@@ -245,7 +279,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             Debug.LogError("Blocked bus envelope");Application.Quit(30);return;
         }
         if(testExit)transform.position=new Vector3(ExitX,DeckY+1.64f,-12.87f);
-        else if(review?args.Contains("-iceArrival"):!args.Contains("-iceCafe")){
+        else if(review?(args.Contains("-iceArrival") || args.Contains("-iceQuarter")):!args.Contains("-iceCafe")){
             yaw=StartYaw;pitch=StartTilt;
             transform.SetPositionAndRotation(new Vector3(ExitX,1.63f,LandingZ),Quaternion.Euler(pitch,yaw,0));
         }
@@ -257,6 +291,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         if(review){
             Application.runInBackground=true;
             if(testExit)StartCoroutine(ArrivalReview());
+            else if(args.Contains("-iceQuarter") && !args.Contains("-iceTour"))
+                StartCoroutine(QuarterReview());
             else if(args.Contains("-iceBench"))
                 StartCoroutine(Benchmark());
             else if(System.Environment.GetCommandLineArgs().Contains("-iceEdges"))
@@ -267,6 +303,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         }
     }
     void OnDestroy(){
+        district?.Dispose();
         enamel?.Dispose();
         glass?.Dispose();
         optics?.Dispose();
@@ -383,7 +420,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         var cam=GetComponent<Camera>();
         var args=System.Environment.GetCommandLineArgs();
         bool measure=args.Contains("-icePace");
-        bool arrival=args.Contains("-iceArrival");
+        bool quarter=args.Contains("-iceQuarter");
+        bool arrival=quarter || args.Contains("-iceArrival");
         bool audit=!arrival && args.Contains("-icePlaneAudit") && !measure && args.Contains("-iceDay");
         bool window=measure && args.Contains("-iceWindow");
         bool sixty=(measure || audit) && args.Contains("-ice60");
@@ -403,7 +441,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             Debug.Log($"ICE_LOOP window={window} automatic={playerLoop} limit={Application.targetFrameRate}");
         }else pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
         bool daylight=arrival || args.Contains("-iceDay");
-        string dir=Path.Combine(Application.dataPath,"..",arrival?"NorthTour":audit?
+        string dir=Path.Combine(Application.dataPath,"..",quarter?"QuarterTour":arrival?"NorthTour":audit?
             (args.Contains("-iceStockMirror")?"PlaneStock":"PlaneTest"):daylight?"DayTour":"Tour");
         if(!measure)Directory.CreateDirectory(dir);
         SetNight(!daylight);
@@ -443,7 +481,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
         }
         if(arrival){
-            NorthWalk(out path,out frames);
+            if(quarter)QuarterWalk(out path,out frames);
+            else NorthWalk(out path,out frames);
             heading=StartYaw;tilt=StartTilt;
         }
         // -ice60 samples the same path at a normal play cadence. Round
@@ -484,7 +523,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
                 var pos=transform.position;
                 Vector3 offset=new Vector3(goal.x-pos.x,0,goal.y-pos.z);
                 Walk(Vector3.ClampMagnitude(offset/(2.4f*dt),1),dt);
-                if(offset.magnitude>.19f || pos.y<1.42f || pos.y>1.74f){
+                if(offset.magnitude>.19f || pos.y<1.42f || pos.y>(quarter?2.13f:1.74f)){
                     trace?.Dispose();
                     Debug.LogError("Tour deviated "+frame+" "+pos);Application.Quit(16);yield break;
                 }

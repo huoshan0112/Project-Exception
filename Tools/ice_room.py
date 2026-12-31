@@ -265,9 +265,15 @@ for s in [-1,1]:
     # The tile joints live in a filtered normal map. The mint cap and
     # replacements stand proud of the bed by 3 mm.
     box(s*3.79,4,.782,.04,7.95,1.25,'Glaze')
-    box(s*5.14,-1.8,2,2.33,.45,4,'Lime')
+    # Through passages on both sides of the dining room. Keep the upper
+    # storey, but carry the lintel on two lime-washed jambs.
+    box(s*5.14,-1.8,3.53,2.33,.45,.94,'Lime')
+    for dx,w in ((4.046,.14),(6.079,.452)):
+        box(s*dx,-1.8,1.54,w,.45,3.08,'Lime')
+        box(s*dx,-1.81,.342,w+.022,.481,.694,'Jade')
     box(s*3.95,-.94,1.95,.2,2,3.9,'Paint')
-    box(s*4.97,-2.05,1.63,1.85,.18,3.26,'Dark')
+    box(s*4.97,-2.05,3.135,1.85,.18,.25,'Dark')
+    box(s*5.14,.32,3.90,2.31,4.48,.18,'Ceiling')
 
     box(s*3.78,4,1.44,.065,7.95,.09,'Jade')
     box(s*3.78,4,.08,.06,7.95,.16,'Dark')
@@ -1347,36 +1353,40 @@ for x,y,z in ((-2.46,-.62,0),(-2.46,-.62,.339),(-2.544,-1.183,0)):
 group='Frontage'
 for side in (-1,1):
     for b in range(3):
+        if side>0 and b==2:continue
+        # The cloth shop faces a small square set nine metres back from
+        # the street. Its whole balcony and plants move with the shop.
+        offset=9 if side>0 and b==1 else 0
         cx=side*(8.572+4.51*b)
         top=9.68+2.89*((b+int(side>0))%3)
         paint=['Tile','Lime','Paint'][(b+side)%3]
         trim=['Rose','Jade','Dark'][(b-side)%3]
-        box(cx,.27,top*.5,4.542,4.5,top,paint)
-        box(cx,-2.126,1.621,3.971,.259,3.248,'Dark')
-        box(cx,-2.287,3.452,4.38,.352,.755,trim)
+        box(cx,offset+.27,top*.5,4.542,4.5,top,paint)
+        box(cx,offset-2.126,1.621,3.971,.259,3.248,'Dark')
+        box(cx,offset-2.287,3.452,4.38,.352,.755,trim)
         for z in (3.145,3.765):
-            box(cx,-2.477,z,4.21,.03,.025,'Canvas')
+            box(cx,offset-2.477,z,4.21,.03,.025,'Canvas')
         for dx in (-1.842,-1.23,-.613,0,.613,1.23,1.842):
-            box(cx+dx,-2.345,1.533,.067,.114,3.07,'Chrome')
+            box(cx+dx,offset-2.345,1.533,.067,.114,3.07,'Chrome')
         for h in (.17,.84,2.352,3.031):
-            box(cx,-2.345,h,3.792,.114,.089,'Chrome')
+            box(cx,offset-2.345,h,3.792,.114,.089,'Chrome')
         for k in range(6):
-            box(cx+(k-2.5)*.612,-2.279,1.59,.567,.032,1.412,'Cotton' if (k+b)%4 else 'Canvas')
+            box(cx+(k-2.5)*.612,offset-2.279,1.59,.567,.032,1.412,'Cotton' if (k+b)%4 else 'Canvas')
         for level in range(2+b%2):
             z=5.42+level*2.85
-            box(cx,-2.077,z-1.244,4.496,.47,.135,'Ceiling')
+            box(cx,offset-2.077,z-1.244,4.496,.47,.135,'Ceiling')
             for dx in (-.977,.977):
-                box(cx+dx,-2.087,z,1.62,.162,1.732,'Dark')
+                box(cx+dx,offset-2.087,z,1.62,.162,1.732,'Dark')
                 for j in [-1,1]:
-                    box(cx+dx+j*.382,-2.182,z,.688,.062,1.612,
+                    box(cx+dx+j*.382,offset-2.182,z,.688,.062,1.612,
                         'WarmPane' if (j+side+b+level+int(dx>0))%5==1 else 'Ink')
                 for h in (-.5,.503):
-                    box(cx+dx,-2.247,z+h,1.614,.086,.059,trim)
-            box(cx,-2.504,z-.914,3.95,1.06,.145,'Lime')
-            bar((cx-1.895,-2.999,z+.102),(cx+1.895,-2.999,z+.102),.036,'Chrome')
+                    box(cx+dx,offset-2.247,z+h,1.614,.086,.059,trim)
+            box(cx,offset-2.504,z-.914,3.95,1.06,.145,'Lime')
+            bar((cx-1.895,offset-2.999,z+.102),(cx+1.895,offset-2.999,z+.102),.036,'Chrome')
             for j in range(21):
-                bar((cx+(j-10)*.189,-2.999,z-.918),(cx+(j-10)*.189,-2.999,z+.102),.016,'Dark')
-            if level==0:planter(cx+side,-2.698,z-.84,.245,18)
+                bar((cx+(j-10)*.189,offset-2.999,z-.918),(cx+(j-10)*.189,offset-2.999,z+.102),.016,'Dark')
+            if level==0:planter(cx+side,offset-2.698,z-.84,.245,18)
     box(side*3.874,-2.106,6.796,.108,.143,5.93,'Ceiling')
     for z in (5.195,6.243,7.857,8.909):
         box(side*3.874,-2.106,z,.15,.165,.074,'Dark')
@@ -1406,6 +1416,38 @@ box(-4.214,-3.479,4.237,.81,.294,2.417,'Dark')
 box(-4.214,-3.642,4.237,.714,.039,2.319,'Rose')
 for x in (-4.539,-3.889):
     box(x,-3.674,4.237,.024,.025,2.252,'Lamp')
+# Courtyard pots at the two ends of the wash yard. Neighbours leave
+# the centre open for the return trolley from the café service window.
+for j,(x,y,z,r) in enumerate(((-5.84,14.97,.39,.333),(-5.37,15.35,.39,.18),
+                              (5.89,14.42,.39,.247),(2.98,15.685,.607,.206),
+                              (1.641,15.72,.607,.165),(4.81,15.318,3.727,.245),
+                              (-3.29,15.39,3.727,.174),(-4.47,15.4,3.727,.214),
+                              (-3.28,10.931,.39,.271),(11.34,5.87,-.004,.33),
+                              (11.96,6.093,-.004,.249),(15.046,5.97,-.004,.197),
+                              (25.198,18.515,-.004,.348),(25.052,19.2,-.004,.214))):
+    planter(x,y,z,r,14+j%5)
+    shade(x,y,1.48*r,z+.003)
+# Drip line beneath the balcony and a bamboo pole drying between houses.
+bar((-5.81,13.9,4.115),(3.74,15.05,4.269),.023,'Dark',8)
+for j in range(6):
+    t=.086+j*.116
+    x=-5.81+9.55*t
+    y=13.9+1.15*t
+    h=4.115+.154*t
+    m=['Cotton','Canvas','Linen','Ceiling'][j%4]
+    bm=parts.setdefault(('Laundry',m),bmesh.new())
+    for row in range(9):
+        u=row/8
+        strip=[]
+        for col in range(14):
+            k=col/13
+            strip.append(bm.verts.new((x+.726*k+.098*u*u,
+                    y+.087*k+.061*cos(22*k)+.13*u*u,
+                    h+.03-(.72+.29*sin(j+1))*u+.023*cos(6*k)*u)))
+            if row and col:
+                bm.faces.new((last[col-1],last[col],strip[col],strip[col-1])).smooth=True
+        last=strip
+    for dx in (.07,.68):box(x+dx,y+.12*dx,h,.038,.098,.116,'Dark')
 # Street fixtures outside the arcade.
 group='Pavement'
 for x in (-5.34,7.12):
@@ -1492,14 +1534,14 @@ for z in (.248,.661,1.071,1.49):
 for x in (-9.993,-6.981):
     for y in (-2.418,-2.972):
         box(x,y,.819,.052,.061,1.63,'Dark')
-# Iron gates. The closed roll-up slats use a filtered normal map.
+# The shutters are rolled up above the service lanes.
 for x in (-4.97,4.97):
-    box(x,-2.156,1.614,1.813,.075,3.213,'Shutter')
-    box(x,-2.199,.081,1.83,.061,.129,'Dark')
+    box(x,-2.156,2.862,1.813,.075,.712,'Shutter')
+    box(x,-2.199,2.512,1.83,.061,.075,'Dark')
     for dx in (-.91,.91):
         box(x+dx,-2.199,1.621,.071,.126,3.264,'Dark')
-    box(x,-2.249,.24,.283,.053,.074,'Chrome')
-    box(x,-2.287,.239,.156,.035,.032,'Ink')
+    box(x,-2.249,2.638,.283,.053,.074,'Chrome')
+    box(x,-2.287,2.638,.156,.035,.032,'Ink')
     box(x,-2.11,3.431,1.993,.378,.383,'Cotton')
     box(x,-2.31,3.41,1.916,.033,.258,'Dark')
 # Linen rail with sagging towels on one upper balcony.
@@ -1564,6 +1606,20 @@ def banyan(x,y,height,seed):
 group='Trees'
 banyan(-6.049,-5.813,4.37,62)
 banyan(6.386,-5.827,4.791,67)
+# Older, broader banyan at the delivery square, with a second trunk.
+existing={key:set(mesh.verts) for key,mesh in parts.items() if key[0] in ('Trees','Floor')}
+banyan(13.64,1.24,5.46,113)
+for key,mesh in parts.items():
+    if key[0] not in ('Trees','Floor'):continue
+    for v in mesh.verts:
+        if v in existing.get(key,()):continue
+        p=v.co
+        p.x=13.64+1.62*(p.x-13.64)
+        p.y=1.24+1.43*(p.y-1.24)
+for i in range(7):
+    a=i*2.4
+    bar((13.64+.78*cos(a),1.24+.66*sin(a),.04),
+        (13.94+.23*cos(a),1.32+.19*sin(a),2.61+.47*sin(a)),.092,'Bark',9)
 
 # Step-through delivery cycle, hub brakes, basket, rear carrier and stand.
 group='Cycle'
@@ -1728,7 +1784,11 @@ for i in range(-7,8):
     else:
         for j in range(5):
             dx=x+(j-2)*.707
-            box(dx,-15.698,1.607,.681,.097,2.561,'WarmPane' if (i+j)%5 else 'Ink')
+            # Shaded recesses with a narrow transom instead of full-height
+            # light sources, particularly behind the watch repair counter.
+            box(dx,-15.698,1.607,.681,.097,2.561,'Dark' if (i+j)%5 else 'Ink')
+            if j in (0,3):
+                box(dx,-15.635,2.685,.63,.026,.227,'WarmPane')
             box(dx,-15.606,.574,.68,.057,1.054,trim)
             box(dx,-15.61,1.841,.672,.041,1.59,'Glass')
             box(dx,-15.563,2.491,.701,.074,.061,'Dark')

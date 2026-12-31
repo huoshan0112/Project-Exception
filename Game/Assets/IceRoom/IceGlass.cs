@@ -19,6 +19,7 @@ sealed class IceGlass
 
     readonly Camera eye, mirror;
     readonly IceStreetDetail detail;
+    public IceDistrict District {get;set;}
     readonly UniversalAdditionalCameraData mirrorData;
     readonly Material curved;
     readonly Material side;
@@ -210,6 +211,13 @@ sealed class IceGlass
         // Choose once for the eye and all its projections.
         detail.Select();
         PassMask=FanMask=Pixels=0;
+        var viewpoint=eye.transform.position;
+        // The two full side walls and the closed back of the kitchen
+        // separate the new lanes from all four glazing planes.
+        if(District!=null && District.Select(viewpoint)){
+            foreach(var pane in surfaces)pane.valid=false;
+            return;
+        }
         // Each reflection stores its own projector and reference pose. Compare
         // with the last render, not the previous frame, so slow motion accumulates.
         bool changed=!lastSky.Equals(eye.backgroundColor) || lastMask!=eye.cullingMask ||

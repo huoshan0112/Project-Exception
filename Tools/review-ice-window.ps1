@@ -2,17 +2,20 @@
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
     [ValidateRange(1,8)][int]$Repeats=2,
-    [switch]$Arrival
+    [switch]$Arrival,
+    [switch]$Quarter
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
-$frames=if($Arrival){2010}else{1620}
+if($Arrival -and $Quarter){throw 'Choose a single route'}
+$frames=if($Quarter){7068}elseif($Arrival){2010}else{1620}
 for($i=0;$i -le $Repeats;$i++){
     $mode=if($i -eq 0){'cold'}else{"warm$i"}
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
     if($Arrival){$flags+=' -iceArrival'}
+    if($Quarter){$flags+=' -iceQuarter'}
     if($i -eq 0){$flags+=' -iceCold'}
     $log="$run-$mode.log"
     Write-Output "$mode $log"
