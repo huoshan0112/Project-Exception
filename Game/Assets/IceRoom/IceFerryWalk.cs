@@ -313,6 +313,16 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(node.frame=="clock"){
+                    var p=transform.position;
+                    if(!ApproachLevel(new Vector3(27.412f,p.y,21.587f))){
+                        Debug.LogError("Blocked low lookout");Application.Quit(67);yield break;
+                    }
+                    transform.rotation=Quaternion.Euler(-22.75f,-4.35f,0);
+                    pavement.Preview(false);
+                    if(!Capture(cam,rt,"ferry-street") || !ApproachLevel(p)){Application.Quit(68);yield break;}
+                    pics++;
+                }
                 pics++;
                 yield return null;
             }

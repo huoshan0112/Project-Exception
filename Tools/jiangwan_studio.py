@@ -376,10 +376,9 @@ def display():
                 box('Ink',a,a+.043,-2.195,-2.18,h-.013,h+.052)
             box('Jade',x-.186,x-.143,-2.18,-2.164,h+.079,h+.156)
         else:
-            box('Porcelain',x-.109,x-.017,-2.18,-2.164,h-.149,h+.309)
-            for k in range(4):
-                w=.117-.014*k
-                box('Jade',x-.063-w,x-.063+w,-2.186,-2.18,h-.093+k*.113,h-.062+k*.113)
+            for mat,layer,points in g.tower_mark():
+                verts=[(x-.063+.292*p,-2.172-.003*layer,h-.149+.292*q) for p,q in points]
+                g.put(g.ZONE+'_'+mat,verts,[(0,1,2,3)])
         for k in range(5):
             a=x+.13*sin(k*2.7)
             box('Canvas',a-.094,a+.094,-2.188,-2.164,h-.187-k*.029,h-.178-k*.029)

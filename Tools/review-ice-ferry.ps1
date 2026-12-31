@@ -46,11 +46,11 @@ if($Studio){
        @($rows -match '^ICE_FERRY_SIGHT [01] (gallery|chairs) True$').Count -ne 4 -or
        !($rows -match '^ICE_FERRY_SUPPORT [1-9][0-9]{4,} 63$') -or
        !($rows -match '^ICE_FERRY_TIMELINE 102 12953 ') -or
-       !($rows -match '^ICE_FERRY_OK 18 [1-9][0-9]+$')){
+       !($rows -match '^ICE_FERRY_OK 19 [1-9][0-9]+$')){
         throw "Check the high and low entrances in $log"
     }
     $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
-           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock'
+           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}

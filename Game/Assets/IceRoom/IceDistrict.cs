@@ -100,6 +100,8 @@ sealed partial class IceDistrict : IDisposable
         DiningVisible(true);
         foreach(var mesh in meshes)Object.Destroy(mesh);
         Object.Destroy(finishes["River"]);
+        ReleaseFerryMaterials();
+        if(bankPaint)Object.Destroy(bankPaint);
         if(plaster)Object.Destroy(plaster);
         if(panes)Object.Destroy(panes);
         if(root)Object.Destroy(root.gameObject);

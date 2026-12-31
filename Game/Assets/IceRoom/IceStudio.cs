@@ -15,7 +15,7 @@ sealed partial class IceDistrict
         Label("底 片 库",9.815f,2.665f,9.793f,.146f);
         Label("取 相 处",9.551f,.666f,.21f,.184f);
         Label("老 渡 口",9.909f,1.194f,-2.169f,.064f);
-        Label("白 塔 岭",8.984f,1.069f,-2.169f,.064f);
+        Label("白 塔",8.984f,1.069f,-2.169f,.064f);
         Label("江 湾 老 照 片   ·   翻 拍",9.556f,2.785f,2.32f,.14f);
         Label("摄  影  棚",7.708f,2.877f,2.307f,.167f);
         PocketDoor(new Vector3(9.816f,0,9.982f),1.212f,2.16f,false,false);

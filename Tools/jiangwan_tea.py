@@ -227,11 +227,8 @@ def saloon(z,boat):
             inlay('Jade',7,[(a,-.078),(a+.052,-.078),(a+.052,-.002),(a,-.002)])
         inlay('Dark',6,[(-.409,.052),(-.341,.052),(-.345,.139),(-.41,.139)])
     else:
-        inlay('Porcelain',6,[(.163,-.132),(.362,-.132),(.31,.307),(.228,.307)])
-        for k in range(4):
-            v=.022+.095*k
-            w=.151-k*.017
-            inlay('Ink',7,[(.26-w,v),(.26+w,v),(.26+w*.3,v+.048),(.26-w*.3,v+.048)])
+        for mat,layer,points in g.tower_mark():
+            inlay(mat,6+layer,[(.26+.32*x,-.14+.32*y) for x,y in points])
     # Compact curved backs with cane rails, kept within the stool clearances.
     for s in (-1,1):
         for j in range(9):

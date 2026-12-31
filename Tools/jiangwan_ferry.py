@@ -77,6 +77,17 @@ def sector(key, r0, r1, a,b,bottom,top,solid=False):
     loft(key, footprint, bottom, top, solid)
 
 
+def tower_mark():
+    # Shared print motif only. It assigns no in-world position to the tower.
+    yield 'Porcelain',0,[(-.426,0),(.426,0),(.263,.18),(-.263,.18)]
+    yield 'Porcelain',0,[(-.248,.181),(.248,.181),(.095,1.229),(-.095,1.229)]
+    yield 'Jade',1,[(-.066,.003),(.066,.003),(.016,.99),(-.016,.99)]
+    for i in range(30):
+        a,b=.713+5.461*i/30,.713+5.461*(i+1)/30
+        def loop(t,r):
+            return r*cos(t),1.193+r*sin(t)
+        yield 'Porcelain',2,[loop(a,.307),loop(a,.493),loop(b,.493),loop(b,.307)]
+
 def balustrade(p,q,z0,z1):
     span = hypot(q[0]-p[0],q[1]-p[1])
     count = max(1,math.ceil(span/.98))
@@ -122,32 +133,477 @@ def approaches():
     box('Stone',38.6,43.1,8.82,13.32,LOW-.44,LOW/2,True)
     loft('Stone',[(38.6,13.32),(43.1,13.32),(43.1,33.32),(38.6,33.32)],
          LOW-.44,[LOW/2,LOW/2,LOW,LOW],True)
-    box('Paint',17.59,43.3,7.12,8.82,LOW-.4,5.74,True)
-    box('Lime',43.1,46,8.82,38,LOW-.4,7.17,True)
-    box('Paint',28.71,38.6,13.32,21,LOW-.4,4.21,True)
-    box('Tile',34.4,38.6,21,33.32,LOW-.4,6.37,True)
+    box('Plaster',17.59,30.94,7.12,8.82,LOW-.4,5.113,True)
+    box('Plaster',30.94,43.1,7.12,8.82,LOW-.4,3.997,True)
+    box('Plaster',43.1,46,8.82,21.252,LOW-.4,3.74,True)
+    box('Plaster',43.1,46,21.252,38,LOW-.4,.435,True)
+    box('Plaster',28.71,38.6,13.32,21,LOW-.4,4.12,True)
+    box('Tile',34.4,38.6,21,33.32,LOW-.4,5.477,True)
     box('Stone',17.6,34.4,21,34,LOW-.27,LOW,True)
     box('Stone',34.4,43.1,33.32,34,LOW-.27,LOW,True)
     box('Stone',EAST,43.1,34,52,LOW-.27,LOW,True)
     box('Stone',15.35,43.1,52,56,LOW-.27,LOW,True)
-    box('Paint',36.3,43.1,37.8,44.1,LOW-.27,3.83,True)
-    box('Tile',37.92,43.1,44.1,51.91,LOW-.27,6.66,True)
+    box('Paint',36.3,43.1,37.8,44.1,LOW-.27,2.564,True)
+    box('Tile',37.92,43.1,44.1,51.91,LOW-.27,5.421,True)
     box('Lime',43.05,43.47,37.75,56,LOW-.27,LOW+1.17,True)
     box('Lime',15.13,15.46,52,56,LOW-.27,LOW+1.17,True)
     box('Stone',15.35,43.1,55.65,56,LOW,LOW+.31,True)
     balustrade((15.4,55.8),(43.12,55.8),LOW+.25,LOW+.25)
-    # Arcade wall on the inside of the inclined street. Divide by tenancy.
+    # Lofts facing the terrace turn onto the inclined street. Keep the
+    # face coordinates local so the downhill lintels all remain level.
+    ZONE='Incline'
+    def frontage(x,y,z,dx,dy,half,style,loft_floor=False):
+        def pos(u,d,h):
+            return x+u*dx-d*dy,y+u*dy+d*dx,z+h
+        def panel(mat,l,r,a,b,h,k,solid=False):
+            p,q=pos(l,a,h),pos(r,b,k)
+            box(mat,min(p[0],q[0]),max(p[0],q[0]),min(p[1],q[1]),max(p[1],q[1]),p[2],q[2],solid)
+        def tube(mat,p,q,rad):
+            bar(mat,pos(*p),pos(*q),rad,6)
+        s=half-.156
+        timber=('Wood','Dark','Jade','Rose')[style%4]
+        # Raised stone landing absorbs the gradient under each threshold.
+        panel('Stone',-half,half,.003,.31,-.382,.209)
+        # Door, sill and plinth are one obstruction. A steerable capsule
+        # must not be able to balance on the 12 cm lip above a steep grade.
+        panel(None,-half,half,-.021,.316,-.382,2.514,True)
+        panel('Tile',-half,half,.009,.075,.199,.783)
+        panel('Plaster',-half,half,-.019,.091,.771,2.93)
+        panel(timber,-s,s,.091,.116,.207,2.684)
+        panel('Ink',-s+.076,s-.076,.115,.139,.261,2.623)
+        if style%3!=1:
+            for j in range(4):
+                a=-s+.085+(2*s-.166)*j/4
+                put('Incline_Glass',[pos(a,.159,1.046),pos(a+(2*s-.166)/4,.159,1.046),
+                                      pos(a+(2*s-.166)/4,.159,2.596),pos(a,.159,2.596)],[(3,2,1,0)])
+        if style%3==0:
+            # Timber folding screens and an openwork transom.
+            for j in range(6):
+                a=-s+j*2*s/6
+                panel('Wood',a+.021,a+s/3-.013,.136,.171,.244,1.079)
+                panel(timber,a,a+.055,.13,.192,.267,2.646)
+                panel('Brass',a+.072,a+.131,.173,.202,.812,.893)
+            panel(timber,-s,s,.146,.179,2.134,2.211)
+        elif style%3==1:
+            # One reinforced loading door replaces two shop windows.
+            for j in range(12):
+                a=-s+j*s/6
+                panel('Jade',a,a+s/6-.019,.14,.166,.245,2.147)
+            for h in (.328,1.615,2.079):
+                panel('Dark',-s,s,.165,.206,h,h+.079)
+            for u in (-.076,.076):
+                tube('Brass',(u,.236,.91),(u,.236,1.23),.021)
+                for h in (.916,1.22):
+                    tube('Dark',(u,.155,h),(u,.24,h),.023)
+            for j in range(7):
+                u=(j-3)*s*.28
+                panel(timber,u-.024,u+.024,.14,.166,2.11,2.642)
+        else:
+            panel('Wood',-s,s,.134,.19,.225,1.018)
+            panel('Stone',-s-.03,s+.035,.111,.326,.943,1.044)
+            for j in range(5):
+                a=-s+.091+j*(2*s-.21)/4
+                panel(timber,a,a+.059,.127,.195,1.026,2.669)
+            panel(timber,-s,s,.133,.186,2.057,2.124)
+            for j in range(9):
+                a=-s+.262+j*(2*s-.644)/9
+                h=1.15+(j*j+style)%5*.038
+                tint=('Canvas','Rose','Wood','Porcelain')[(j*j+j//3+style)%4]
+                if (j+style)%3==0:
+                    panel('Wood',a-.083,a+.081,.17,.302,1.044,1.187)
+                    panel('Canvas',a-.049,a+.047,.302,.309,1.056,1.154)
+                else:
+                    tube(tint,(a,.24,1.044),(a,.24,h),.068)
+                    tube('Dark',(a,.24,h),(a,.24,h+.027),.056)
+                    tube('Porcelain',(a,.24,1.074),(a,.24,1.127),.071)
+            # A hanging scale with twin straps, a deep pan and a brass dial.
+            u=.57 if style%2 else -.724
+            tube('Dark',(u,.398,2.184),(u,.113,2.184),.024)
+            tube('Brass',(u,.376,1.997),(u,.376,2.181),.013)
+            tube('Brass',(u,.33,1.859),(u,.446,1.859),.149)
+            tube('Porcelain',(u,.445,1.859),(u,.456,1.859),.124)
+            tube('Dark',(u,.464,1.859),(u+.056,.464,1.931),.009)
+            for i in (-1,1):
+                tube('Dark',(u,.373,1.73),(u+i*.135,.373,1.464),.009)
+            tube('Brass',(u,.373,1.427),(u,.373,1.474),.151)
+            panel(None,u-.158,u+.158,.312,.533,1.41,2.231,True)
+        for d in (-half+.08,half-.077):
+            panel('Plaster',d-.065,d+.065,.066,.21,.183,2.971)
+            panel('Stone',d-.074,d+.079,.147,.224,.22,.669)
+        panel('Plaster',-half,half,-.044,.61,2.945,3.074)
+        panel(timber,-s,s,.172,.252,2.668,2.95)
+        tube('Brass',(-s,.266,2.729),(s,.266,2.729),.015)
+        if style%2==0:
+            for a in (-s+.11,s-.11):
+                tube('Dark',(a,.148,2.25),(a,.933,2.717),.02)
+            for i in range(9):
+                u=-s+i*2*s/9
+                p=[pos(u,.113,3.036),pos(u+2*s/9,.113,3.036),
+                   pos(u+2*s/9,1.047,2.714),pos(u,1.047,2.714)]
+                m=timber if i%2 else 'Canvas'
+                put(ZONE+'_'+m,p+[(a,b,c-.016) for a,b,c in p],[(0,1,2,3),(7,6,5,4)])
+                panel(m,u,u+2*s/9,1.025,1.055,2.574,2.715)
+        if loft_floor:
+            panel('Plaster',-half,half,-.023,.086,3.067,5.564)
+            panel('Plaster',-half,half,-.087,.408,5.519,5.697)
+            panel('Stone',-s,s,.067,.396,3.516,3.617)
+            panel('Dark',-s+.131,s-.132,.081,.142,3.606,5.154)
+            put('Incline_Glass',[pos(-s+.14,.146,3.616),pos(s-.14,.146,3.616),
+                                  pos(s-.14,.146,5.14),pos(-s+.14,.146,5.14)],[(3,2,1,0)])
+            for j in range(5):
+                u=(j-2)*(s-.184)*.5
+                panel(timber,u-.031,u+.031,.135,.178,3.609,5.193)
+            panel(timber,-s+.123,s-.132,.149,.19,4.663,4.726)
+            if style%2:
+                for a in (-1,1):
+                    u=a*(s-.284)
+                    for j in range(7):
+                        h=3.692+j*.18
+                        panel('Jade',u-.213,u+.213,.174,.281,h,h+.128)
+            else:
+                for j in range(9):
+                    u=-s+j*s/4
+                    tube('Dark',(u,.334,3.604),(u,.334,4.064),.017)
+                tube('Dark',(-s,.334,4.049),(s,.334,4.049),.032)
+        if style%2==1:
+            tube('Jade',(-s-.054,.271,.136),(-s-.054,.271,5.58 if loft_floor else 3.037),.053)
     for j in range(3):
-        x=29.03+j*3.25
-        z=LOW*(x+1.26-18.6)/40
-        box('Jade',x,x+2.55,13.23,13.32,z+.42,z+2.54)
-        box('Ink',x+.09,x+2.46,13.16,13.23,z+.55,z+2.45)
-        for k in range(1,4):
-            u=x+.62*k
-            box('Jade',u,u+.07,13.14,13.21,z+.5,z+2.47)
-        box('Lime',x-.1,x+2.62,12.91,13.33,z+2.55,z+2.68)
-        box('Rose' if j%2 else 'Canvas',x-.1,x+2.62,12.43,13.33,z+2.68,z+2.79)
+        x=30.358+j*3.296
+        frontage(x,13.32,LOW*(x-18.6)/40,-1,0,1.648,j,True)
+        frontage(x,21,LOW,1,0,1.64,j+3,True)
+    for j in range(2):
+        frontage(28.71,15.24+3.84*j,0,0,1,1.917,j+1,True)
+        frontage(15.35,14.14+j*4.9,0,0,-1,2.424,2-j,True)
+        frontage(38.6,15.24+j*3.84,-1.68-(1.92+j*3.84)*.084,0,-1,1.914,j+3,True)
+    for j in range(6):
+        x=20.689+j*4.099
+        z=max(LOW/2,LOW*(x-18.6)/40)
+        frontage(x,8.82,z,1,0,2.047,(2*j+1)%5,True)
+    # The high industrial side drops to a low workshop roof towards the bend.
+    for j in range(7):
+        y=10.887+j*4.144
+        z=LOW*.5 if j==0 else max(LOW,LOW*.5-(y-13.32)*.084)
+        frontage(43.1,y,z,0,1,2.067,j+1,j<3)
+        if j==0:
+            # The painted lintel of the old freight entrance frames the bend.
+            panel_y=y-1.657
+            box('Rose',42.763,42.951,panel_y,panel_y+3.314,z+2.492,z+2.966)
+            box('Brass',42.757,42.786,panel_y+.055,panel_y+3.259,z+2.516,z+2.547)
+            for edge_y in (y-1.46,y+1.46):
+                bar('Dark',(42.854,edge_y,z+3.015),(42.4,edge_y,z+3.014),.025)
+                bar('Jade',(42.429,edge_y,z+2.88),(42.429,edge_y,z+3.012),.139)
+                bar('Lamp',(42.429,edge_y,z+2.83),(42.429,edge_y,z+2.886),.113)
+    for j in range(3):
+        y=23.05+j*4.1
+        frontage(38.6,y,LOW*.5-(y-13.32)*.084,0,-1,2.044,j+1,True)
 
+
+def forecourt_fig():
+    """One mature tree rooted in the old wall above the lower turning."""
+    import random
+    from mathutils import Vector
+    global ZONE
+    ZONE='Fig'
+    rng=random.Random(604)
+    origin=Vector((19.58,20.117,0))
+    def branch(points,radii,sides):
+        # Ring orientation is transported along the branch. An irregular
+        # section and a swollen collar keep the forks from reading as pipes.
+        last=None
+        verts=[]
+        faces=[]
+        for i,p in enumerate(points):
+            t=(points[min(len(points)-1,i+1)]-points[max(0,i-1)]).normalized()
+            u=t.orthogonal().normalized() if last is None else (last-t*last.dot(t)).normalized()
+            v=t.cross(u)
+            last=u
+            for j in range(sides):
+                a=2*pi*j/sides
+                r=radii[i]*(1+.079*cos(5*a+i*.28)+.045*sin(3*a))
+                verts.append(tuple(p+r*(u*cos(a)+v*sin(a))))
+                if i:
+                    k=i*sides+j
+                    b=i*sides+(j+1)%sides
+                    faces.append((k-sides,b-sides,b,k))
+        put('Fig_Bark',verts,faces)
+    bend=origin+Vector((.314,.192,2.716))
+    branch([origin,origin+Vector((-.047,.026,.466)),origin+Vector((.163,.087,1.526)),bend,
+            bend+Vector((-.486,.42,1.314)),bend+Vector((-.765,.08,2.32))],
+           [.57,.433,.334,.361,.239,.044],14)
+    for j in range(11):
+        a=j*2.4
+        ray=Vector((cos(a),sin(a),0))
+        branch([origin+.853*ray,origin+.454*ray+Vector((0,0,.378)),
+                origin+.314*ray+Vector((.13,.015,1.347)),bend+ray*.304],
+               [.077,.146,.117,.032],6)
+    box(None,18.965,20.187,19.54,20.701,0,3.91,True)
+    for j in range(12):
+        ang=j*2.39+.21
+        ray=Vector((cos(ang),sin(ang),0))
+        length=rng.uniform(1.57,2.99)
+        v=rng.uniform(.39,1.57)
+        elbow=bend+ray*(length*.47)+Vector((0,0,v*.644))
+        tip=bend+ray*length+Vector((0,0,v))
+        branch([bend,elbow,tip],[.205,.103,.031],9)
+        for k in range(5):
+            t=ang+1.79*k
+            end=tip+Vector((.771*cos(t),.743*sin(t),rng.uniform(-.134,1.07)))
+            mid=elbow.lerp(end,.734)+Vector((0,0,.203))
+            branch([elbow.lerp(tip,.52),mid,end],[.063,.044,.01],6)
+            if k==2:
+                for m in range(3):
+                    v=mid+Vector((.057*m,0,0))
+                    drop=rng.uniform(.524,1.65)
+                    branch([v,v+Vector((.021,.053,-drop*.55)),v+Vector((.05,.026,-drop))],
+                           [.018,.011,.004],4)
+            for group in range(6):
+                a=group*2.4
+                start=end+Vector((.491*cos(a),.485*sin(a),rng.uniform(-.186,.344)))
+                for n in range(12):
+                    b=2.4*n+ang
+                    base=start+Vector((.249*cos(b),.224*sin(b),rng.uniform(-.258,.217)))
+                    direction=Vector((cos(b),sin(b),rng.uniform(-.82,.48)))
+                    span=Vector((-sin(b),cos(b),.13))
+                    length_leaf=rng.uniform(.203,.399)
+                    axis=direction*length_leaf
+                    w=span*length_leaf*.281
+                    fold=Vector((0,0,.026))
+                    pts=[base,base+axis*.41-w,base+axis*.435+fold,base+axis*.41+w,
+                         base+axis-Vector((0,0,.048))]
+                    tint='Shoot' if n in (0,5,7) and k%2==0 else 'Leaf'
+                    put('Fig_'+tint,[tuple(p) for p in pts],[(0,1,2),(0,2,3),(2,1,4),(3,2,4)])
+
+def arcade_return():
+    global ZONE
+    ZONE='PierTenancies'
+    # A deep-set row on the raised embankment, an inhabited wall facing
+    # it at quay level and workshops to the rear. Keep their floor datums
+    # independent. Project only roofs and balconies over the walking lane.
+    def bay(x,v,base,s,half,style,levels):
+        def slab(mat,lo,hi,u,w,z,h):
+            a,b=x+lo*s,x+hi*s
+            box(mat,min(a,b),max(a,b),v+u,v+w,base+z,base+h)
+        def rod(mat,d,a,b,h,k,r):
+            bar(mat,(x+s*d,v+a,base+h),(x+s*d,v+b,base+k),r)
+        def cover(y,h,w,depth,tint):
+            # Folded canvas, two side stays and a scalloped edge.
+            for i in range(11):
+                a=y-w+i*(w*2)/11
+                b=a+w*2/11
+                m=tint if i%2==0 else 'Canvas'
+                u=x+s*.081
+                t=x+s*depth
+                points=[(u,v+a,base+h),(t,v+a,base+h-.329),
+                        (t,v+b,base+h-.329),(u,v+b,base+h)]
+                # A single sloped sheet has a separate underside.
+                gkey=ZONE+'_'+m
+                gfaces=[(0,1,2,3)] if s>0 else [(3,2,1,0)]
+                gpts=points+[(p,q,z-.017) for p,q,z in points]
+                put(gkey,gpts,gfaces+[tuple(j+4 for j in reversed(gfaces[0]))])
+                slab(m,depth-.02,depth+.016,a,b,h-.473,h-.33)
+                verts=[(t+.017*s,v+a,base+h-.468),(t+.017*s,v+b,base+h-.468)]
+                for j in range(1,6):
+                    verts.append((t+.017*s,v+b-(b-a)*j/6,base+h-.468-.069*sin(j*pi/6)))
+                put(gkey,verts,[tuple(reversed(range(7))) if s>0 else tuple(range(7))])
+            for t in (y-w+.09,y+w-.09):
+                bar('Dark',(x+s*.038,v+t,base+h-.843),(x+s*depth,v+t,base+h-.367),.018)
+            rod('Brass',depth-.042,y-w,y+w,h-.381,h-.381,.019)
+        color=('Jade','Rose','Wood','Jade')[style%4]
+        slab('Plaster',-.031,.028,-half,half,0,levels*2.824+.291)
+        slab('Tile',.018,.052,-half,half,0,.749)
+        slab('Jade',.038,.071,-half,half,.747,.823)
+        slab('Wood',.018,.081,-half+.102,half-.09,.055,2.557)
+        slab('Ink',.079,.094,-half+.183,half-.171,.147,2.452)
+        # Different frontage rhythms for a repair shutter, louvred door
+        # and a glazed shopfront. Brass letter strip sits above the opening.
+        if style%3==1:
+            for j in range(16):
+                h=.129+.139*j
+                slab('Jade',.095,.146,-half+.157,half-.156,h,h+.125)
+        else:
+            slab('Wood',.097,.134,-half+.142,half-.132,.114,.847)
+            for i in range(7):
+                u=(i-3)*(half-.17)/3
+                slab(color,.094,.152,u-.034,u+.034,.12,2.481)
+            slab(color,.106,.169,-half+.151,half-.148,.77,.889)
+            slab(color,.104,.144,-half+.151,half-.148,2.086,2.162)
+            for i in range(4):
+                u=-half+.28+i*.193
+                slab('Canvas' if i%3 else 'Rose',.097,.103,u,u+.151,.96,1.108+i*.034)
+            rod('Brass',.172,.173,.173,.923,1.184,.019)
+        slab(color,.055,.171,-half+.064,half-.079,2.46,2.906)
+        slab('Brass',.168,.181,-half+.097,half-.118,2.492,2.516)
+        if style%4!=2:cover(0,2.998,half-.035,1.183,color)
+        else:
+            slab('Plaster',-.03,.874,-half,half,2.89,3.091)
+            slab('Lamp',.559,.643,-.39,.39,2.813,2.896)
+        for k in range(1,levels):
+            y=2.84*k+.719
+            # Alternate an enclosed verandah and a narrow iron balcony.
+            shade=('Dark','Jade','Wood')[(style+k)%3]
+            u=.22 if style%2 else -.134
+            for j in (-1,1):
+                a=u+j*.571
+                slab('Jade',.031,.097,a-.556,a+.556,y,y+1.816)
+                slab('Ink' if (k+j+style)%6 else 'Canvas',.092,.119,a-.49,a+.49,y+.059,y+1.742)
+                slab(shade,.116,.164,a-.024,a+.024,y+.047,y+1.759)
+                slab(shade,.114,.157,a-.499,a+.497,y+1.102,y+1.164)
+                if (style+k)%4==0:
+                    for n in range(9):
+                        z=y+.134+n*.179
+                        slab('Jade',.163,.227,a-.537,a+.537,z,z+.105)
+            slab('Plaster',-.033,.284,u-1.209,u+1.202,y-.103,y+.039)
+            if (k+style)%3!=0:
+                depth=.697 if (k+style)%2 else .492
+                slab('Plaster',-.031,depth,-half+.06,half-.107,y-.549,y-.394)
+                for a in (-half+.091,half-.139):
+                    slab('Jade',.023,depth,a-.031,a+.031,y+.458,y+.52)
+                for j in range(11):
+                    a=-half+.092+(2*half-.231)*j/10
+                    rod('Dark',depth-.043,a,a,y-.412,y+.506,.021)
+                for h in (y-.079,y+.481):
+                    rod('Jade',depth-.043,-half+.091,half-.138,h,h,.032)
+                if (style+k)%2:
+                    rod('Dark',depth-.105,-half+.097,half-.147,y+1.154,y+1.154,.013)
+                    for j in range(3):
+                        a=-1.09+j*.638
+                        slab(('Canvas','Rose','Tile')[j],depth-.124,depth-.083,a,a+.382,y+.533-.105*j,y+1.162)
+                else:
+                    for j in range(2):
+                        a=-.82+j*.55
+                        slab('Rose',depth-.284,depth-.072,a,a+.216,y-.391,y-.173)
+                        for k2 in range(5):
+                            z=.023*(k2%3)
+                            bar('Jade',(x+s*(depth-.167),v+a+.112,base+y-.184),
+                                 (x+s*(depth-.116),v+a-.064+k2*.083,base+y+.101+z),.043,6)
+            if (style+k)%3==0:cover(u,y+1.953,1.235,.803,'Jade')
+            else:slab('Plaster',-.028,.476,u-1.253,u+1.248,y+1.797,y+1.926)
+        for h in (levels*2.82+.209,levels*2.82+.43):
+            slab('Plaster',-.216,.338,-half,half,h,h+.146)
+        for d in (-half+.031,half-.031):
+            slab('Plaster',.014,.145,d-.043,d+.043,0,levels*2.82+.368)
+        if style%2==0:
+            u=half-.113
+            rod('Jade',.199,u,u,.172,levels*2.82+.381,.053)
+            for j in range(4):
+                slab('Dark',.121,.253,u-.068,u+.068,.524+j*1.91,.572+j*1.91)
+    for j in range(3):
+        bay(15.35,23.25+j*3.5,0,1,1.75,j,3)
+        bay(34.4,23.05+j*4.1,LOW,-1,2.05,j+2,3)
+    for j in range(4):
+        bay(15.35,34.05+j*4.10,0,1,2.05,j+3,2)
+    for j in range(2):
+        bay(36.3,39.38+j*3.15,LOW,-1,1.575,1+j,2)
+        bay(37.92,46.052+j*3.904,LOW,-1,1.952,j,3)
+    # Ferry office awning follows the arc into the lower street; it
+    # clears the lower landing by more than two metres.
+    ZONE='LowerOffice'
+    for j in range(9):
+        a=1.202+j*(pi*.5-1.202)/9
+        b=1.202+(j+1)*(pi*.5-1.202)/9
+        p,q,r,s=polar(5.015,a),polar(6.12,a),polar(6.12,b),polar(5.015,b)
+        loft('Jade' if j%2 else 'Canvas',[p,q,r,s],-.584,[-.167,-.533,-.533,-.167])
+        sector('Jade' if j%2 else 'Canvas',6.086,6.131,a,b,-.751,-.532)
+        sector('Wood',5.018,5.054,a,b,-2.718,-.584)
+        sector('Ink',5.046,5.073,a+.003,b-.003,-2.492,-.912)
+        sector('Jade',5.066,5.135,a,a+.007,-2.63,-.732)
+    for i in range(3):
+        v=34.014+i*3.876
+        for j in range(13):
+            y=v+j*.294
+            loft('Jade' if j%2 else 'Canvas',[(29.584,y),(30.996,y),(30.996,y+.295),(29.584,y+.295)],
+                 -.546,[-.153,-.493,-.493,-.153])
+            box('Jade' if j%2 else 'Canvas',30.962,31.014,y,y+.295,-.753,-.493)
+        for y in (v+.15,v+3.64):
+            bar('Dark',(29.6,y,-1.053),(30.961,y,-.538),.024)
+        box('Wood',29.598,29.668,v+.147,v+3.667,LOW+.1,-.352)
+        box('Ink',29.666,29.703,v+.211,v+3.618,LOW+.889,-.806)
+        box('Plaster',29.596,29.851,v+.157,v+3.691,LOW+.746,LOW+.897)
+        for j in range(7):
+            y=v+.201+j*.568
+            box('Jade',29.692,29.753,y,y+.067,LOW+.894,-.791)
+        box('Jade',29.698,29.768,v+.211,v+3.698,-1.305,-1.23)
+        box('Lamp',29.984,30.126,v+1.363,v+2.401,-.628,-.543)
+
+def bow_details():
+    global ZONE
+    ZONE='FerryTrim'
+    # Washed aggregate lips, drip edges and an inset belt course. A warm
+    # metal highlight belongs on the narrow bead only, not the whole cornice.
+    for i in range(48):
+        a=-pi/2+i*pi/48
+        b=a+pi/48
+        for ri,ro,h,k,m in [(5.011,5.079,.082,.132,'Plaster'),
+                            (5.013,5.146,.624,.768,'Plaster'),
+                            (5.113,5.227,.721,.812,'Plaster'),
+                            (5.291,5.397,.882,.945,'Plaster'),
+                            (5.058,5.182,3.492,3.586,'Plaster'),
+                            (5.034,5.319,3.582,3.652,'Plaster'),
+                            (5.363,5.507,3.788,3.879,'Plaster'),
+                            (5.016,5.126,4.816,4.902,'Plaster'),
+                            (5.018,5.193,5.044,5.158,'Plaster'),
+                            (5.166,5.318,5.211,5.363,'Plaster')]:
+            sector(m,ri,ro,a,b,h,k)
+        if i%3==1:
+            sector('Dark',5.016,5.027,a,a+.0035,3.901,4.807)
+            sector('Dark',5.016,5.027,a,a+.0035,.148,.619)
+    # Vertical piers rise directly into the projecting roof slab.
+    for j in range(9):
+        a=-pi/2+j*pi/8
+        if j==8:a-=.033
+        for r,z,h in [(5.166,.953,1.106),(5.183,3.421,3.49),
+                      (5.118,4.012,4.812),(5.167,4.746,4.817)]:
+            sector('Plaster',4.859,r,a-.006,a+.039,z,h)
+        sector('Plaster',4.773,5.034,a,a+.033,3.814,5.064)
+    # The historic steel frames have a row of tilting transoms. Break
+    # up the long arc with the darker reveals and the occasional open sash.
+    for j in range(16):
+        a=-pi/2+j*pi/16
+        b=a+pi/16
+        sector('Dark',4.878,4.952,a,b,1.649,1.688)
+        sector('Jade',4.879,4.971,a,b,2.681,2.714)
+        sector('Jade',4.876,4.981,b-.009,b,1,3.678)
+        for h in (1.036,2.332,3.113):
+            sector('Dark',4.89,4.986,a,b,h,h+.022)
+        if j not in (1,4,5,10,13):continue
+        p=polar(4.986,a+.014)
+        q=polar(4.986,b-.013)
+        l=polar(5.361,a+.014)
+        r=polar(5.361,b-.013)
+        u,v=(*p,3.623),(*q,3.623)
+        x,y=(*l,3.151),(*r,3.151)
+        for k,m in [(u,x),(x,y),(y,v),(v,u)]:
+            bar('Jade',k,m,.031)
+        for k,m in [(p,x),(q,y)]:
+            bar('Brass',(*k,3.119),m,.014)
+        put('Casement_Glass',[x,y,v,u],[(0,1,2,3)])
+    # Small fillets brace the clock housing where the coping meets it.
+    for s in (-1,1):
+        for j in range(4):
+            x=CX+s*(1.092+.173*j)
+            h=6.081-j*.206
+            bar('Plaster',(x,28.934,5.038),(x,28.934,h),.149,12)
+            box('Plaster',x-.11,x+.11,28.922,29.839,5.055,h-.064)
+            box('Plaster',x-.115,x+.115,28.79,29.841,h-.071,h+.018)
+    # Recessed clock housing, concrete voussoirs and a narrow brass lip.
+    for j in range(32):
+        a=pi*(j/32-.5)
+        b=a+pi/32
+        def rim(t,r):
+            return CX+r*sin(t),28.766,5.32+r*cos(t)
+        bar('Plaster',rim(a,1.46),rim(b,1.46),.056)
+        if j%2==0:
+            bar('Dark',rim(a,1.362),rim(a,1.474),.009,6)
+    # Anchor the outer rail in concrete at each landing. The outer
+    # edge remains outside the swept body of the walking controller.
+    for j,drop in [(0,0),(13,6),(23,12),(33,18),(48,24)]:
+        t=-pi/2+j*pi/48
+        x,y=polar(6.908,t)
+        h=LOW*drop/24
+        for m,r,za,zb in [('Stone',.176,-.19,.192),('Plaster',.137,.149,1.086),
+                          ('Plaster',.173,1.081,1.19),('Jade',.152,1.178,1.214)]:
+            bar(m,(x,y,h+za),(x,y,h+zb),r,8)
+        box(None,x-.141,x+.141,y-.141,y+.141,h-.04,h+1.195,True)
 
 def stair_and_bow():
     global ZONE
@@ -175,7 +631,15 @@ def stair_and_bow():
     ZONE='Bow'
     for i in range(32):
         a,b=-pi/2+i*pi/32,-pi/2+(i+1)*pi/32
-        sector('Tile',4.78,5.02,a,b,LOW-.21,-.22,True)
+        sector('Plaster',4.78,5.02,a,b,LOW-.21,-.22,True)
+        sector('Jade',5.011,5.057,a,b,-.578,-.502)
+        if i>=14 and i<28:
+            # Recessed metal maintenance shutters face the turn of the stair.
+            h=-1.38-.12*(i-14)
+            sector('Jade',5.011,5.043,a+.002,b-.002,h,-.624)
+            for t in range(5):
+                y=h+.095+t*(-.679-h)/5
+                sector('Dark',5.043,5.053,a+.014,b-.014,y,y+.034)
         sector('Lime',4.76,5.02,a,b,-.22,.89,True)
         sector('Paint',4.76,5.02,a,b,3.67,5.26,True)
         sector('Lime',4.84,5.36,a,b,.8,.91)
@@ -188,7 +652,8 @@ def stair_and_bow():
         sector('Jade',4.89,4.97,a,b,2.24,2.286)
         # Single face with an outward normal. The shared glazing material is double-sided.
         p,q=polar(4.93,a),polar(4.93,b)
-        put('CurvedPane_Glass',[(*p,.902),(*q,.902),(*q,3.676),(*p,3.676)],[(0,1,2,3)])
+        cap=3.09 if i//2 in (1,4,5,10,13) else 3.676
+        put('CurvedPane_Glass',[(*p,.902),(*q,.902),(*q,cap),(*p,cap)],[(0,1,2,3)])
         if i%4==0:
             sector('Lime',4.66,5.12,a,a+.033,.91,3.674)
         sector(None,4.87,4.95,a,b,.89,3.68,True)
@@ -377,7 +842,7 @@ def export(folder,stem='JiangwanFerry'):
                 Jade='235447',Ink='1a2224',Dark='19312c',Brass='bb8e45',Ceiling='dfd0b3',
                 Porcelain='fff3cc',Rose='b34528',Canvas='e5be79',Wood='915530',Collision='7a8890')
     finishes={}
-    colors.update(PlasterTrim=colors['Plaster'],Leaf='386733',Shoot='7c974a')
+    colors.update(PlasterTrim=colors['Plaster'],Leaf='386733',Shoot='7c974a',Bark='574135')
     for name,hexcode in colors.items():
         mat=bpy.data.materials.new(name)
         mat.diffuse_color=tuple((int(hexcode[i:i+2],16)/255)**2.2 for i in [0,2,4])+(1,)
@@ -416,6 +881,9 @@ def export(folder,stem='JiangwanFerry'):
 if __name__=='__main__':
     approaches()
     stair_and_bow()
+    bow_details()
+    arcade_return()
+    forecourt_fig()
     hall()
     ticket_hall()
     export(Path(sys.argv[sys.argv.index('--')+1]))

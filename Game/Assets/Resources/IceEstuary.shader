@@ -1,4 +1,5 @@
 Shader "Nanhui/IceEstuary" {
+    Properties { _Jiangwan("Extended bank",Float)=0 }
     SubShader {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         Pass {
@@ -8,6 +9,7 @@ Shader "Nanhui/IceEstuary" {
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float _Jiangwan;
             struct Varyings {
                 float4 pos:SV_POSITION;
                 float3 ws:TEXCOORD0;
@@ -51,13 +53,14 @@ Shader "Nanhui/IceEstuary" {
                 float f=.09+.82*pow(1-saturate(dot(n,v)),4);
                 // Intersect a reflected ray with the simplified far-bank
                 // elevation. Match the navigation light to the actual lantern.
-                float2 bank=i.ws.xy+r.xy*(63-i.ws.z)/max(.1,r.z);
+                float2 bank=i.ws.xy+r.xy*(lerp(63,106.13,_Jiangwan)-i.ws.z)/max(.1,r.z);
                 float dist=abs(bank.x-34.13);
                 float tower=1-smoothstep(1.48,2.31,dist);
-                float horizon=lerp(5.1+2.7*hash22(floor(bank.x/7)).x,20.1,tower);
+                float farHeight=5.1+2.7*hash22(floor(bank.x/7)).x;
+                float horizon=lerp(farHeight,lerp(20.1,4.41,_Jiangwan),tower);
                 float skyline=smoothstep(horizon-1,horizon+1,bank.y);
                 half3 reflection=lerp(sky*half3(.285,.344,.416),sky,skyline);
-                reflection+=half3(1,.538,.139)*tower*(1-smoothstep(.68,1.44,abs(bank.y-19.26)));
+                reflection+=half3(1,.538,.139)*tower*(1-smoothstep(.68,1.44,abs(bank.y-lerp(19.26,3.844,_Jiangwan))));
                 half3 water=lerp(half3(.022,.074,.091)*(.29+light*.52)*(.89+.089*b),reflection,f);
                 float glint=smoothstep(.59,.94,.22*a+.34*b+.38*c+.37*chop.x);
                 water+=light*(glint*.267+.817*pow(saturate(dot(sun.direction,r)),62));
