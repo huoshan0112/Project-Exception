@@ -88,7 +88,13 @@ public static class IceRoomBuild
         }
         var collision=new GameObject("Collision").transform;
         collision.SetParent(root.transform,false);
-        Block(collision,0,7.95f,8,.2f,4);
+        Block(collision,-.65f,7.95f,6.7f,.2f,4);
+        Block(collision,0,9.85f,7.5f,.78f,.91f);
+        Block(collision,0,10.34f,8,.2f,4);
+        for(int side=-1;side<=1;side+=2)
+            Block(collision,side*3.9f,9.22f,.24f,2.44f,4);
+        // The sill, boiler and hatch project into the aisle.
+        Block(collision,.08f,7.7f,4.23f,.32f,2.3f);
         Block(collision,.46f,6.38f,4.88f,.91f,1.1f);
         Block(collision,-2.9f,7.12f,1.24f,1.4f,2.22f);
         for(int s=-1;s<=1;s+=2){
@@ -99,8 +105,8 @@ public static class IceRoomBuild
         }
         Block(collision,0,-7.6f,8,.1f,3);
         var floor=collision.gameObject.AddComponent<BoxCollider>();
-        floor.center=new Vector3(0,-.1f,0);
-        floor.size=new Vector3(8,.2f,16);
+        floor.center=new Vector3(0,-.1f,1.22f);
+        floor.size=new Vector3(8,.2f,18.44f);
         for(int i=0;i<4;i++){
             float x=i%2==0?-1.85f:1.85f,z=i<2?1.94f:4.42f;
             for(int j=-1;j<3;j++){
@@ -118,6 +124,25 @@ public static class IceRoomBuild
                 lamp.transform.position=new Vector3(x,2.48f,z);
                 lamp.range=4.6f; lamp.intensity=2.1f; lamp.color=new Color(1,.76f,.49f);
             }
+        foreach (float x in new[]{-1.18f,1.25f}) {
+            var light=new GameObject("Tea pass").AddComponent<Light>();
+            light.transform.SetParent(root.transform,false);
+            light.transform.position=new Vector3(x,1.92f,7.17f);
+            light.color=new Color(1,.89f,.69f);
+            light.range=3.55f;
+            light.intensity=.77f;
+            light.type=LightType.Spot;
+            light.spotAngle=123;
+            light.innerSpotAngle=72;
+            light.transform.rotation=Quaternion.Euler(66,0,0);
+            light.shadows=LightShadows.Soft;
+        }
+        var prep=new GameObject("Kitchen task light").AddComponent<Light>();
+        prep.transform.SetParent(root.transform,false);
+        prep.transform.position=new Vector3(.2f,1.93f,8.86f);
+        prep.intensity=1.45f;
+        prep.range=3.4f;
+        prep.color=new Color(.91f,.94f,1);
         PrefabUtility.SaveAsPrefabAssetAndConnect(root,Dir+"Lingnan.prefab",InteractionMode.AutomatedAction);
         RenderSettings.ambientMode=AmbientMode.Flat;
         RenderSettings.ambientLight=new Color(.52f,.57f,.61f);
@@ -130,6 +155,9 @@ public static class IceRoomBuild
         var camera=new GameObject("Walk").AddComponent<Camera>();
         camera.transform.position=new Vector3(0,1.62f,-6.94f);
         camera.fieldOfView=59; camera.nearClipPlane=.035f;
+        var aa=camera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        aa.renderPostProcessing=true;
+        aa.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.FastApproximateAntialiasing;
         camera.clearFlags=CameraClearFlags.SolidColor;
         camera.backgroundColor=new Color(.64f,.79f,.84f);
         camera.gameObject.AddComponent<IceRoomWalk>();

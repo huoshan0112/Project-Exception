@@ -29,7 +29,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     void PrepareShop(){
         var shop=GameObject.Find("Lingnan");
         rotor=shop.GetComponentsInChildren<Transform>().Single(t=>t.name=="Fan_Wood");
-        pendants=shop.GetComponentsInChildren<Light>();
+        pendants=shop.GetComponentsInChildren<Light>().Where(l=>l.name=="Pendant").ToArray();
         sky=GetComponent<Camera>().backgroundColor;
         ambient=RenderSettings.ambientLight;
         sunlight=RenderSettings.sun.color;
@@ -41,7 +41,7 @@ public sealed class IceRoomWalk : MonoBehaviour
             NightLight(new Vector3(x,4.6f,-2.93f),new Color(1,.65f,.32f),1.75f,3.9f);
         NightLight(new Vector3(0,2.6f,-1),new Color(1,.76f,.5f),2.8f,4);
         NightLight(new Vector3(-2.89f,1.9f,6.1f),new Color(.45f,.85f,1),1.2f,2.6f);
-        NightLight(new Vector3(.6f,2.8f,6.3f),new Color(1,.64f,.31f),2.9f,4.2f);
+        NightLight(new Vector3(.6f,2.8f,6.3f),new Color(1,.64f,.31f),1.05f,4.2f);
         NightLight(new Vector3(-3,3.8f,-12),new Color(.59f,.78f,1),5,9);
     }
     void SetNight(bool value){
@@ -56,7 +56,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     void Spin(float dt){
         rotor.RotateAround(new Vector3(0,3.135f,3.25f),Vector3.up,138*dt);
     }
-    void Sign(string title,float x,float y,float z,float h){
+    TextMesh Sign(string title,float x,float y,float z,float h){
         var label=new GameObject(title).AddComponent<TextMesh>();
         label.transform.position=new Vector3(x,y,z);
         label.anchor=TextAnchor.MiddleCenter;
@@ -67,6 +67,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         label.text=title;
         label.color=new Color(1,.91f,.68f);
         label.GetComponent<MeshRenderer>().sharedMaterial=lettering;
+        return label;
     }
     void Start(){
         PrepareShop();
@@ -78,7 +79,25 @@ public sealed class IceRoomWalk : MonoBehaviour
         Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
         Sign("每日鲜制",2.84f,4.2f,-2.29f,.194f);
         Sign("南  洄    ·    江  湾",0,3.36f,-.16f,.23f);
-        Sign("今 日 供 应\n菠萝油   6     鸳鸯   8     红豆冰   9\n鲜虾云吞面   16       滑蛋饭   18",.46f,2.36f,7.67f,.235f);
+        var headings=new[]{"手 冲 茶 饮","今 日 供 应","冰 室 甜 品"};
+        var lists=new[]{"丝袜奶茶     8\n咖啡鸳鸯     9\n冻柠檬茶     8",
+                        "菠 萝 油     6\n滑蛋牛饭    18\n鲜虾云吞    16",
+                        "红 豆 冰     9\n杏仁豆腐     8\n杨枝甘露    12"};
+        for(int i=0;i<3;i++){
+            float x=-1.4f+1.48f*i;
+            Sign(headings[i],x,3.30f,7.61f,.159f);
+            Sign(lists[i],x,2.84f,7.61f,.121f);
+        }
+        Sign("后  厨",3.21f,2.56f,7.71f,.168f);
+        Sign("南 洄  ·  冷 饮",-2.90f,2.11f,6.442f,.112f);
+        Sign("每日鲜焗",-1.29f,1.174f,5.965f,.088f);
+        Sign("西 点",-1.37f,.74f,5.886f,.15f);
+        Sign("收 银",.43f,.74f,5.886f,.15f);
+        Sign("回 收",2.24f,.74f,5.886f,.15f);
+        Sign("南  洄  老  字  号",3.707f,2.991f,3.31f,.088f).transform.rotation=Quaternion.Euler(0,90,0);
+        Sign("鲜  奶  红  茶",3.707f,2.784f,3.31f,.182f).transform.rotation=Quaternion.Euler(0,90,0);
+        Sign("江 湾  ·  每 日 鲜 煮",3.707f,2.206f,3.31f,.072f).transform.rotation=Quaternion.Euler(0,90,0);
+        Sign("￥  0.00",.276f,1.44f,6.065f,.048f);
         var rig=new GameObject("Walker");
         rig.transform.position=transform.position;
         transform.SetParent(rig.transform,true);
@@ -210,9 +229,9 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(n%20==0)yield return null;
             }
             yield return null;
-            for(int mode=0;mode<(index==0?10:2);mode++){
+            for(int mode=0;mode<(index==0?10:index==7?4:2);mode++){
                 SetNight(mode%2==1);
-                if(mode==2)transform.rotation=Quaternion.Euler(17,0,0);
+                if(mode==2)transform.rotation=Quaternion.Euler(index==7?2:17,0,0);
                 if(mode==8)SetNight(true);
                 pavement.Preview(mode>=4,mode>=6 && mode<=8?1:0,mode>=6?1:0,mode==8?1.63f:1.37f);
                 yield return null;
@@ -225,7 +244,7 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
                     Debug.LogError("Blank capture "+index); Application.Quit(4); yield break;
                 }
-                string prefix=mode<2?"":mode<4?"dry-":mode<6?"wet-":mode<8?"rain-":mode==8?"later-":"drips-";
+                string prefix=mode<2?"":index==7?"bar-":mode<4?"dry-":mode<6?"wet-":mode<8?"rain-":mode==8?"later-":"drips-";
                 File.WriteAllBytes(Path.Combine(Application.dataPath,"..",prefix+(night?"night":"ice")+index+".png"),image.EncodeToPNG());
                 Destroy(image);
             }
@@ -238,6 +257,23 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(Mathf.Abs(transform.position.y-1.62f)>.05f || transform.position.x < -1.2f || transform.position.x>-.15f){
             Debug.LogError("Table collision failed "+transform.position);Application.Quit(3);yield break;
         }
+        // Follow the cross aisle, serve tea, return through the kitchen entrance.
+        foreach(var point in new[]{
+            new Vector2(0,1.8f),new Vector2(0,3.21f),new Vector2(3.33f,3.21f),
+            new Vector2(3.33f,7.16f),new Vector2(-1.32f,7.16f),
+            new Vector2(3.26f,7.16f),new Vector2(3.26f,8.77f),new Vector2(.2f,8.77f)}){
+            for(int step=0;;step++){
+                var offset=new Vector3(point.x-transform.position.x,0,point.y-transform.position.z);
+                if(offset.magnitude<.05f)break;
+                if(step>=150 || Mathf.Abs(transform.position.y-1.62f)>.055f){
+                    Debug.LogError("Staff route blocked "+point+" at "+transform.position);
+                    Application.Quit(10);yield break;
+                }
+                Move(offset.normalized,.02f);
+                if(step%24==0)yield return null;
+            }
+        }
+        Debug.Log("ICE_KITCHEN_OK");
         Debug.Log("ICE_OK "+index+" "+transform.position);
         Application.Quit();
     }

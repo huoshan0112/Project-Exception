@@ -47,6 +47,23 @@ def bar(a,b,r,m,n=12):
     matrix = Matrix.Translation(Vector(a)+v/2) @ v.to_track_quat('Z','Y').to_matrix().to_4x4()
     bmesh.ops.create_cone(bm,segments=n,radius1=r,radius2=r,depth=v.length,cap_ends=True,matrix=matrix)
 
+def turned(x,y,z,profile,m,n=48):
+    # Closed, counterclockwise radius/height section. Retain the hollow centre.
+    bm=parts.setdefault((group,m),bmesh.new())
+    rows=[[bm.verts.new((x+r*cos(k*2*pi/n),y+r*sin(k*2*pi/n),z+h))
+           for k in range(n)] for r,h in profile]
+    for lower,upper in zip(rows,rows[1:]+rows[:1]):
+        for k in range(n):
+            f=bm.faces.new((lower[k-1],lower[k],upper[k],upper[k-1]))
+            f.smooth=True
+
+def bowl(x,y,z):
+    turned(x,y,z,[(.042,0),(.047,0),(.048,.011),(.069,.018),(.09,.036),
+                 (.108,.071),(.119,.103),(.119,.109),(.116,.111),(.112,.109),
+                 (.104,.079),(.087,.046),(.066,.026),(.039,.021),(.039,.009)],'Porcelain')
+    roundel(x,y,z+.016,.04,.011,'Porcelain')
+    turned(x,y,z,[(.117,.096),(.118,.096),(.12,.103),(.118,.103)],'Jade')
+
 group='Shell'
 box(0,4,-.11,8,8,.22,'Terrazzo')
 for i in range(-3,4):
@@ -57,7 +74,7 @@ for s in (-1,1):
 box(0,.095,0,7.26,.185,.004,'Jade')
 box(0,.095,.002,1.78,.14,.003,'Brass')
 box(0,-4,-.13,19,8,.24,'Stone')
-box(0,7.95,1.95,8,.2,3.9,'Paint')
+
 box(0,2.95,3.97,8,10.1,.18,'Ceiling')
 box(0,-1.9,5.43,13,.26,2.8,'Paint')
 for i in [-2,0,2]:
@@ -148,31 +165,50 @@ for i in range(4):
     roundel(x,y,.755,.56,.064,'Wood',n=48)
     roundel(x,y,.79,.543,.012,'Porcelain',n=48)
     roundel(x,y,.39,.067,.7,'Chrome')
+    for z,r,h in ((.105,.11,.046),(.668,.091,.039),(.704,.221,.036)):
+        roundel(x,y,z,r,h,'Dark',n=36)
+    turned(x,y,0,[(.549,.762),(.562,.762),(.562,.774),(.549,.774)],'Brass',64)
     roundel(x,y,.052,.32,.095,'Dark',.58)
     for j in range(3):
         a=j*2*pi/3+.31*i
         u,v=x+.78*cos(a),y+.78*sin(a)
         shade(u,v,.45)
         m='Rose' if (i+j)%3 else 'Jade'
-        roundel(u,v,.438,.186,.062,m)
-        roundel(u,v,.397,.17,.033,m)
+        # Rolled seat with a finger hole and a tubular steel foot rest.
+        turned(u,v,0,[(.023,.451),(.168,.451),(.171,.447),(.171,.413),
+                      (.177,.411),(.183,.412),(.184,.448),(.181,.459),
+                      (.171,.465),(.151,.466),(.049,.462),(.026,.464),(.022,.461)],m)
+        turned(u,v,0,[(.141,.399),(.146,.399),(.146,.444),(.141,.444)],'Dark',32)
+        turned(u,v,0,[(.151,.169),(.159,.163),(.167,.169),(.159,.178)],'Chrome',32)
         for k in range(4):
             b=a+k*pi/2
-            shade(u+.19*cos(b),v+.19*sin(b),.10)
-            bar((u+.19*cos(b),v+.19*sin(b),.018),(u+.13*cos(b),v+.13*sin(b),.42),.026,m)
+            px,py=u+.18*cos(b),v+.18*sin(b)
+            shade(px,py,.085)
+            roundel(px,py,.017,.023,.034,'Ink',.86,16)
+            bar((px,py,.023),(u+.128*cos(b),v+.128*sin(b),.432),.016,'Chrome')
+            bar((u+.047*cos(b),v+.047*sin(b),.436),
+                (u+.16*cos(b),v+.16*sin(b),.436),.012,m)
     for j in range(2):
-        u,v=x-.1+j*.12,y+.25
+        u,v=x-.1+j*.12,y+.25-.08*(i%2)
         shade(u,v,.1,.797)
         roundel(u,v,.88,.042,.163,'Tea' if j else 'Rose')
         roundel(u,v,.97,.042,.037,'Tea' if j else 'Rose',.51)
         roundel(u,v,1,.022,.04,'Brass')
+        roundel(u,v,1.028,.011,.018,'Rose' if j else 'Ink',.6)
+        for h in (.861,.917):
+            roundel(u,v,h,.044,.006,'Jade' if j else 'Rose')
+        bar((u,v-.042,.889),(u,v-.045,.889),.019,'Rose' if j else 'Jade',20)
         roundel(u,v,.89,.043,.072,'Canvas')
     roundel(x+.22,y,.875,.047,.15,'Dark',1.3)
     for j in range(7):
         bar((x+.22,y,.83),(x+.22+.049*cos(j),y+.049*sin(j),1.11+.012*sin(j)),.005,'Wood')
     if i in (0,2):
-        roundel(x-.12,y-.21,.852,.063,.11,'Porcelain',1.86)
-        roundel(x-.12,y-.21,.91,.105,.003,'Tea')
+        bowl(x-.12,y-.21,.797)
+        if i==0:
+            roundel(x-.12,y-.21,.856,.095,.003,'Tea')
+            for k in range(5):
+                roundel(x-.12+.057*cos(k*1.25),y-.21+.057*sin(k*1.25),
+                        .862,.021,.023,'Canvas',.65,12)
         for k in range(2):
             box(x+.1+k*.02,y-.19,.802,.009,.254,.01,'Wood',.22)
     if i in (1,2):
@@ -188,33 +224,205 @@ for i in range(4):
         for j in range(3):
             box(x-.125,y-.14,.799+j*.004,.29,.175,.004,'Ceiling',-.2+j*.19)
         bar((x-.2,y-.22,.817),(x-.07,y-.12,.817),.006,'Jade')
+# Recessed kitchen, 1.0 m staff entrance at right, open pass above the sill.
+group='Kitchen'
+box(0,9.22,-.11,8,2.44,.22,'Terrazzo')
+box(0,9.22,3.97,8,2.44,.18,'Ceiling')
+box(0,10.34,1.95,8,.20,3.9,'Paint')
+for s in (-1,1):
+    box(3.9*s,9.22,1.95,.2,2.44,3.9,'Paint')
+box(-3,7.95,1.16,2,.2,2.32,'Paint')
+box(.35,7.95,.48,4.7,.2,.96,'Tile')
+box(2.43,7.95,1.63,.54,.20,1.38,'Jade')
+box(0,7.95,3.10,8,.2,1.56,'Paint')
+for x in (-2,2.16,2.7,3.74):
+    box(x,7.82,1.16,.076,.21,2.32,'Dark')
+for z in (.96,2.29):
+    box(.08,7.83,z,4.23,.33,.067,'Chrome')
+box(.08,7.82,1,4.23,.55,.04,'Porcelain')
+# Back kitchen tiled splashback, worktop and base cabinets.
+box(0,10.21,1.58,7.55,.05,1.5,'Grout')
+for j in range(6):
+    for i in range(30):
+        box((i-14.5)*.25,10.17,1.0+.25*j,.245,.04,.244,'Tile' if j==5 else 'Porcelain')
+box(0,9.85,.41,7.42,.68,.82,'Dark')
+box(0,9.84,.86,7.5,.75,.08,'Chrome')
+for i in range(12):
+    x=(i-5.5)*.615
+    box(x,9.49,.46,.596,.042,.7,'Jade')
+    box(x,9.446,.72,.155,.046,.023,'Chrome')
+for z in (1.64,2.12):
+    box(.35,9.96,z,5.8,.42,.04,'Chrome')
+    for x in (-2.34,-.55,1.22,3.04):
+        bar((x,10.11,z-.25),(x,9.79,z),.014,'Dark')
+    for i in range(19):
+        x=-2.24+.29*i
+        if i in ((2,5,10,11,15) if z<2 else (0,1,7,13,14)): continue
+        h=.165+.048*(i%4)
+        roundel(x,9.87,z+.02+h/2,.086,h,'Tea' if i%3 else 'Porcelain')
+        roundel(x,9.87,z+.02+h,.088,.032,'Rose' if i%4 else 'Jade')
+        roundel(x,9.87,z+.09,.087,.085,'Canvas' if i%2 else 'Tile')
+# Sink and curved tap.
+for x in (1.64,2.26):
+    box(x,9.83,.906,.57,.46,.014,'Ink')
+    box(x,9.83,.914,.52,.40,.008,'Dark')
+for k in range(12):
+    def tap(t):
+        return (1.95,9.94+.136*cos(t),1.18+.14*sin(t))
+    bar(tap(k*pi/12),tap((k+1)*pi/12),.014,'Chrome')
+bar((1.95,10.076,.89),tap(0),.02,'Chrome')
+bar(tap(pi),(1.95,9.804,1.12),.016,'Chrome')
+# Tea boiler, level tube, fittings, drip tray, kettles.
+# Under-shelf fluorescent strips, wall clips and utensil rail.
+for x in (-1.59,.06,1.71):
+    box(x,9.864,1.602,1.49,.114,.051,'Dark')
+    box(x,9.864,1.568,1.42,.084,.021,'Lamp')
+bar((-2.19,10.037,1.442),(.44,10.037,1.442),.014,'Chrome')
+for x in (-2.19,.44):
+    bar((x,10.036,1.442),(x,10.155,1.442),.018,'Dark')
+for j,x in enumerate((-1.79,-1.6,-1.19,-.92,-.73)):
+    z=1.104+.048*sin(j)
+    bar((x,10.014,z),(x,10.032,1.453),.012,'Chrome')
+    bar((x,10.024,1.327),(x,10.032,1.446),.019,'Wood')
+    bar((x,10.012,z),(x,9.977,z),.059,'Chrome',24)
+    if j%2:
+        bar((x,9.976,z),(x,9.971,z),.046,'Ink',24)
+for x in (.08,.31,.53):
+    for j in range(4):
+        roundel(x,9.78,.916+j*.023,.066,.03,'Porcelain',1.55)
+group='TeaBar'
+box(-1.46,7.82,1.055,.78,.48,.07,'Ink')
+roundel(-1.54,7.84,1.47,.218,.76,'Chrome',n=48)
+for z,r,h,m in [(1.13,.225,.09,'Dark'),(1.81,.228,.043,'Brass'),
+                (1.86,.235,.04,'Chrome'),(1.906,.052,.063,'Ink')]:
+    roundel(-1.54,7.84,z,r,h,m,n=48)
+for z in (1.3,1.74):
+    bar((-1.665,7.69,z),(-1.665,7.61,z),.021,'Brass')
+bar((-1.665,7.61,1.3),(-1.665,7.61,1.74),.012,'Tile')
+bar((-1.49,7.68,1.32),(-1.49,7.535,1.32),.022,'Brass')
+roundel(-1.49,7.535,1.29,.016,.087,'Chrome')
+box(-1.49,7.535,1.367,.096,.027,.025,'Rose')
+for i in range(9):
+    box(-1.66+i*.04,7.626,1.096,.014,.156,.012,'Chrome')
+for x,r in ((-.93,.115),(-.57,.094)):
+    roundel(x,7.78,1.159,r,.278,'Chrome',.81,36)
+    roundel(x,7.78,1.31,r,.028,'Dark',.47)
+    roundel(x,7.78,1.34,.025,.034,'Ink')
+    bar((x-.08,7.78,1.11),(x-.196,7.78,1.28),.022,'Chrome')
+    for a,b in ((.10,.16),(.16,.25)):
+        bar((x+.077,7.78,1.02+b),(x+.146,7.78,1.18),.012,'Ink')
+# Order rail, lamp housings and clipped tickets.
+box(.08,7.62,2.196,4.24,.067,.065,'Dark')
+for i,x in enumerate((-.32,-.18,-.04,.1,.83,.97,1.11)):
+    box(x,7.609,2.084,.12,.008,.206,'Ceiling' if i%3 else 'Canvas')
+    box(x,7.596,2.17,.04,.034,.045,'Chrome')
+    for k in range(4):
+        box(x,7.602,2.123-k*.026,.069+.02*cos(i+k),.005,.005,'Tea')
+for x in (-1.18,1.25):
+    box(x,7.48,2.286,1.4,.24,.085,'Jade')
+    box(x,7.47,2.238,1.29,.148,.019,'Lamp')
+    for dx in (-.52,.52):
+        bar((x+dx,7.48,2.31),(x+dx,7.48,2.47),.014,'Dark')
+        bar((x+dx,7.48,2.47),(x+dx,7.86,2.47),.014,'Dark')
+# Enamel menu in three framed bays.
+group='Menu'
+box(.08,7.765,2.964,4.54,.16,1.065,'Wood')
+for i,x in enumerate((-1.4,.08,1.56)):
+    box(x,7.67,2.965,1.445,.06,.99,'Dark')
+    box(x,7.632,3.293,1.399,.023,.266,'Rose' if i==1 else 'Jade')
+    for z in (2.536,3.134):
+        box(x,7.631,z,1.34,.024,.011,'Brass')
+box(3.21,7.776,2.56,1.027,.092,.34,'Rose')
+for i in range(5):
+    box(2.808+i*.199,7.966,2.121,.193,.026,.35+.022*sin(i),'Cotton')
+    box(2.808+i*.199,7.948,1.985,.193,.012,.024,'Canvas')
 group='Service'
-box(.46,6.38,.51,4.7,.75,1.02,'Jade')
+box(.46,6.38,.51,4.7,.75,1.02,'Dark')
 for i in range(31):
     box(-1.81+i*.152,5.99,.54,.127,.035,.91,'Wood')
+for z in (.123,.968):
+    box(.46,5.957,z,4.76,.075,.057,'Jade')
 box(.46,6.38,1.055,4.88,.91,.083,'Porcelain')
 box(.46,5.913,1.05,4.89,.03,.034,'Brass')
-box(-2.9,7.12,1.11,1.24,1.05,2.22,'Porcelain')
-for j in [-1,1]:
-    box(-2.9+j*.29,6.58,1.13,.54,.05,1.78,'Dark')
+for x in (-1.37,.43,2.24):
+    box(x,5.939,.739,.77,.049,.295,'Brass')
+    box(x,5.907,.739,.73,.026,.262,'Jade')
+# Cold case with recessed shelves, stock gaps, seal strips and condenser grille.
+group='Cooler'
+box(-2.9,7.29,1.11,1.24,.67,2.22,'Porcelain')
+box(-2.9,6.94,1.12,1.15,.04,1.79,'Dark')
+for z in (.151,2.111):
+    box(-2.9,6.73,z,1.24,.49,.258,'Porcelain')
+box(-2.9,6.469,2.111,1.16,.036,.197,'Jade')
+for k in range(6):
+    box(-2.95,6.475,.076+k*.03,.96,.03,.016,'Ink')
+for j in (-1,1):
+    box(-2.9+j*.591,6.73,1.12,.058,.49,1.76,'Porcelain')
+    box(-2.9+j*.544,6.795,1.12,.019,.052,1.67,'Lamp')
     for i in range(5):
-        box(-2.9+j*.29,6.54,.42+i*.323,.52,.044,.03,'Chrome')
+        z=.321+i*.334
+        box(-2.9+j*.277,6.743,z,.548,.368,.024,'Chrome')
+        box(-2.9+j*.277,6.55,z,.548,.025,.042,'Porcelain')
         for k in range(4):
-            roundel(-3.08+j*.29+.12*k,6.52,.54+i*.323,.042,.2,['Rose','Canvas','Jade'][(i+k)%3])
-    box(-2.9+j*.29,6.454,1.13,.54,.012,1.78,'Glass')
-    box(-2.9+j*.065,6.423,1.13,.033,.044,.58,'Chrome')
-box(.46,7.79,2.32,4.45,.1,1.52,'Wood')
-box(.46,7.72,2.32,4.31,.055,1.39,'Dark')
-for i in range(12):
-    roundel(-1.3+.075*i,6.14,1.164,.034,.134,'Porcelain',1.15)
-roundel(1.73,6.25,1.27,.095,.35,'Rose')
-roundel(1.73,6.25,1.48,.089,.07,'Chrome')
+            if (j,i,k) in ((1,2,3),(-1,3,1),(1,0,0)): continue
+            x=-3.076+j*.269+.117*k
+            m=['Tea','Jade','Rose','Canvas','Cotton'][(i+j)%5]
+            h=.15 if i%2 else .182
+            roundel(x,6.64,z+.012+h/2,.042,h,m,n=16)
+            roundel(x,6.64,z+.094,.043,.073,'Canvas' if i%2 else 'Ceiling',n=16)
+            roundel(x,6.64,z+.026+h,.042,.028,m,.52,n=16)
+            roundel(x,6.64,z+.056+h,.022,.036,'Brass' if i%2 else 'Rose',n=16)
+    box(-2.9+j*.277,6.506,1.125,.54,.012,1.732,'Glass')
+    for offset in (.022,.536):
+        box(-2.9+j*offset,6.491,1.125,.037,.047,1.73,'Ink')
+    for z in (.864,1.384):
+        box(-2.9+j*.068,6.456,z,.033,.104,.034,'Chrome')
+    box(-2.9+j*.068,6.396,1.124,.033,.036,.55,'Chrome')
+# Glazed hot cabinet, two trays of scored buns.
+group='Bakery'
+box(-1.29,6.245,1.173,1.15,.538,.15,'Jade')
+box(-1.29,6.245,1.842,1.18,.56,.077,'Jade')
+box(-1.29,6.222,1.796,1.042,.372,.024,'Lamp')
+for x in (-1.842,-.738):
+    for y in (5.995,6.495):
+        box(x,y,1.532,.038,.041,.598,'Brass')
+    box(x,6.245,1.532,.01,.485,.578,'Glass')
+box(-1.29,5.994,1.532,1.07,.008,.565,'Glass')
+for i,z in enumerate((1.265,1.538)):
+    box(-1.29,6.245,z,1.077,.462,.028,'Chrome')
+    box(-1.29,6.014,z+.017,1.072,.026,.05,'Porcelain')
+    for k in range(5-i):
+        for row in range(2):
+            x,y=-1.7+k*.204,6.137+row*.211
+            roundel(x,y,z+.045,.077,.062,'Wood',1.14)
+            roundel(x,y,z+.094,.091,.049,'Canvas',.66)
+            for p in (-1,0,1):
+                box(x+p*.031,y,z+.119,.005,.086-.018*abs(p),.003,'Wood',.25)
+# Used trays, nested dishes, napkin dispenser.
+for x,n in ((2.18,4),(2.48,2)):
+    for k in range(n):
+        bowl(x,6.33,1.097+.031*k)
+box(1.58,6.22,1.195,.291,.185,.198,'Chrome')
+box(1.58,6.22,1.298,.202,.031,.012,'Ink')
+box(1.58,6.22,1.335,.161,.008,.072,'Ceiling',.08)
+# Small countertop register with a raised customer display, cash drawer and receipt slot.
 group='Register'
-box(.43,6.19,1.16,.32,.38,.105,'Ink')
-box(.43,6.285,1.221,.25,.089,.026,'Dark')
+box(.385,6.233,1.157,.484,.438,.12,'Dark')
+box(.385,6.006,1.161,.439,.025,.084,'Chrome')
+box(.385,5.99,1.17,.16,.016,.019,'Ink')
+box(.385,6.22,1.218,.489,.437,.024,'Ink')
+roundel(.276,6.135,1.318,.019,.19,'Chrome')
+box(.276,6.112,1.44,.235,.071,.107,'Ink')
+box(.276,6.073,1.44,.21,.011,.082,'Dark')
+box(.215,6.351,1.274,.122,.124,.112,'Ceiling')
+box(.215,6.35,1.331,.093,.012,.009,'Ink')
+box(.215,6.35,1.374,.072,.003,.082,'Porcelain')
+
+box(.452,6.215,1.28,.32,.38,.105,'Ink')
+box(.452,6.085,1.341,.25,.089,.026,'Dark')
 for row in range(4):
     for col in range(5):
-        box(.32+col*.055,6.054+row*.05,1.22,.045,.042,.023,
+        box(.342+col*.055,6.178+row*.05,1.34,.045,.042,.023,
             'Rose' if col==4 else 'Ceiling' if row else 'Jade')
 for i in range(3):
     box(.91,6.21,1.102+i*.006,.33,.23,.005,'Porcelain',.03+i*.08)
@@ -236,6 +444,23 @@ bar((-2.89,7.595,3.01),(-2.89,7.595,2.762),.012,'Ink')
 bar((-2.89,7.58,3.01),(-2.76,7.58,2.88),.02,'Ink')
 bar((-2.89,7.565,3.01),(-2.89,7.538,3.01),.026,'Rose')
 
+# Original enamel milk-tea panel facing the tables.
+group='TeaPanel'
+for x,w,h,m in [(3.772,1.63,1.124,'Wood'),(3.748,1.571,1.065,'Brass'),
+                (3.733,1.534,1.028,'Rose')]:
+    box(x,3.31,2.596,.026,w,h,m)
+for z in (2.286,2.915):
+    box(3.715,3.31,z,.007,1.376,.011,'Canvas')
+for j in (-1,1):
+    for k in range(3):
+        box(3.715,3.31+j*(.42+.031*k),2.466+.039*k,.008,.364-.073*k,.012,'Canvas')
+bar((3.714,3.185,2.465),(3.704,3.185,2.465),.079,'Porcelain',32)
+bar((3.702,3.185,2.465),(3.698,3.185,2.465),.055,'Rose',32)
+for i in range(13):
+    t=i/12
+    box(3.707,3.31,2.353+.016*i,.011,.135+.158*t**.52,.019,'Porcelain')
+box(3.711,3.31,2.339,.012,.439,.023,'Canvas')
+box(3.703,3.31,2.55,.012,.305,.02,'Tea')
 group='CoatRail'
 box(3.736,3.29,1.89,.105,2.34,.14,'Wood')
 for i in range(7):
@@ -297,7 +522,7 @@ for i in range(-5,6):
 for (group,m),bm in parts.items():
     bm.normal_update()
     if m not in ('Glass','Contact') and group not in ('Arch','Cloth'):
-        edges=[e for e in bm.edges if e.is_manifold and e.calc_face_angle()>.65]
+        edges=[e for e in bm.edges if e.is_manifold and not any(f.smooth for f in e.link_faces) and e.calc_face_angle()>.65]
         if edges:
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
     bm.normal_update()

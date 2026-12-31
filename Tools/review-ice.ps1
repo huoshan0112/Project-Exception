@@ -31,9 +31,11 @@ Add-Type -AssemblyName System.Drawing
 $start=[DateTime]::UtcNow
 Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview' 180 $log '(?m)^ICE_OK 9 '
 $hashes=@{}
-foreach ($index in 0..8) {
+if (!(Select-String -LiteralPath $log -Pattern '^ICE_KITCHEN_OK' -Quiet)) {throw 'Staff walk missing'}
+foreach ($index in @((0..8) + 'bar')) {
     $values=foreach ($prefix in 'ice','night') {
-        $path=Join-Path $folder "$prefix$index.png"
+        $name=if ('bar' -eq $index) {"bar-${prefix}7.png"} else {"$prefix$index.png"}
+        $path=Join-Path $folder $name
         $file=Get-Item -LiteralPath $path
         if ($file.LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
         $hash=(Get-FileHash -LiteralPath $path).Hash
@@ -125,7 +127,7 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-Write-Output "ICE_REVIEW_OK 26 frames. $log"
+Write-Output "ICE_REVIEW_OK 28 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"
