@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Folder,[switch]$Tea,[switch]$Studio)
+param([Parameter(Mandatory=$true)][string]$Folder,[switch]$Tea,[switch]$Studio,[switch]$Afternoon)
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $log=Join-Path $env:TEMP ('Ferry-'+[guid]::NewGuid().ToString('N')+'.log')
@@ -8,11 +8,14 @@ if($Studio -and $Tea){throw 'Choose one building route'}
 $root=if($Studio){'studio'}elseif($Tea){'tea'}else{'ferry'}
 if($Studio){$flags+=' -iceStudio'}
 if($Tea){$flags+=' -iceTea'}
+if($Afternoon){$flags+=' -iceAfternoon'}
+$time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
+   !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_HOUSE [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_STUDIO_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or

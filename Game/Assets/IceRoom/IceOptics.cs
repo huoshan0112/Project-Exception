@@ -13,6 +13,8 @@ sealed class IceOptics
     readonly VolumeProfile profile;
     public readonly NanhuiPalette Palette;
     readonly HarbourLight daylight;
+    readonly Transform street;
+    JiangwanStudy study;
     readonly UniversalRenderPipelineAsset shopPipeline;
     readonly RenderPipelineAsset previousPipeline;
     public readonly int Samples;
@@ -79,6 +81,7 @@ sealed class IceOptics
     public IceOptics(Transform root,Camera view){
         // The single-storey study uses an isolated pipeline. Neither cameras
         // elsewhere nor the shared PC resource are modified in the editor.
+        street=root;
         FindSheltered(root);
         previousPipeline=QualitySettings.renderPipeline;
         shopPipeline=Object.Instantiate(Resources.Load<UniversalRenderPipelineAsset>("IceShopPipeline"));
@@ -137,7 +140,15 @@ sealed class IceOptics
         return p;
     }
     public void Apply(int period,Color sky){
+        // SetLook writes the legacy sunlight even on repeated calls.
+        // Apply the test direction before the probe cache early-out.
+        bool morning=period==0 && JiangwanStudy.Morning;
+        if(morning)daylight.FirstLight();
         if(lastPeriod==period)return;
+        if(JiangwanStudy.Active){
+            if(study==null)study=new JiangwanStudy(street);
+            study.Apply(period);
+        }
         lastPeriod=period;
         RestoreCasters(period==3);
         ResetEye();
@@ -164,7 +175,15 @@ sealed class IceOptics
             RenderSettings.ambientGroundColor=new Color(.362f,.24f,.161f);
             RenderSettings.fogEndDistance=79;
         }
-        captureCamera.backgroundColor=sky;
+        if(morning){
+            RenderSettings.ambientSkyColor=new Color(.686f,.819f,.928f);
+            RenderSettings.ambientEquatorColor=new Color(.527f,.606f,.642f);
+            RenderSettings.ambientGroundColor=new Color(.484f,.403f,.337f);
+            RenderSettings.fogColor=new Color(.806f,.855f,.867f);
+            RenderSettings.fogStartDistance=22;
+            RenderSettings.fogEndDistance=163;
+        }
+        captureCamera.backgroundColor=morning?RenderSettings.fogColor:sky;
         // Do not capture yesterday's reflection into today's probe.
         foreach(var p in probes)p.enabled=false;
         for(int i=0;i<probes.Length;i++){
@@ -225,6 +244,7 @@ sealed class IceOptics
         }
         if(captureCamera)Object.Destroy(captureCamera.gameObject);
         foreach(var cube in captures)if(cube)Object.Destroy(cube);
+        study?.Dispose();
         daylight.Dispose();
         Palette.Dispose();
         if(volume)Object.Destroy(volume);
@@ -286,6 +306,12 @@ sealed class NanhuiPalette
         float red=Ramp(.027f,.26f,rgb.x-rgb.y)*Ramp(.018f,.14f,rgb.x-rgb.z);
         colour+=new Vector3(-.005f,.044f,.032f)*jade*body;
         colour+=new Vector3(.055f,.002f,-.009f)*red*body;
+        if(period==0 && JiangwanStudy.Morning){
+            // Fade the afternoon split tone. Keep the sunrise in the
+            // direct light, especially on white tile and shop lettering.
+            var neutral=Vector3.one*(luma+.03f*body+.017f*dark)+(rgb-Vector3.one*luma)*.934f;
+            colour=Vector3.Lerp(colour,neutral,.53f);
+        }
         return new Color(Mathf.Clamp01(colour.x),Mathf.Clamp01(colour.y),Mathf.Clamp01(colour.z),1);
     }
     Texture2D Bake(int period){
@@ -310,11 +336,12 @@ sealed class NanhuiPalette
         lookup.contribution.Override(Enabled?1:0);
         if(Enabled && !lookup.IsActive())Debug.LogError("Inactive Nanhui LUT");
         grade.postExposure.Override(night?.78f:dusk?.61f:period==2?.59f:.565f);
-        grade.saturation.Override(Enabled?6:0);
-        grade.contrast.Override(Enabled?4:0);
+        bool early=period==0 && JiangwanStudy.Morning;
+        grade.saturation.Override(Enabled?(early?0:6):0);
+        grade.contrast.Override(Enabled?(early?3:4):0);
         lens.intensity.Override(Enabled?(night?.203f:.135f):0);
         bloom.threshold.Override(Enabled?(night?.86f:1.09f):1.04f);
-        bloom.intensity.Override(Enabled?(night?.67f:dusk?.58f:.405f):0);
+        bloom.intensity.Override(Enabled?(night?.67f:dusk?.58f:early?.234f:.405f):0);
     }
     public void Dispose(){
         foreach(var strip in strips)Object.Destroy(strip);
@@ -334,6 +361,14 @@ sealed class HarbourLight
     const int Side=512;
     const float Width=24;
     public static Quaternion Afternoon => Quaternion.Euler(36,27,0);
+    // cos(44) / tan(29) = 1.298, inside the canopy bound in FindSheltered.
+    static Quaternion Sunrise=>Quaternion.Euler(29,44,0);
+    public void FirstLight(){
+        sun.transform.rotation=Sunrise;
+        sun.color=new Color(1,.877f,.732f);
+        sun.intensity=2.10f;
+        sun.shadowStrength=.916f;
+    }
     public HarbourLight(){
         savedSky=RenderSettings.skybox;
         sky=new Material(Resources.Load<Shader>("HarbourSky"));
@@ -349,9 +384,9 @@ sealed class HarbourLight
         float Range(float a,float b){return Mathf.Lerp(a,b,(float)random.NextDouble());}
         // Soft penumbra through overlapping leaf clusters. The two existing
         // roadside crowns extend inwards over the covered pavement.
-        var noon=Quaternion.Inverse(Afternoon);
+        var projected=Quaternion.Inverse(JiangwanStudy.Morning?Sunrise:Afternoon);
         foreach(float x in new[]{-6.049f,6.386f}){
-            Vector3 crown=noon*(new Vector3(x,5.48f,-5.82f)-sun.transform.position);
+            Vector3 crown=projected*(new Vector3(x,5.48f,-5.82f)-sun.transform.position);
             for(int branch=0;branch<54;branch++){
                 float a=Range(-Mathf.PI,Mathf.PI);
                 float radius=Mathf.Sqrt(Range(0,1));
@@ -395,6 +430,13 @@ sealed class HarbourLight
             late?new Color(1,.671f,.497f):new Color(.97f,.976f,1));
         sky.SetFloat("_Density",wet?.2f:late?.055f:-.012f);
         sky.SetFloat("_SunGain",night?0:late?1.47f:wet?.13f:1.12f);
+        if(period==0 && JiangwanStudy.Morning){
+            sky.SetColor("_Horizon",new Color(1,.892f,.749f));
+            sky.SetColor("_High",new Color(.271f,.595f,.846f));
+            sky.SetColor("_Cloud",new Color(1,.952f,.882f));
+            sky.SetFloat("_Density",-.052f);
+            sky.SetFloat("_SunGain",.97f);
+        }
         sky.SetVector("_SunDir",-sun.transform.forward);
     }
     public void Dispose(){
