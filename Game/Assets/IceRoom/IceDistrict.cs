@@ -24,7 +24,7 @@ sealed partial class IceDistrict : IDisposable
         bool next=!visible;
         if(hidden==next)return;
         hidden=next;
-        foreach(var item in dining)item.forceRenderingOff=hidden;
+        foreach(var item in dining)if(item)item.forceRenderingOff=hidden;
     }
 
     public bool Select(Vector3 eye){
@@ -65,13 +65,17 @@ sealed partial class IceDistrict : IDisposable
         Lanes();
         Square();
         ContactSheets();
-        Quay();
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-iceFerry")>=0)
+            Ferry(shop);
+        else Quay();
         Flush();
     }
     public void Dispose(){
         DiningVisible(true);
         foreach(var mesh in meshes)Object.Destroy(mesh);
         Object.Destroy(finishes["River"]);
+        if(plaster)Object.Destroy(plaster);
+        if(panes)Object.Destroy(panes);
         if(root)Object.Destroy(root.gameObject);
     }
     void Cell(string name){
@@ -308,7 +312,8 @@ sealed partial class IceDistrict : IDisposable
         Block(new Vector3(17.71f,1.43f,-8.5f),new Vector3(.17f,3,13.14f),Quaternion.identity);
         Block(new Vector3(14.35f,2,-13.57f),new Vector3(.186f,4,.186f),Quaternion.identity);
         Box("Stone",16.16f,-.11f,4.41f,11.73f,.216f,8.82f,true);
-        Box("Stone",18.05f,-.11f,15.31f,17.5f,.216f,12.98f,true);
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-iceFerry")<0)
+            Box("Stone",18.05f,-.11f,15.31f,17.5f,.216f,12.98f,true);
         Box("Lime",10.718f,3.59f,4.79f,.218f,7.32f,5.72f,true);
         Block(new Vector3(13.081f,3.45f,8.96f),new Vector3(4.54f,7.14f,4.94f),Quaternion.identity);
         Block(new Vector3(13.64f,1.19f,1.24f),new Vector3(1.994f,2.38f,1.769f),Quaternion.identity);

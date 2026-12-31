@@ -1,0 +1,230 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed partial class IceRoomWalk
+{
+    struct Crossing
+    {
+        public Vector3 floor;
+        public string frame;
+        public float heading, tilt;
+        public Crossing(float x,float z,float y,string view=null,float yaw=0,float pitch=0){
+            floor=new Vector3(x,y,z);frame=view;heading=yaw;tilt=pitch;
+        }
+    }
+
+    static List<Crossing> FerryPath(){
+        const float low=-3.36f;
+        var path=new List<Crossing>{
+            new Crossing(ExitX,LandingZ,0),
+            new Crossing(-3.32f,-14.56f,0),new Crossing(-3.32f,-4.23f,0),
+            new Crossing(16.44f,-4.23f,0),new Crossing(16.44f,7.95f,0,"approach",12,-7),
+            new Crossing(16.47f,11.08f,0,"fork",46,1),
+            new Crossing(16.47f,16.62f,0),
+            new Crossing(22.65f,18.94f,0,"terrace",8,-6),
+            new Crossing(16.47f,16.62f,0),
+            new Crossing(16.47f,22.5f,0,"crown",36,-10),
+            new Crossing(16.47f,34.96f,0),
+            new Crossing(17.95f,39.52f,0,"threshold",90),
+            new Crossing(21.8f,39.52f,0,"gallery",34,16),
+            new Crossing(20.82f,50.34f,0,"estuary",20,9),
+            new Crossing(24.73f,50.34f,0,"vault",171,3),
+            new Crossing(20.82f,50.34f,0),new Crossing(20.82f,35.67f,0),
+            new Crossing(24.57f,35.67f,0,"bow",181,-6),
+            new Crossing(27.82f,35.67f,0,"flight",0,22),
+            new Crossing(27.82f,41.22f,low/2),
+            new Crossing(27.82f,47.46f,low,"hall",-112,-18),
+            new Crossing(25.71f,45.9f,low,"chairs",211,-17),new Crossing(22.84f,45.9f,low),
+            new Crossing(22.84f,40.65f,low),
+            new Crossing(22.84f,37.61f,low,"ticket",153,4),
+            new Crossing(22.84f,47.46f,low),new Crossing(32.77f,47.46f,low,"wharf",263,-9),
+            new Crossing(32.77f,54,low,"bank",0,4),
+            new Crossing(32.77f,35.11f,low),new Crossing(30.71f,35.11f,low)
+        };
+        // Arc-length sampling exercises every tread in both directions.
+        int drop=24;
+        for(int i=48;i>=0;i--){
+            float a=-Mathf.PI/2+i*Mathf.PI/48;
+            path.Add(new Crossing(24.6f+6.11f*Mathf.Sin(a),34-6.11f*Mathf.Cos(a),
+                low*drop/24,i==24?"landing":null,-90,-3));
+            if(i>0 && (i-1)>=6 && (i-1)<42 && (i-1-6)%10<6)drop--;
+        }
+        path.AddRange(new[]{
+            new Crossing(18.49f,35.11f,0),new Crossing(16.47f,35.11f,0),
+            new Crossing(16.47f,11.08f,0),new Crossing(18.6f,11.08f,0),
+            new Crossing(28.6f,11.08f,low/4,"market",90,5),
+            new Crossing(40.6f,11.08f,low/2),new Crossing(40.6f,23.32f,low*.75f),
+            new Crossing(40.6f,35.11f,low),new Crossing(32.85f,35.11f,low),
+            new Crossing(32.85f,23.6f,low),new Crossing(24.02f,23.6f,low,"clock",6,-32)
+        });
+        return path;
+    }
+
+    // Record one continuous lap in the same camera loop as J3. The short
+    // walk tests both directions separately, without timing image encoding.
+    static float[] FerryTour(out Vector4[] path,out int[] frames){
+        var route=FerryPath();
+        // Come back via the pushcart incline and cross the road to the stop.
+        int market=route.FindIndex(c=>c.frame=="market");
+        int fork=route.FindIndex(c=>c.frame=="fork");
+        for(int i=route.Count-2;i>=market-2;i--)route.Add(route[i]);
+        for(int i=fork-1;i>=0;i--)route.Add(route[i]);
+        path=new Vector4[route.Count-1];
+        frames=new int[path.Length];
+        var floor=new float[route.Count];
+        float yaw=StartYaw;
+        for(int j=1;j<route.Count;j++){
+            var node=route[j];
+            var delta=node.floor-route[j-1].floor;
+            var turn=node.frame==null?Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg:node.heading;
+            float change=Mathf.DeltaAngle(yaw,turn);
+            yaw+=change;
+            float duration=Mathf.Max(delta.magnitude/2.19f,Mathf.Abs(change)/112);
+            frames[j-1]=Mathf.Max(5,Mathf.CeilToInt(24*duration));
+            path[j-1]=new Vector4(node.floor.x,node.floor.z,yaw,node.tilt);
+            floor[j]=node.floor.y;
+        }
+        return floor;
+    }
+
+    bool CheckFerryTour(){
+        var levels=FerryTour(out var path,out var frames);
+        int total=0,elapsed=0;
+        Vector2 last=new Vector2(ExitX,LandingZ);
+        for(int i=0;i<path.Length;i++){
+            elapsed+=frames[i];
+            int count=(elapsed*5+1)/2-total;
+            Vector2 next=new Vector2(path[i].x,path[i].y);
+            for(int j=1;j<=count;j++){
+                var pos=transform.position;
+                var goal=Vector2.Lerp(last,next,(float)j/count);
+                var delta=new Vector3(goal.x-pos.x,0,goal.y-pos.z);
+                Walk(Vector3.ClampMagnitude(delta*25,1),1f/60);
+                if(delta.magnitude>.19f || !FerryHeight(levels,i,(float)j/count)){
+                    Debug.LogError($"Blocked paced leg {i}/{j} pos {pos} goal {goal} offset {delta}");
+                    return false;
+                }
+            }
+            last=next;
+            total+=count;
+        }
+        Debug.Log($"ICE_FERRY_TIMELINE {path.Length} {total} {transform.position}");
+        return true;
+    }
+
+    bool FerryHeight(float[] levels,int s,float t){
+        float expected=Mathf.Lerp(levels[s],levels[s+1],t);
+        // Waypoints bracket the slope and the level landings. Check the
+        // intermediate height and tighten at the surveyed endpoints.
+        return Mathf.Abs(transform.position.y-1.62f-expected)<(t==1?.145f:.56f);
+    }
+
+    // Track the layer as well as the plan cell. Several public places share
+    // exactly the same x,z between the gallery and the waiting room.
+    bool FerrySupport(){
+        bool enabled=body.enabled;
+        body.enabled=false;
+        try{
+            Physics.SyncTransforms();
+            const float tile=.2f;
+            float radius=body.radius-body.skinWidth;
+            var seen=new HashSet<Vector3Int>();
+            var queue=new Queue<Vector3>();
+            var step=new[]{Vector3.right,Vector3.left,Vector3.forward,Vector3.back};
+            queue.Enqueue(new Vector3(16.4f,0,8.4f));
+            int mask=0;
+            while(queue.Count>0){
+                var here=queue.Dequeue();
+                foreach(var direction in step){
+                    Vector3 next=here+direction*tile;
+                    if(next.z<8.15f)continue; // seam with the tested J3 arcade
+                    var up=Vector3.up;
+                    if(Physics.CheckCapsule(next+up*(radius+.17f),next+up*(body.height-radius),radius,
+                                            ~0,QueryTriggerInteraction.Ignore))continue;
+                    if(!Physics.Raycast(next+up*.28f,Vector3.down,out var hit,.56f,~0,QueryTriggerInteraction.Ignore)){
+                        Debug.LogError($"Ferry unsupported {next} from {here}");
+                        return false;
+                    }
+                    if(hit.point.y-next.y>body.stepOffset+.006f)continue;
+                    next.y=hit.point.y;
+                    if(next.z>55.9f || next.x>43.1f || next.x<15.2f || next.y< -3.47f || next.y>.14f){
+                        Debug.LogError($"Ferry boundary {next} from {here}");
+                        return false;
+                    }
+                    var key=new Vector3Int(Mathf.RoundToInt(next.x/tile),Mathf.RoundToInt(next.y/.62f),
+                                           Mathf.RoundToInt(next.z/tile));
+                    if(!seen.Add(key))continue;
+                    if(next.x>20 && next.x<21.4f && next.z>45 && next.z<46.8f)
+                        mask|=next.y< -3?1:2;
+                    if(next.z>53)mask|=4;
+                    if(next.x>40 && next.z>20 && next.z<24)mask|=8;
+                    if(next.x>24 && next.x<25 && next.z>27 && next.z<28.5f && next.y< -1)mask|=16;
+                    if(next.x>24 && next.x<25 && next.z>33 && next.z<34 && next.y>-.1f)mask|=32;
+                    queue.Enqueue(next);
+                }
+            }
+            Debug.Log($"ICE_FERRY_SUPPORT {seen.Count} {mask}");
+            return mask==63;
+        }finally{
+            body.enabled=enabled;
+            Physics.SyncTransforms();
+        }
+    }
+
+    IEnumerator FerryReview(){
+        yield return null;
+        var cam=GetComponent<Camera>();
+        cam.enabled=false;
+        var rt=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
+        cam.targetTexture=rt;
+        Physics.SyncTransforms();
+        var path=FerryPath();
+        int steps=0,pics=0;
+        for(int trip=0;trip<2;trip++){
+            for(int i=0;i<path.Count;i++){
+                var node=path[i];
+                int limit=0;
+                while(true){
+                    var pos=transform.position;
+                    var delta=node.floor-pos;
+                    delta.y=0;
+                    if(delta.magnitude<.033f)break;
+                    if(++limit>750 || pos.y< -1.98f || pos.y>1.92f){
+                        Debug.LogError($"Blocked ferry {trip} index {i} at {pos} toward {node.floor}");
+                        Application.Quit(49);yield break;
+                    }
+                    Walk(Vector3.ClampMagnitude(delta*24,1),1f/60);
+                    steps++;
+                }
+                if(Mathf.Abs(transform.position.y-node.floor.y-1.62f)>.145f){
+                    Debug.LogError($"Ferry level mismatch {trip} index {i} at {transform.position} toward {node.floor}");
+                    Application.Quit(50);yield break;
+                }
+                if(node.frame=="gallery" || node.frame=="chairs"){
+                    Vector3 other=node.frame=="gallery"?new Vector3(25.71f,-1.74f,45.9f):new Vector3(21.8f,1.62f,39.52f);
+                    // A line to the observer's feet may be obscured by the
+                    // slab even though their face is visible.
+                    bool visible=!Physics.Linecast(transform.position,other);
+                    Debug.Log($"ICE_FERRY_SIGHT {trip} {node.frame} {visible}");
+                    if(!visible){Application.Quit(51);yield break;}
+                }
+                if(node.frame==null || trip!=0)continue;
+                transform.rotation=Quaternion.Euler(node.tilt,node.heading,0);
+                SetLook(0);
+                pavement.Preview(false);
+                if(!Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                pics++;
+                yield return null;
+            }
+            Debug.Log($"ICE_FERRY_PATH {trip} {path.Count} {steps} {transform.position}");
+            path.Reverse();
+        }
+        cam.targetTexture=null;
+        Destroy(rt);
+        if(!FerrySupport()){Application.Quit(54);yield break;}
+        if(!CheckFerryTour()){Application.Quit(53);yield break;}
+        Debug.Log($"ICE_FERRY_OK {pics} {steps}");
+        Application.Quit();
+    }
+}

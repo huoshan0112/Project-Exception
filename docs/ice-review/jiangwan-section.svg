@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1010" viewBox="0 0 1480 1010" role="img" aria-labelledby="title desc">
+<title id="title">江湾旧城 · 轮渡楼的高低街与两层交通</title>
+<desc id="desc">左图为北向上的街区局部平面，高街接二层廊桥，弧梯和两段坡街通向低街。右上是候船厅剖面，右下分别标出上下层入口、内梯与排椅。</desc>
+<defs>
+  <pattern id="pave" width="14" height="7" patternUnits="userSpaceOnUse"><path d="M0 7 H14 V0 M7 0V7" fill="none" stroke="#d9d2bf" stroke-width=".55"/></pattern>
+  <pattern id="water" width="64" height="17" patternUnits="userSpaceOnUse"><path d="M2 5h28m6 8h21" fill="none" stroke="#88b9b4" stroke-width="1.2"/></pattern>
+  <marker id="teal" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#006c66"/></marker>
+  <marker id="red" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#af472c"/></marker>
+  <style>
+    text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#1d3d3a;font-size:17px}
+    .title{font-weight:700;font-size:36px}.section{font-weight:700;font-size:23px}
+    .mini{font-size:15px}.cap{font-size:14px;letter-spacing:2px;fill:#62716d}
+    .high{fill:#006c66;font-weight:700}.low{fill:#a13e28;font-weight:700}
+    .heavy{stroke:#203c39;stroke-width:3;fill:none;stroke-linejoin:round}
+    .thin{stroke:#748681;stroke-width:1.2;fill:none}
+    .hit{fill:none;stroke:#006c66;stroke-width:4;marker-end:url(#teal);stroke-linecap:round;stroke-linejoin:round}
+    .lot{fill:#d9d6ca;stroke:#b5b2a6;stroke-width:1.2}
+    .fall{fill:none;stroke:#af472c;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;marker-end:url(#red)}
+  </style>
+</defs>
+<rect width="1480" height="1010" fill="#faf8f1"/>
+<path d="M48 112H1432M48 937H1432M660 145V913M698 518H1432" stroke="#9caea8" stroke-width="1.25"/>
+<text class="title" x="48" y="62">江湾旧城　旧轮渡大楼</text>
+<text class="cap" x="50" y="93">南洄　 /　首片建筑试走　 /　米制　 /　JW1 · JW2</text>
+<text x="1430" y="65" class="section" text-anchor="end">两条街，两个平层入口</text>
+<text x="1430" y="93" class="mini" text-anchor="end">以高街为 ±0.00　·　低街 −3.36 m</text>
+<text x="48" y="165" class="section">01　榕树埕至江堤</text>
+<text x="624" y="165" text-anchor="end" class="cap">局部总平　/　向上临江</text>
+<!-- Both axes use 14 px per metre. x=14*(x-10)+74, y=1024-14*z. -->
+<rect x="52" y="185" width="572" height="55" fill="#cbe5de"/><rect x="52" y="185" width="572" height="55" fill="url(#water)"/>
+<text x="314" y="220" text-anchor="middle" class="high">江　面</text>
+<rect x="149" y="240" width="388" height="660" fill="#f1e2d2"/>
+<path fill="#d6e8dc" d="M149 296H208V547H180V730H336V838H195V900H149Z"/>
+<rect x="149" y="240" width="388" height="660" fill="url(#pave)"/>
+<path class="lot" d="M52 296H149V864H52Z M537 296H624V900H537Z M442 296H537V407H442Z M419 407H537V495H419Z M336 730H474V838H336Z M416 558H474V730H416Z"/>
+<path class="heavy" fill="none" d="M149 296H208 M149 240H537M180 548V730H336V838H195"/>
+<path fill="#fffdf4" stroke="#24443d" stroke-width="3" d="M208 296H348.4V548A70 70 0 0 1 208.4 548Z"/>
+<path fill="#c7e1d3" d="M210 298H346V335H246V506H346V548A68 68 0 0 1 210 548Z"/>
+<path d="M181 548A97 97 0 0 0 375 548" stroke="#889389" stroke-width="2" fill="none"/>
+<path d="M190 552A88.4 88.4 0 0 0 366.8 552" class="fall"/>
+<path d="M164 892V541L176 468H227V405" class="hit"/>
+<path d="M184 869H506V530H393V360H320" class="fall"/>
+<path d="M190 794H254V757" class="hit"/>
+<path d="M312 500V392" class="fall"/>
+<text x="283" y="319" text-anchor="middle" class="mini">临江廊</text>
+<text x="279" y="451" text-anchor="middle" class="mini" transform="rotate(-90 279 451)">挑高候船厅</text>
+<text x="279" y="541" text-anchor="middle" class="mini">钟下圆窗</text>
+<text x="268" y="664" text-anchor="middle" class="low">弧形外梯</text>
+<text x="268" y="686" text-anchor="middle" class="mini">四段共 24 级</text>
+<text x="263" y="818" text-anchor="middle" class="mini">眺望台</text>
+<text x="488" y="341" text-anchor="middle" class="low">一层入口</text>
+<path class="thin" d="M351 357L429 335H439"/>
+<text x="98" y="442" text-anchor="middle" class="high">二层入口</text>
+<path class="thin" d="M70 452H122L206 469"/>
+<text x="100" y="655" class="high" text-anchor="middle" transform="rotate(-90 100 655)">上街　±0.00</text>
+<text x="581" y="640" class="low" text-anchor="middle" transform="rotate(-90 581 640)">坡街　20 m</text>
+<text x="339" y="894" class="low" text-anchor="middle">坡街　20 m</text>
+<text x="395" y="787" class="mini" text-anchor="middle">旧铺</text>
+<text x="108" y="922" class="mini">↑ 榕树埕</text>
+<text x="478" y="922" class="mini">平转　−1.68</text>
+<text x="338" y="272" text-anchor="middle">江堤　−3.36</text>
+<path d="M56 260H126M56 255V265M126 255V265" class="heavy"/><text x="91" y="286" class="mini" text-anchor="middle">5 m</text>
+<text x="700" y="165" class="section">02　两处入口之间的剖面</text>
+<text x="1428" y="165" class="cap" text-anchor="end">剖切线沿两道门错开</text>
+<!-- Section 30 px/m, upper floor y=355, lower floor y=455.8. -->
+<path d="M716 355H1408M716 456H1408" class="thin" stroke-dasharray="5 6"/>
+<path d="M906 355V195H1206V456H906V363H984V355Z" fill="#f2e6ce"/>
+<path d="M906 355H986V363H906V456H720V355Z" fill="#bcd9ca"/>
+<path d="M906 456H1409V477H906Z" fill="#d7b195"/>
+<path class="heavy" d="M720 355H986V363H906V456H1408 M906 456H1206 M906 252V195H1206V367"/>
+<path d="M906 232L1056 202 1206 232ZM932 232L959 222 985 232 1015 211 1047 232 1074 206 1107 232 1135 219 1167 232" class="thin"/>
+<path d="M983 355V323M974 323H987M934 354V303M922 321H946M924 298a10 10 0 1 0 20 0a10 10 0 1 0-20 0 M1109 454V402M1096 421H1122M1099 395a10 10 0 1 0 20 0a10 10 0 1 0-20 0" class="heavy"/>
+<path d="M940 298L1109 395" stroke="#ad6b31" fill="none" stroke-dasharray="5 5" stroke-width="2.5"/>
+<path class="hit" d="M746 337H900"/><path class="fall" d="M1393 437H1193"/>
+<text x="728" y="280" class="high">高街进二楼</text><text x="728" y="309" class="mini">±0.00　上廊</text>
+<text x="1222" y="386" class="low">低街进一楼</text><text x="1222" y="415" class="mini">−3.36　候船</text>
+<text x="1070" y="276" text-anchor="middle">钢屋架</text>
+<text x="1100" y="336" class="mini">上下互见</text>
+<text x="729" y="391" class="mini">原堤侧</text>
+<text x="1003" y="493" class="mini">厅净高约 8.5 m　·　图中人物为视线示意</text>
+<text class="section" x="700" y="564">03　候船厅与回廊</text>
+<text class="cap" x="1428" y="564" text-anchor="end">正门分置东西两侧</text>
+<g transform="translate(767 604)">
+  <path d="M0 0H140V252A70 70 0 0 1 0 252Z" stroke="#24443d" stroke-width="2" fill="#f2e4d4"/>
+  <path fill="#d4e7d7" d="M0 0H140V39H37V210H140V252A70 70 0 0 1 0 252Z"/>
+  <path d="M37 39H140M37 39V210H97" class="thin"/>
+  <path d="M98 92H134V210H98Z" fill="#d6c5a8"/>
+  <path class="hit" d="M-48 175H20V233H116V106"/>
+  <text x="68" y="28" text-anchor="middle" class="mini">江面</text>
+  <text x="65" y="120" text-anchor="middle" class="mini">挑空</text>
+  <text x="70" y="270" text-anchor="middle" class="mini">钟面下</text>
+</g>
+<text x="930" y="637" class="high">二楼</text>
+<text x="930" y="667" class="mini">回廊沿厅展开</text>
+<text x="930" y="693" class="mini">向北看江</text>
+<text x="930" y="719" class="mini">向南看街</text>
+<text x="930" y="809" class="mini">12 级</text>
+<text x="930" y="835" class="mini">1.20 m 平台</text>
+<text x="930" y="861" class="mini">再下 12 级</text>
+<g transform="translate(1094 604)">
+  <path d="M0 0H140V252A70 70 0 0 1 0 252Z" stroke="#24443d" stroke-width="2" fill="#f2e4d4"/>
+  <path d="M98 92H134V210H98Z" fill="#d6c5a8"/>
+  <path d="M10 119H37M58 119H85 M10 142H37M58 142H85 M10 165H37M58 165H85 M10 188H37M58 188H85" stroke="#82634a" stroke-width="7"/>
+  <path class="fall" d="M178 63H46V214H72"/>
+  <path d="M0 252H140" stroke="#20463f" stroke-width="6"/>
+  <text x="70" y="28" text-anchor="middle" class="mini">江面</text>
+  <text x="70" y="279" text-anchor="middle" class="mini">票房</text>
+</g>
+<text x="1290" y="637" class="low">一楼</text>
+<text x="1290" y="727" class="mini">排椅间留通道</text>
+<text x="1290" y="754" class="mini">经分流栏取票</text>
+<text x="1290" y="781" class="mini">东门接下街</text>
+<text x="48" y="979" class="mini">游戏空间试排　·　图中常态通路按模型简化　·　入口和楼层以实机碰撞复核为准</text>
+<text x="1430" y="979" class="cap" text-anchor="end">未至之日　/　CITY-14</text>
+</svg>

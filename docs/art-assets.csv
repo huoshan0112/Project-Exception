@@ -16,3 +16,4 @@ ICE-AO-05,室内固定遮蔽,IceOcclusion,未至之日团队,Tools/ice_occlusion
 ICE-LOOK-06,南洄调色与树影,NanhuiPalette HarbourLight,未至之日团队,Game/Assets/IceRoom/IceOptics.cs,2026-12-31,项目自制,运行时生成四条颜色查找表与树冠遮挡,项目团队,日夜光色和树影,是,是,按项目约定,第五轮固定后期,项目团队,单店复验
 ICE-SKY-06,南洄天空,HarbourSky,未至之日团队,Game/Assets/Resources/HarbourSky.shader,2026-12-31,项目自制,程序天空着色器,项目团队,四种时段与反射共享天空,是,是,按项目约定,单色背景,项目团队,单店复验
 JW-14,美术方向,江湾轮渡大楼概念图,未至之日项目对话生成,docs/ice-review/jiangwan-ferry-concept.png,2026-12-31,项目原创概念参考,CITY-14 创作者指定推送,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,Codex,不可作实机证据
+JW-14-FERRY,地标建筑与通行,旧轮渡大楼,未至之日团队,Tools/jiangwan_ferry.py,2026-12-31,项目自制,Blender 程序建模,项目团队,米制分层几何与碰撞,是,是,按项目约定,原斜巷,开发自查,通行试作

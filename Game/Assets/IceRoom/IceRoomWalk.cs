@@ -279,7 +279,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             Debug.LogError("Blocked bus envelope");Application.Quit(30);return;
         }
         if(testExit)transform.position=new Vector3(ExitX,DeckY+1.64f,-12.87f);
-        else if(review?(args.Contains("-iceArrival") || args.Contains("-iceQuarter")):!args.Contains("-iceCafe")){
+        else if(review?(args.Contains("-iceArrival") || args.Contains("-iceQuarter") || args.Contains("-iceFerry")):!args.Contains("-iceCafe")){
             yaw=StartYaw;pitch=StartTilt;
             transform.SetPositionAndRotation(new Vector3(ExitX,1.63f,LandingZ),Quaternion.Euler(pitch,yaw,0));
         }
@@ -291,6 +291,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         if(review){
             Application.runInBackground=true;
             if(testExit)StartCoroutine(ArrivalReview());
+            else if(args.Contains("-iceFerry") && !args.Contains("-iceTour"))
+                StartCoroutine(FerryReview());
             else if(args.Contains("-iceQuarter") && !args.Contains("-iceTour"))
                 StartCoroutine(QuarterReview());
             else if(args.Contains("-iceBench"))
@@ -421,7 +423,9 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         var args=System.Environment.GetCommandLineArgs();
         bool measure=args.Contains("-icePace");
         bool quarter=args.Contains("-iceQuarter");
-        bool arrival=quarter || args.Contains("-iceArrival");
+        bool ferry=args.Contains("-iceFerry");
+        float[] ferryLevels=null;
+        bool arrival=ferry || quarter || args.Contains("-iceArrival");
         bool audit=!arrival && args.Contains("-icePlaneAudit") && !measure && args.Contains("-iceDay");
         bool window=measure && args.Contains("-iceWindow");
         bool sixty=(measure || audit) && args.Contains("-ice60");
@@ -441,7 +445,7 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             Debug.Log($"ICE_LOOP window={window} automatic={playerLoop} limit={Application.targetFrameRate}");
         }else pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
         bool daylight=arrival || args.Contains("-iceDay");
-        string dir=Path.Combine(Application.dataPath,"..",quarter?"QuarterTour":arrival?"NorthTour":audit?
+        string dir=Path.Combine(Application.dataPath,"..",ferry?"FerryTour":quarter?"QuarterTour":arrival?"NorthTour":audit?
             (args.Contains("-iceStockMirror")?"PlaneStock":"PlaneTest"):daylight?"DayTour":"Tour");
         if(!measure)Directory.CreateDirectory(dir);
         SetNight(!daylight);
@@ -481,7 +485,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
             frames=new[]{52,48,37,41,51,54,42,54,49,39,60,68,53};
         }
         if(arrival){
-            if(quarter)QuarterWalk(out path,out frames);
+            if(ferry)ferryLevels=FerryTour(out path,out frames);
+            else if(quarter)QuarterWalk(out path,out frames);
             else NorthWalk(out path,out frames);
             heading=StartYaw;tilt=StartTilt;
         }
@@ -523,7 +528,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
                 var pos=transform.position;
                 Vector3 offset=new Vector3(goal.x-pos.x,0,goal.y-pos.z);
                 Walk(Vector3.ClampMagnitude(offset/(2.4f*dt),1),dt);
-                if(offset.magnitude>.19f || pos.y<1.42f || pos.y>(quarter?2.13f:1.74f)){
+                bool outside=ferry?!FerryHeight(ferryLevels,s,t):pos.y<1.42f || pos.y>(quarter?2.13f:1.74f);
+                if(offset.magnitude>.19f || outside){
                     trace?.Dispose();
                     Debug.LogError("Tour deviated "+frame+" "+pos);Application.Quit(16);yield break;
                 }

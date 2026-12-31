@@ -3,19 +3,22 @@ param(
     [Parameter(Mandatory=$true)][string]$Folder,
     [ValidateRange(1,8)][int]$Repeats=2,
     [switch]$Arrival,
-    [switch]$Quarter
+    [switch]$Quarter,
+    [switch]$Ferry
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
-if($Arrival -and $Quarter){throw 'Choose a single route'}
-$frames=if($Quarter){7068}elseif($Arrival){2010}else{1620}
+if(($Arrival -and $Quarter) -or ($Ferry -and ($Arrival -or $Quarter))){throw 'Choose a single route'}
+$frames=if($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
+$timeout=if($Ferry){340}else{240}
 for($i=0;$i -le $Repeats;$i++){
     $mode=if($i -eq 0){'cold'}else{"warm$i"}
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
     if($Arrival){$flags+=' -iceArrival'}
     if($Quarter){$flags+=' -iceQuarter'}
+    if($Ferry){$flags+=' -iceFerry'}
     if($i -eq 0){$flags+=' -iceCold'}
     $log="$run-$mode.log"
     Write-Output "$mode $log"
@@ -23,7 +26,7 @@ for($i=0;$i -le $Repeats;$i++){
     $peak=0L
     $timer=[Diagnostics.Stopwatch]::StartNew()
     while(!$game.WaitForExit(500)){
-        if($timer.Elapsed.TotalSeconds -gt 240){throw "Timeout. Inspect PID $($game.Id) and $log"}
+        if($timer.Elapsed.TotalSeconds -gt $timeout){throw "Timeout. Inspect PID $($game.Id) and $log"}
         $game.Refresh()
         if(!$game.HasExited){$peak=[Math]::Max($peak,$game.PeakWorkingSet64)}
     }
