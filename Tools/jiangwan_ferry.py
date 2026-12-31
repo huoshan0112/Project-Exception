@@ -315,6 +315,9 @@ def approaches():
         frontage(38.6,y,LOW*.5-(y-13.32)*.084,0,-1,2.044,j+1,True)
 
 
+fig_uv=defaultdict(list)
+fig_tint=defaultdict(list)
+
 def forecourt_fig():
     """One mature tree rooted in the old wall above the lower turning."""
     import random
@@ -343,6 +346,45 @@ def forecourt_fig():
                     b=i*sides+(j+1)%sides
                     faces.append((k-sides,b-sides,b,k))
         put('Fig_Bark',verts,faces)
+        along=0
+        # Unwrap a complete ring per segment. Seams are placed in UV space
+        # only so the vertex normals remain continuous around each branch.
+        for i in range(1,len(points)):
+            end=along+(points[i]-points[i-1]).length
+            for j in range(sides):
+                for k,y in ((j,along),(j+1,along),(j+1,end),(j,end)):
+                    fig_uv['Fig_Bark'].append((k/sides,y))
+            along=end
+    def spray(start,azimuth,count,low=False):
+        # One terminal extension with two alternating ranks of folded,
+        # pointed leaves. Store the midrib coordinate for the game shader.
+        shoot=Vector((cos(azimuth),sin(azimuth),rng.uniform(-.75,.25)))*.27
+        bud=start+shoot
+        branch([start,bud],[.007,.003],4)
+        tone=rng.uniform(.66,1.13)
+        for j in range(count):
+            t=(j+.5)/count
+            p=start+shoot*t
+            a=azimuth+(-1 if j%2 else 1)*rng.uniform(.92,1.67)*(1-.49*t)
+            direction=Vector((cos(a),sin(a),rng.uniform(-1.46,.197) if low else rng.uniform(-1.14,.56))).normalized()
+            across=Vector((-sin(a),cos(a),rng.uniform(-.545,.545))).normalized()
+            length=rng.uniform(.182,.31) if low else rng.uniform(.224,.39)
+            w=across*length*rng.uniform(.212,.298)
+            axis=direction*length
+            bow=Vector((0,0,length*.134))
+            shoulder=p+.34*axis+.77*bow
+            waist=p+.702*axis+.63*bow
+            tip=p+axis-.43*bow
+            points=[p,shoulder-w,shoulder+bow*.43,shoulder+w,
+                    waist-.79*w,waist+bow*.36,waist+.79*w,tip]
+            put('Fig_Leaf',[tuple(q) for q in points],
+                [(0,1,2),(0,2,3),(1,4,5),(1,5,2),(2,5,6),(2,6,3),(4,7,5),(5,7,6)])
+            young=rng.random()<.17
+            base=(.208,.287,.047) if young else (.081,.169,.037)
+            value=tone*rng.uniform(.75,1.26)
+            for u,v in [(.5,0),(0,.34),(.5,.34),(1,.34),(.105,.7),(.5,.7),(.895,.7),(.5,1)]:
+                fig_uv['Fig_Leaf'].append((u,v))
+                fig_tint['Fig_Leaf'].append(tuple(c*value*(.64+.42*v) for c in base)+(1,))
     bend=origin+Vector((.314,.192,2.716))
     branch([origin,origin+Vector((-.047,.026,.466)),origin+Vector((.163,.087,1.526)),bend,
             bend+Vector((-.486,.42,1.314)),bend+Vector((-.765,.08,2.32))],
@@ -361,6 +403,8 @@ def forecourt_fig():
         v=rng.uniform(.39,1.57)
         elbow=bend+ray*(length*.47)+Vector((0,0,v*.644))
         tip=bend+ray*length+Vector((0,0,v))
+        if j==8:
+            tip+=Vector((-.86,-.32,.48))
         branch([bend,elbow,tip],[.205,.103,.031],9)
         for k in range(5):
             t=ang+1.79*k
@@ -374,21 +418,120 @@ def forecourt_fig():
                     branch([v,v+Vector((.021,.053,-drop*.55)),v+Vector((.05,.026,-drop))],
                            [.018,.011,.004],4)
             for group in range(6):
-                a=group*2.4
-                start=end+Vector((.491*cos(a),.485*sin(a),rng.uniform(-.186,.344)))
-                for n in range(12):
-                    b=2.4*n+ang
-                    base=start+Vector((.249*cos(b),.224*sin(b),rng.uniform(-.258,.217)))
-                    direction=Vector((cos(b),sin(b),rng.uniform(-.82,.48)))
-                    span=Vector((-sin(b),cos(b),.13))
-                    length_leaf=rng.uniform(.203,.399)
-                    axis=direction*length_leaf
-                    w=span*length_leaf*.281
-                    fold=Vector((0,0,.026))
-                    pts=[base,base+axis*.41-w,base+axis*.435+fold,base+axis*.41+w,
-                         base+axis-Vector((0,0,.048))]
-                    tint='Shoot' if n in (0,5,7) and k%2==0 else 'Leaf'
-                    put('Fig_'+tint,[tuple(p) for p in pts],[(0,1,2),(0,2,3),(2,1,4),(3,2,4)])
+                a=group*2.4+ang
+                twig=end+Vector((.264*cos(a),.263*sin(a),rng.uniform(-.14,.243)))
+                branch([end,twig],[.011,.006],4)
+                spray(twig,a,6)
+    # Rooted runner on the cut stone quay. The outer fork is supported
+    # by its own fused props, leaving the upper pavement under the limb.
+    join=Vector((23.764,20.942,3.482))
+    branch([bend,Vector((20.85,20.56,3.171)),Vector((21.56,20.862,3.427)),
+            Vector((22.44,21.18,3.49)),join,Vector((24.227,21.67,3.436)),
+            Vector((24.706,21.963,3.263)),Vector((25.355,22.328,3.554)),
+            Vector((26.628,22.702,3.87)),Vector((27.18,22.86,4.062))],
+           [.303,.277,.207,.238,.304,.219,.154,.112,.085,.028],13)
+    branch([join,Vector((23.51,21.978,3.662)),Vector((22.941,22.483,3.914)),
+            Vector((22.611,22.803,3.666))],[.197,.161,.103,.025],10)
+    # A thick centre with independent winding flutes, never a solid wall
+    # of identical vertical hanging roots.
+    def core(t):
+        # The root stays on the low side of the parapet and outside
+        # the flower ledge. It turns back into the parent fork above eye level.
+        reach=.53+.291*t-.821*max(0,(t-.754)/.246)**1.36
+        return Vector((24.025+.174*sin(6.1*t)-.218*t+reach,
+                       20.31+.093*sin(8*t)+.522*t,LOW-.032+t*(3.517-LOW)))
+    branch([core(i/12) for i in range(13)],
+           [.271,.198,.169,.165,.161,.142,.146,.133,.154,.146,.18,.219,.243],11)
+    for j in range(13):
+        a=2*pi*j/13
+        chain=[]
+        radii=[]
+        width=rng.uniform(.032,.082)
+        for k in range(16):
+            t=k/15
+            phi=a+.47*sin(7*t+a)+.56*t
+            flare=(1-t)**10
+            span=.191+.056*cos(t*15+a)+.271*flare+.063*t**5
+            chain.append(core(t)+Vector((span*cos(phi),span*sin(phi),0)))
+            radii.append(width*(.94+.129*cos(t*9)+.62*flare+.32*t**6))
+        branch(chain,radii,6)
+    box(None,24.058,25.021,19.987,20.966,LOW,2.49,True)
+    for j in range(8):
+        # A second strand takes an independent path into the old masonry.
+        x=rng.uniform(.096,.238)
+        phase=rng.uniform(0,2*pi)
+        branch([core(k/12)+Vector((.117*cos(phase+k*.36),x+.124*sin(phase+k*.51),0))
+                for k in range(13)],[.047,.064,.049,.048,.036,.032,.029,.03,.041,.047,.059,.061,.073],6)
+    # A few slim aerial roots have yet to fuse. Leave daylight between
+    # them; the little tendrils end at different heights above the paving.
+    for n in range(7):
+        reach=.324+.068*n
+        a=1.7*n
+        for m in range(2):
+            pts=[]
+            for k in range(10):
+                t=k/9
+                right=reach*sin(pi*t)**.8*min(1,.24+t*t*2.6)
+                pts.append(core(t)+Vector((right*.94+.04*cos(9*t+a)+.041*m,
+                                            right*.541+.108+.062*m+.035*cos(7*t+a),0)))
+            branch(pts,[.061,.058,.041,.039,.037,.031,.029,.026,.03,.046] if m==0 else
+                       [.027,.024,.021,.017,.016,.016,.014,.011,.019,.023],5)
+    for j in range(19):
+        a=j*2.399
+        anchor=join.lerp(Vector((24.227,21.67,3.436)),rng.uniform(.42,.88))
+        anchor+=Vector((rng.uniform(-.03,.03),0,-.069))
+        last=rng.uniform(.489,2.557)
+        for count in range(rng.randint(2,4)):
+            p=anchor+Vector((.04*count,0,0))
+            d=last*rng.uniform(.66,1.24)
+            branch([p,p+Vector((.039*cos(a),.038*sin(a),-d*.34)),
+                    p+Vector((.043*sin(a),.015,-d*.68)),
+                    p+Vector((.023,-.017,-d))],[.019,.015,.009,.003],4)
+    # Spur, tip of the spur, reach and number of sprays. Keep a gap above
+    # the curved transom, between two distinct lobes of the crown.
+    for start,tip,reach,count in [
+        ((22.44,21.18,3.49),(21.587,22.594,2.907),.86,10),
+        ((23.51,21.978,3.662),(21.161,22.731,2.945),.78,11),
+        ((22.941,22.483,3.914),(21.886,22.803,3.895),.72,9),
+        ((24.227,21.67,3.436),(24.881,22.194,3.015),.71,10),
+        ((24.706,21.963,3.263),(24.962,21.826,3.486),.67,9),
+        ((25.355,22.328,3.554),(25.769,22.084,3.834),.69,8),
+        ((26.628,22.702,3.87),(27.18,22.86,4.062),.77,11),
+        ((26.628,22.702,3.87),(28.216,22.776,3.15),.84,12),
+        ((27.18,22.86,4.062),(27.672,23.192,3.114),.762,11)]:
+        start=Vector(start)
+        tip=Vector(tip)
+        branch([start,start.lerp(tip,.55)+Vector((0,.081,.127)),tip],[.073,.048,.023],6)
+        for j in range(count):
+            a=j*2.4
+            side=Vector((cos(a),sin(a),rng.uniform(-.82,.44)))
+            end=tip+side*reach*rng.uniform(.51,1)
+            elbow=tip.lerp(end,.638)+Vector((0,0,.108))
+            branch([tip,elbow,end],[.026,.014,.006],4)
+            for m in (-1,1):
+                base=elbow.lerp(end,.44+.31*m)
+                spray(base,a+.94*m,7,True)
+
+def clock_clearance():
+    """Keep the dial legible from both street levels, at walking eye height."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    trees=[BVHTree.FromPolygons(*parts[name]) for name in ('Fig_Bark','Fig_Leaf')]
+    for zone,x,y,z in [('terrace',22.65,18.94,1.62),('square',27.277,17.142,LOW+1.62),
+                       ('street',27.412,21.587,LOW+1.62)]:
+        hidden=0
+        total=0
+        for dx in [-.08,0,.08]:
+            eye=Vector((x+dx,y,z))
+            for row in range(-10,11):
+                for col in range(-10,11):
+                    if row*row+col*col>100:continue
+                    ray=Vector((CX+.118*col,CY-5.36,RIDGE+.118*row))-eye
+                    total+=1
+                    if any(tree.ray_cast(eye,ray.normalized(),ray.length)[0] is not None for tree in trees):
+                        hidden+=1
+        print('Fig clearance',zone,hidden,total,flush=True)
+        assert hidden==0,zone
 
 def arcade_return():
     global ZONE
@@ -613,6 +756,23 @@ def bow_details():
         bar('Plaster',rim(a,1.46),rim(b,1.46),.056)
         if j%2==0:
             bar('Dark',rim(a,1.362),rim(a,1.474),.009,6)
+    # A masonry backing continues behind the upper half of the dial.
+    # Hide the dial in the clay review without leaving a floating hoop.
+    bar('Plaster',(CX,28.962,5.32),(CX,29.754,5.32),1.428,48)
+    # Sun blinds in individual bays, clear of the central river view.
+    # Fabric ribs are behind the steel, raised to different heights.
+    for j,hem in ((2,2.146),(3,2.416),(6,2.574),(11,2.234),(12,1.862),(14,2.722)):
+        a=-pi/2+j*pi/16+.036
+        b=-pi/2+(j+1)*pi/16-.018
+        p,q=polar(4.727,a),polar(4.727,b)
+        bar('Wood',(*p,3.043),(*q,3.043),.056)
+        for k in range(8):
+            r=4.722+.019*(k%2)
+            s=a+(b-a)*k/8
+            t=a+(b-a)*(k+1)/8
+            edge('Ceiling',polar(r,s),polar(9.463-r,t),.011,hem,3.049)
+        bar('Dark',(*p,hem),(*q,hem),.016)
+        bar('Wood',(*q,hem-.242),(*q,hem+.153),.009,5)
     # Anchor the outer rail in concrete at each landing. The outer
     # edge remains outside the swept body of the walking controller.
     for j,drop in [(0,0),(13,6),(33,18),(48,24)]:
@@ -1056,6 +1216,138 @@ def quay_trades():
         disk('Porcelain',29.957,p,1.376,.034,.008,12)
         disk('Brass',29.859,p,1.541,.014,.068,8)
 
+def clock_headhouse():
+    """Alternate silhouette study. Enclosed stair head over the east
+    truss, connected to the centre of the dial by an enclosed drive.
+    Roof access has not yet been opened to the player."""
+    global ZONE
+    ZONE='WestPlatform'
+    start={m:len(data[0]) for m,data in parts.items()}
+    box('Plaster',25.816,29.112,32.764,38.681,5.205,7.968)
+    box('Plaster',25.718,29.281,32.667,38.827,7.815,8.108)
+    box('Plaster',25.634,29.358,32.57,38.894,8.109,8.181)
+    for x in (25.967,26.894,27.818,28.747):
+        box('Plaster',x-.096,x+.096,32.531,32.864,5.262,8.209)
+        box('Plaster',x-.124,x+.124,32.493,32.786,8.166,8.371)
+    for j in range(3):
+        x=26.122+.927*j
+        box('Dark',x,x+.608,32.731,32.799,5.711,7.658)
+        for k in range(10):
+            z=5.746+k*.189
+            box('Jade',x,x+.607,32.641,32.804,z,z+.046)
+    for j in range(3):
+        y=33.42+j*1.682
+        box('Dark',29.066,29.152,y,y+1.08,5.857,7.297)
+        for s in (0,.519,1.031):
+            box('Jade',29.129,29.24,y+s,y+s+.05,5.857,7.323)
+        box('Plaster',29.066,29.392,y-.114,y+1.214,7.292,7.417)
+    box('Plaster',24.212,25.01,29.011,33.69,5.187,5.956)
+    box('Plaster',24.191,25.892,33.212,34.013,5.173,6.121)
+    box('Plaster',24.066,25.128,29.071,33.57,5.91,6.092)
+    for j in range(4):
+        x=25.875+j*.745
+        box('Plaster',x,x+.739,38.629,39.762+j*.159,5.311,7.47-j*.419)
+    # Service ladder on the rear wall, off the skyline.
+    for y in (36.7,37.272):
+        bar('Dark',(25.401,y,5.24),(25.401,y,8.667),.032)
+        for z in (5.631,7.721,8.047):
+            bar('Dark',(25.401,y,z),(25.872,y,z),.022)
+    for j in range(12):
+        z=5.509+j*.254
+        bar('Dark',(25.399,36.7,z),(25.399,37.272,z),.021)
+    if '--headhouse' not in sys.argv:
+        # Leave the circular coping above the silhouette of the rear wing.
+        # Shorten the stair head about its bearing level. Carry the drive
+        # all the way back to the gearbox on the new line.
+        for m,(verts,_) in parts.items():
+            for i in range(start.get(m,0),len(verts)):
+                x,y,z=verts[i]
+                verts[i]=(x,y+.735*min(1,max(0,(y-29.82)/2.6)),5.29+.839*(z-5.29))
+
+def landing_portico():
+    """The west approach is covered from the head of the stair to the gate.
+    The apron folds round two bays only, leaving the clock and lower street
+    open. Its sea-facing piers straddle the retaining wall and the stairs.
+    """
+    global ZONE
+    ZONE='WestPlatform'
+    # Extend the existing eyebrow out to the landing. Haunched beams run
+    # both along and across the pier line, picking up the curve tangentially.
+    box('Plaster',17.061,18.395,34.001,51.973,3.46,3.729)
+    box('Plaster',17.053,17.49,34.001,51.973,3.664,4.119)
+    box('Plaster',16.942,17.541,34.001,51.973,4.076,4.201)
+    box('Dark',17.018,17.183,34.001,51.973,3.429,3.476)
+    # No column between the two sides of the public door (38.23..40.81).
+    posts=(34.14,35.638,41.762,45.078,48.351,51.489)
+    for i,y in enumerate(posts):
+        x=17.401
+        for m,w,h,k in [('Plaster',.173,.072,3.19),('Stone',.213,0,.518),
+                        ('Plaster',.226,.493,.602),('Plaster',.204,2.81,3.034),
+                        ('Plaster',.226,3.026,3.417)]:
+            box(m,x-w,x+w,y-w,y+w,h,k)
+        box(None,x-.217,x+.217,y-.217,y+.217,0,3.47,True)
+        box('Plaster',x-.186,WEST-.182,y-.171,y+.171,3.245,3.488)
+        box('Dark',x+.041,WEST-.164,y-.097,y+.097,3.198,3.249)
+        for side in (-1,1):
+            if (side<0 and not i) or (side>0 and i==len(posts)-1):continue
+            q=y+side*.756
+            bar('Plaster',(x,y,2.786),(x,q,3.466),.16,8)
+        # Small round rainwater pipe tucked against every other pier.
+        if i%2:
+            bar('Dark',(x-.213,y+.112,.057),(x-.213,y+.112,3.549),.041)
+            for h in (.679,2.678):
+                bar('Brass',(x-.213,y+.112,h),(x-.213,y+.112,h+.049),.048)
+    for a,b in zip(posts,posts[1:]):
+        box('Plaster',17.222,17.59,a,b,3.289,3.511)
+        box('Plaster',17.142,17.249,a+.158,b-.158,3.114,3.348)
+        # Gaps between the balusters frame the river for arriving passengers.
+        box('Plaster',17.132,17.369,a,b,4.591,4.687)
+        for j in range(11):
+            y=a+(b-a)*j/11
+            box('Plaster',17.168,17.319,y,y+.092,4.186,4.62)
+    # Return towards the clock. Arc divisions align with the existing ribs.
+    for i in range(12):
+        a=-pi/2+i*pi/48
+        b=a+pi/48
+        for ri,ro,h,k in [(5.069,7.56,3.462,3.724),(7.272,7.574,3.616,4.121),
+                          (7.213,7.669,4.091,4.209),(7.039,7.399,3.266,3.499)]:
+            sector('Plaster',ri,ro,a,b,h,k)
+        sector('Dark',7.429,7.586,a,b,3.421,3.478)
+        sector('Plaster',7.24,7.463,a,b,4.594,4.689)
+        sector('Plaster',7.296,7.41,a,a+.014,4.174,4.611)
+        if i in (0,5,11):
+            sector('Plaster',5.036,7.474,a,b,3.218,3.492)
+    sector('Plaster',5.22,7.551,-pi/4-.024,-pi/4,3.461,4.105)
+    sector('Plaster',5.222,7.634,-pi/4-.032,-pi/4+.004,4.086,4.205)
+    sector('Plaster',5.226,7.47,-pi/4-.028,-pi/4,4.594,4.689)
+    for j in range(6):
+        r=5.283+.399*j
+        sector('Plaster',r,r+.093,-pi/4-.025,-pi/4,4.171,4.621)
+    for h in (3.52,3.99):
+        sector('Plaster',5.243,7.523,-pi/4-.014,-pi/4+.003,h,h+.066)
+    # From below, these two supports have real foundations on the quay.
+    # Radius 7.35 clears the 7 m stair sweep, including the plinth.
+    for i in (5.43,11.43):
+        a=-pi/2+i*pi/48
+        x,y=polar(7.35,a)
+        for m,w,h,k in [('Plaster',.171,LOW,3.36),('Stone',.219,LOW,-2.64),
+                        ('Plaster',.225,-2.66,-2.542),('Plaster',.224,-.25,.11),
+                        ('Plaster',.216,2.811,3.099),('Plaster',.233,3.057,3.418)]:
+            box(m,x-w,x+w,y-w,y+w,h,k)
+        box(None,x-.219,x+.219,y-.219,y+.219,LOW,3.403,True)
+        for t in (-.104,.104):
+            if a+t> -pi/4:continue
+            q=polar(7.3,a+t)
+            bar('Plaster',(x,y,2.767),(*q,3.44),.151,8)
+        bar('Dark',(x+.08,y+.08,3.194),(*polar(5.063,a),3.264),.066)
+    # Warm pendants under the covered landing. The existing lamp material
+    # supplies their glow, with no extra realtime lights or shadow passes.
+    for i in (2.611,8.52):
+        x,y=polar(6.036,-pi/2+i*pi/48)
+        bar('Dark',(x,y,3.013),(x,y,3.575),.022)
+        bar('Dark',(x,y,2.99),(x,y,3.118),.215,16)
+        bar('Lamp',(x,y,2.928),(x,y,2.993),.149,16)
+
 def ferry_verandah():
     """Join the curve to the public door and open the west wall of the gallery."""
     global ZONE
@@ -1374,6 +1666,33 @@ def export(folder,stem='JiangwanFerry'):
                 for idx in poly.loop_indices:
                     v=mesh.vertices[mesh.loops[idx].vertex_index].co
                     uv.data[idx].uv=(v[1 if axis==0 else 0],v[1 if axis==2 else 2])
+        if name=='Fig_Bark':
+            assert len(fig_uv[name])==len(mesh.loops)
+            for poly in mesh.polygons:poly.use_smooth=True
+            for i,coord in enumerate(fig_uv[name]):uv.data[i].uv=coord
+            # Bark at the junction of independent aerial roots otherwise
+            # receives the same ambient light as an exposed tip.
+            from mathutils.bvhtree import BVHTree
+            tree=BVHTree.FromPolygons(verts,faces)
+            tint_layer=mesh.color_attributes.new(name='RootShade',type='BYTE_COLOR',domain='POINT')
+            for v in mesh.vertices:
+                n=v.normal
+                a=n.orthogonal().normalized()
+                b=n.cross(a)
+                start=v.co+n*.001
+                light=0
+                for k in range(12):
+                    t=2.39996*k
+                    u=(k+.5)/12
+                    ray=n*math.sqrt(u)+(a*cos(t)+b*sin(t))*math.sqrt(1-u)
+                    d=tree.ray_cast(start,ray,.304)[3]
+                    light+=1 if d is None else d/.304
+                tint_layer.data[v.index].color=(.212+.788*light/12,)*3+(1,)
+        if name=='Fig_Leaf':
+            assert len(fig_tint[name])==len(verts)==len(fig_uv[name])
+            tint_layer=mesh.color_attributes.new(name='Growth',type='BYTE_COLOR',domain='POINT')
+            for i,col in enumerate(fig_tint[name]):tint_layer.data[i].color=col
+            for loop in mesh.loops:uv.data[loop.index].uv=fig_uv[name][loop.vertex_index]
         if name=='Shop_Counter':tint(mesh)
         mesh.materials.append(finishes[name.split('_')[1]])
         obj=bpy.data.objects.new(name,mesh)
@@ -1397,6 +1716,9 @@ if __name__=='__main__':
     quay_trades()
     forecourt_fig()
     ferry_verandah()
+    clock_clearance()
+    if '--portico' not in sys.argv:clock_headhouse()
+    if '--headhouse' not in sys.argv:landing_portico()
     hall()
     ticket_hall()
     export(Path(sys.argv[sys.argv.index('--')+1]))

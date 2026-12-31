@@ -178,8 +178,13 @@ public sealed partial class IceRoomWalk
 
     // Free volume above a 13 cm wheel hub, including the 90-degree
     // pivot turns. Follow the ground under all four wheel positions.
-    static bool Handcart(){
-        Vector3[] route={
+    static bool Handcart(bool west){
+        // Same four wheel checks and 0.78 x 1.26 m envelope on both levels.
+        var route=west?new[]{
+            new Vector3(16.47f,0,32.92f),new Vector3(16.47f,0,34.96f),
+            new Vector3(18.285f,0,34.96f),new Vector3(18.285f,0,39.52f),
+            new Vector3(21.292f,0,39.52f)
+        }:new[]{
             new Vector3(16.46f,0,11.08f),new Vector3(18.6f,0,11.08f),
             new Vector3(38.6f,-1.68f,11.08f),new Vector3(40.6f,-1.68f,11.08f),
             new Vector3(40.6f,-1.68f,13.32f),new Vector3(40.6f,-3.36f,33.32f),
@@ -187,7 +192,7 @@ public sealed partial class IceRoomWalk
             new Vector3(32.77f,-3.36f,47.46f),new Vector3(27.82f,-3.36f,47.46f)
         };
         int total=0;
-        Quaternion heading=Quaternion.LookRotation(Vector3.right);
+        Quaternion heading=Quaternion.LookRotation(west?Vector3.forward:Vector3.right);
         for(int i=1;i<route.Length;i++){
             var delta=route[i]-route[i-1];
             delta.y=0;
@@ -212,7 +217,7 @@ public sealed partial class IceRoomWalk
             }
             heading=facing;
         }
-        Debug.Log($"ICE_CART {total}");
+        Debug.Log((west?"ICE_CART west ":"ICE_CART ")+total);
         return true;
     }
 
@@ -455,6 +460,10 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(node.frame=="terrace" || node.frame=="crown"){
+                    if(!StreetPlate(cam,rt,node.frame,node.heading,node.tilt,true)){Application.Quit(77);yield break;}
+                    pics++;
+                }
                 if(node.frame=="wharf" && !WalkCounters(cam,rt,ref pics)){
                     Debug.LogError("Blocked counter pass");Application.Quit(73);yield break;
                 }
@@ -473,10 +482,11 @@ public sealed partial class IceRoomWalk
                     transform.rotation=Quaternion.Euler(-13.4f,-18.56f,0);
                     pavement.Preview(false);
                     if(!CheckPierView(cam,rt,"square") || !Capture(cam,rt,"ferry-square") ||
+                       !StreetPlate(cam,rt,"square",-18.56f,-13.4f,true) ||
                        !ApproachLevel(lip) || !ApproachLevel(p)){
                         Application.Quit(70);yield break;
                     }
-                    pics+=2;
+                    pics+=3;
                     if(!SquareWalk(cam,rt,ref pics)){Application.Quit(72);yield break;}
                 }
                 pics++;
@@ -489,10 +499,11 @@ public sealed partial class IceRoomWalk
         Destroy(rt);
         if(!FerrySupport()){Application.Quit(54);yield break;}
         if(!PassPair("upper",new Vector3(17.9f,0,39.52f),new Vector3(21.55f,0,39.52f),.86f) ||
+           !PassPair("canopy",new Vector3(18.284f,0,34.86f),new Vector3(18.284f,0,42.32f),.749f) ||
            !PassPair("lower",new Vector3(27.63f,-3.36f,47.46f),new Vector3(31.43f,-3.36f,47.46f),.86f) ||
            !PassPair("flight",new Vector3(27.82f,0,37),new Vector3(27.82f,-1.68f,40.6f),.86f) ||
            !PassPair("square",new Vector3(24.6f,-3.36f,24.091f),new Vector3(24.6f,-1.68f,26.971f),.728f) ||
-           !Handcart()){Application.Quit(60);yield break;}
+           !Handcart(false) || !Handcart(true)){Application.Quit(60);yield break;}
         if(!CheckFerryTour()){Application.Quit(53);yield break;}
         Debug.Log($"ICE_FERRY_OK {pics} {steps}");
         Application.Quit();

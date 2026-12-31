@@ -39,6 +39,9 @@ Shader "Nanhui/JiangwanRender" {
                 half3 N=normalize(i.n);
                 float2 d=p.xz-float2(24.6,34);
                 float u=p.z<34?5*atan2(d.x,-d.y):p.z*sign(d.x);
+                // A radial wall has constant polar angle. Use the radius for
+                // its local coordinate to avoid stripes across the end cap.
+                if(p.z<34 && abs(dot(d,N.xz))<.48*length(d))u=length(d);
                 if(p.z>=34 && abs(N.z)>.62)u=p.x;
                 float2 uv=abs(N.y)>.78?p.xz:float2(u,p.y);
                 // The three projections retain mip filtering through corners.

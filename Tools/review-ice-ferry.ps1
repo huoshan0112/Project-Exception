@@ -13,9 +13,10 @@ $time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |FIG |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
+   @($rows -match '^ICE_FIG [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_HOUSE [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_STUDIO_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
@@ -47,10 +48,13 @@ if($Studio){
     $views='arch','counter','well','light','table','up','stair','turn','gallery','down','office','room','tower','window','lane','back'
 }else{
     if(!($rows -match '^ICE_PAIR upper 105$') -or
+       !($rows -match '^ICE_PAIR canopy 214$') -or
+       @($rows -match '^ICE_PLATE (terrace|crown|square) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 3 -or
        !($rows -match '^ICE_PAIR lower 109$') -or
        !($rows -match '^ICE_PAIR flight 114$') -or
        !($rows -match '^ICE_PAIR square 96$') -or
        !($rows -match '^ICE_CART 817$') -or
+       !($rows -match '^ICE_CART west [1-9][0-9]{2}$') -or
        @($rows -match '^ICE_FERRY_PATH [01] [0-9]+ [0-9]+ ').Count -ne 2 -or
        @($rows -match '^ICE_FERRY_SIGHT [01] (gallery|chairs) True$').Count -ne 4 -or
        !($rows -match '^ICE_FERRY_SUPPORT [1-9][0-9]{4,} 63$') -or
@@ -60,12 +64,12 @@ if($Studio){
        !($rows -match '^ICE_PIER_COMPARE verandah 0 [01] 0 0 [1-9][0-9]{3,}$') -or
        !($rows -match '^ICE_STALL_WALK 3 8$') -or
        !($rows -match '^ICE_COUNTER [1-9][0-9]+$') -or
-       !($rows -match '^ICE_FERRY_OK 25 [1-9][0-9]+$')){
+       !($rows -match '^ICE_FERRY_OK 28 [1-9][0-9]+$')){
         throw "Check the high and low entrances in $log"
     }
     $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
            'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street','square','verandah',
-           'breakfast','fruit','watch','service'
+           'breakfast','fruit','watch','service','terrace-clay','crown-clay','square-clay'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}

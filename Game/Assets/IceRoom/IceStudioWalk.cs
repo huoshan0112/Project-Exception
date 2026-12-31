@@ -107,7 +107,7 @@ public sealed partial class IceRoomWalk
 
     // Review the frontage from real player positions, before revealing
     // the shop names. Do not mutate shared assets or alter the live route.
-    bool StreetPlate(Camera cam,RenderTexture rt,string view,float yaw,float pitch){
+    bool StreetPlate(Camera cam,RenderTexture rt,string view,float yaw,float pitch,bool pier=false){
         var rotation=transform.rotation;
         var saved=new System.Collections.Generic.Dictionary<Renderer,Material[]>();
         var text=new System.Collections.Generic.List<Renderer>();
@@ -116,7 +116,7 @@ public sealed partial class IceRoomWalk
             SetLook(0);
             transform.rotation=Quaternion.Euler(pitch,yaw,0);
             pavement.Preview(false);
-            if(!Capture(cam,rt,"studio-"+view))return false;
+            if(!pier && !Capture(cam,rt,"studio-"+view))return false;
             var sample=GameObject.Find("Lingnan").transform;
             var stone=sample.GetComponentsInChildren<MeshRenderer>();
             foreach(var m in stone)
@@ -134,8 +134,14 @@ public sealed partial class IceRoomWalk
                 if(r && r.enabled){text.Add(r);r.enabled=false;}
             }
             foreach(var m in stone){
-                if(!m.enabled || m.forceRenderingOff || m.bounds.max.y<.15f ||
-                   m.bounds.min.x>16 || m.bounds.max.x< -16 || m.bounds.min.z>16)continue;
+                if(!m.enabled || m.forceRenderingOff)continue;
+                var b=m.bounds;
+                if(pier){
+                    if(b.max.x<10 || b.min.x>44 || b.max.z<11 || b.min.z>53 || b.max.y< -3.32f)continue;
+                    if(m.name.StartsWith("Clock_",System.StringComparison.Ordinal)){
+                        text.Add(m);m.enabled=false;continue;
+                    }
+                }else if(b.max.y<.15f || b.min.x>16 || b.max.x< -16 || b.min.z>16)continue;
                 if(m.name=="Raised characters"){text.Add(m);m.enabled=false;continue;}
                 var materials=m.sharedMaterials;
                 bool opaque=false;
@@ -148,7 +154,7 @@ public sealed partial class IceRoomWalk
             }
             Debug.Log($"ICE_PLATE {view} {saved.Count} {text.Count}");
             Debug.Log($"ICE_CAMERA {view} {cam.transform.position:F3} {yaw} {pitch} {cam.fieldOfView:F1}");
-            return saved.Count>20 && text.Count>0 && Capture(cam,rt,"studio-"+view+"-clay");
+            return saved.Count>20 && text.Count>0 && Capture(cam,rt,(pier?"ferry-":"studio-")+view+"-clay");
         }finally{
             foreach(var kv in saved)kv.Key.sharedMaterials=kv.Value;
             foreach(var m in text)m.enabled=true;

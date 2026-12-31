@@ -21,7 +21,16 @@ sealed partial class IceDistrict
                         throw new InvalidOperationException("Missing stall colours");
                     r.sharedMaterial=counter;
                     Debug.Log($"ICE_COUNTER {mesh.GetIndexCount(0)/3}");
+                }else if(r.name=="Fig_Bark")r.sharedMaterial=bark;
+                else if(r.name=="Fig_Leaf"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        throw new InvalidOperationException("Missing fig leaf colours");
+                    r.sharedMaterial=leaves;
+                    Debug.Log($"ICE_FIG {mesh.GetIndexCount(0)/3}");
                 }else if(r.name=="Clock_Porcelain")r.sharedMaterial=dial;
+                else if(kind=="FERRY" && finish=="Jade" &&
+                        (r.name=="Bow_Jade" || r.name=="FerryTrim_Jade" ||
+                         r.name=="WestPlatform_Jade" || r.name=="CurvedSteps_Jade"))r.sharedMaterial=steel;
                 else if(finish=="Glass"){
                     r.sharedMaterial=kind=="FERRY"?oldGlass:panes;
                     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;

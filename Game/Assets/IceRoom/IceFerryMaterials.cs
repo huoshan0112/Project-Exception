@@ -2,7 +2,7 @@ using UnityEngine;
 
 sealed partial class IceDistrict
 {
-    Material aggregate, oldGlass, dial, counter, house;
+    Material aggregate, oldGlass, dial, counter, house, bark, leaves, steel;
     Texture2D grain;
 
     void FerryMaterials(){
@@ -46,6 +46,15 @@ sealed partial class IceDistrict
         counter.SetTexture("_Grain",grain);
         house=new Material(Resources.Load<Shader>("JiangwanHouse"));
         house.SetTexture("_Grain",grain);
+        bark=new Material(Resources.Load<Shader>("JiangwanFig"));
+        bark.SetTexture("_Grain",grain);
+        leaves=new Material(bark);
+        leaves.SetFloat("_Foliage",1);
+        leaves.SetFloat("_Cull",0);
+        steel=new Material(finishes["Jade"]);
+        steel.SetColor("_BaseColor",new Color(.167f,.237f,.212f,1));
+        steel.SetFloat("_Smoothness",.34f);
+        steel.SetFloat("_Metallic",.21f);
     }
     void ReleaseFerryMaterials(){
         if(grain)Object.Destroy(grain);
@@ -54,5 +63,8 @@ sealed partial class IceDistrict
         if(dial)Object.Destroy(dial);
         if(counter)Object.Destroy(counter);
         if(house)Object.Destroy(house);
+        if(leaves)Object.Destroy(leaves);
+        if(bark)Object.Destroy(bark);
+        if(steel)Object.Destroy(steel);
     }
 }
