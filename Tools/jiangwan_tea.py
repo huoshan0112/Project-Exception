@@ -301,45 +301,7 @@ def lunch():
         box('Wood',-13.102,-12.994,y-.524,y+.524,1.374,2.422)
         box('Canvas',-12.993,-12.975,y-.448,y+.448,1.432,2.354)
         box('Dark',-12.974,-12.962,y-.369,y+.369,1.511,2.268)
-    fern(A+.63,D-.67,0,1.39,31)
-    fern(A+1.29,D-.46,0,.772,55)
-    fern(A+.411,D-1.31,0,.669,66)
     box(None,A+.18,A+1.464,D-1.493,D-.17,0,.841,True)
-
-
-def fern(x,y,z,scale,seed):
-    # Tapered, folded green blades grow from a terracotta pot. Keep ribs
-    # and rims in mesh, without alpha-tested strips or animated shadows.
-    import random
-    rng=random.Random(seed)
-    sides=20
-    for i in range(sides):
-        a,b=i*2*pi/sides,(i+1)*2*pi/sides
-        def corner(r,t,h):
-            return x+r*scale*cos(t),y+r*scale*sin(t),z+h*scale
-        for r,h,R,H,finish in [(.16,0,.24,.347,'Rose'),(.24,.347,.258,.354,'Wood'),
-                                (.258,.354,.258,.401,'Rose'),(.258,.401,.208,.401,'Canvas'),
-                                (.208,.401,.206,.358,'Wood')]:
-            g.put('Pots_'+finish,[corner(r,a,h),corner(r,b,h),corner(R,b,H),corner(R,a,H)],[(0,1,2,3)])
-    bar('Ink',(x,y,z+.34*scale),(x,y,z+.37*scale),.208*scale,20)
-    for j in range(19):
-        t=j*2.4
-        length=scale*rng.uniform(.62,1.04)
-        rise=length*(.45+.68*j/19)
-        reach=length*(.77-.51*j/19)
-        points=[]
-        faces=[]
-        for k in range(9):
-            s=k/8
-            w=(.004+.084*sin(pi*s)**.66)*length
-            for offset in (-1,0,1):
-                d=reach*s+.059*scale
-                h=rise*(1.66*s-.76*s*s)+length*.11*sin(pi*s)+abs(offset)*w*.29
-                points.append((x+d*cos(t)-w*offset*sin(t),y+d*sin(t)+w*offset*cos(t),z+.354*scale+h))
-            if k:
-                a=(k-1)*3
-                faces.extend([(a,a+3,a+4,a+1),(a+1,a+4,a+5,a+2)])
-        g.put('Fern_'+('Leaf' if j%4 else 'Shoot'),points,faces)
 
 
 def accounts():
@@ -383,4 +345,6 @@ if __name__=='__main__':
     wing_shell()
     dogleg()
     lunch()
-    g.export(Path(sys.argv[sys.argv.index('--')+1]),'JiangwanTea')
+    import jiangwan_court
+    paint=jiangwan_court.fit(A,B,C,D,TEA,TOP)
+    g.export(Path(sys.argv[sys.argv.index('--')+1]),'JiangwanTea',paint)

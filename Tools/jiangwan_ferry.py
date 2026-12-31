@@ -1634,7 +1634,7 @@ def bake_trades():
         print('Baked counter',len(mesh.vertices),'vertices',len(mesh.loop_triangles),'triangles')
     return tint
 
-def export(folder,stem='JiangwanFerry'):
+def export(folder,stem='JiangwanFerry',court=None):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder.mkdir(parents=True,exist_ok=True)
@@ -1694,6 +1694,7 @@ def export(folder,stem='JiangwanFerry'):
             for i,col in enumerate(fig_tint[name]):tint_layer.data[i].color=col
             for loop in mesh.loops:uv.data[loop.index].uv=fig_uv[name][loop.vertex_index]
         if name=='Shop_Counter':tint(mesh)
+        if name=='Court_Wood':court(mesh)
         mesh.materials.append(finishes[name.split('_')[1]])
         obj=bpy.data.objects.new(name,mesh)
         bpy.context.scene.collection.objects.link(obj)

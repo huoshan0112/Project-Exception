@@ -21,7 +21,16 @@ sealed partial class IceDistrict
                         throw new InvalidOperationException("Missing stall colours");
                     r.sharedMaterial=counter;
                     Debug.Log($"ICE_COUNTER {mesh.GetIndexCount(0)/3}");
-                }else if(r.name=="Fig_Bark")r.sharedMaterial=bark;
+                }else if(r.name=="Court_Wood"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        throw new InvalidOperationException("Missing court surface");
+                    r.sharedMaterial=court[0];
+                    Debug.Log($"ICE_COURT {mesh.GetIndexCount(0)/3}");
+                }else if(r.name=="TeaShell_Terrazzo")r.sharedMaterial=court[1];
+                else if(r.name=="TeaShell_Plaster")r.sharedMaterial=court[2];
+                else if(r.name=="TeaShell_Wood" || r.name=="UpperTea_Wood")r.sharedMaterial=court[3];
+                else if(r.name=="TeaShell_Jade")r.sharedMaterial=steel;
+                else if(r.name=="Fig_Bark")r.sharedMaterial=bark;
                 else if(r.name=="Fig_Leaf"){
                     if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
                         throw new InvalidOperationException("Missing fig leaf colours");

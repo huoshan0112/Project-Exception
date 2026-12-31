@@ -3,6 +3,7 @@ using UnityEngine;
 sealed partial class IceDistrict
 {
     Material aggregate, oldGlass, dial, counter, house, bark, leaves, steel;
+    readonly Material[] court=new Material[4];
     Texture2D grain;
 
     void FerryMaterials(){
@@ -55,6 +56,14 @@ sealed partial class IceDistrict
         steel.SetColor("_BaseColor",new Color(.167f,.237f,.212f,1));
         steel.SetFloat("_Smoothness",.34f);
         steel.SetFloat("_Metallic",.21f);
+        var inside=Resources.Load<Shader>("JiangwanCourt");
+        if(!inside)throw new System.InvalidOperationException("Missing courtyard finish");
+        for(int j=0;j<court.Length;j++){
+            court[j]=new Material(inside);
+            court[j].SetFloat("_Kind",j);
+            court[j].SetTexture("_Grain",grain);
+        }
+        court[0].SetFloat("_Cull",0);
     }
     void ReleaseFerryMaterials(){
         if(grain)Object.Destroy(grain);
@@ -66,5 +75,6 @@ sealed partial class IceDistrict
         if(leaves)Object.Destroy(leaves);
         if(bark)Object.Destroy(bark);
         if(steel)Object.Destroy(steel);
+        foreach(var material in court)if(material)Object.Destroy(material);
     }
 }
