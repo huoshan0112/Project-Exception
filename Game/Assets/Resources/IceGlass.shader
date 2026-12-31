@@ -5,6 +5,7 @@ Shader "Nanhui/IceGlass" {
         _Reflectivity("Reflection gain", Float)=1
         _Cooler("Condensation", Float)=0
         _Silvered("Silver backing", Float)=0
+        _MirrorRaw("Legacy mirror test", Float)=0
         _Laminated("Double glazing", Float)=0
         _Room("Local HDR capture", Cube)="black"{}
         _Drink("Drink layer", Float)=0
@@ -30,6 +31,8 @@ Shader "Nanhui/IceGlass" {
             TEXTURE2D(_PaneReflection);
             SAMPLER(sampler_PaneReflection);
             float4x4 _PaneVP;
+            float4 _PaneReflection_TexelSize;
+            float _MirrorRaw;
             float _PlanarWeight, _Reflectivity, _Cooler, _Laminated, _Silvered;
             struct Varyings {
                 float4 pos:SV_POSITION;
@@ -126,8 +129,17 @@ Shader "Nanhui/IceGlass" {
                     float4 q=mul(_PaneVP,float4(i.worldPos,1));
                     float2 uv=q.xy/max(.001,q.w)*.5+.5;
                     uv+=(float2(haze,noise(p*10))-.5)*lerp(.0019,.00051,_Silvered);
+                    float lod=lerp(.15+.41*streak+1.7*condensation,.07,_Silvered);
+                    // A screen pixel can cover several reflection texels,
+                    // particularly at an oblique angle. Measure before clamping.
+                    if(_Silvered>.5 && _MirrorRaw<.5){
+                        float2 texel=uv*_PaneReflection_TexelSize.zw;
+                        float2 dx=ddx(texel),dy=ddy(texel);
+                        float footprint=max(dot(dx,dx),dot(dy,dy));
+                        lod=max(.1,.5*log2(max(1,footprint))-.29);
+                    }
                     half3 planar=SAMPLE_TEXTURE2D_LOD(_PaneReflection,sampler_PaneReflection,
-                        saturate(uv),lerp(.15+.41*streak+1.7*condensation,.07,_Silvered)).rgb;
+                        saturate(uv),lod).rgb;
                     light=lerp(light,planar,_PlanarWeight);
                 }
                 if(_Silvered>.5){

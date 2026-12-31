@@ -41,6 +41,9 @@ sealed class IceGlass
         curved=new Material(Resources.Load<Shader>("IceGlass"));
         curved.SetFloat("_Reflectivity",1);
         side=new Material(curved);
+        var args=System.Environment.GetCommandLineArgs();
+        bool raw=System.Array.IndexOf(args,"-iceMirror")>=0 &&
+                 System.Array.IndexOf(args,"-iceMirrorRaw")>=0;
         foreach(var part in shop.GetComponentsInChildren<MeshRenderer>()){
             if(part.name=="Fan_Wood")fan=part.transform;
             if(!part.name.EndsWith("_Glass"))continue;
@@ -71,7 +74,19 @@ sealed class IceGlass
                 filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
             };
             m.SetTexture("_PaneReflection",target);
-            if(wall)m.SetFloat("_Silvered",1);
+            if(wall){
+                m.SetFloat("_Silvered",1);
+                if(raw)m.SetFloat("_MirrorRaw",1);
+                // Original FBX: timber and glass both end at x=-3.7175.
+                // Seat the pane 3 mm inside its rebate. Future exports
+                // already have this clearance, so do not offset twice.
+                float face=part.bounds.max.x;
+                float seat=raw?-3.7175f:-3.7205f;
+                if(Mathf.Abs(face-seat)<.004f)
+                    part.transform.position+=Vector3.right*(seat-face);
+                if(System.Array.IndexOf(args,"-iceMirror")>=0)
+                    Debug.Log(System.FormattableString.Invariant($"ICE_MIRROR_FACE {face:F5} {part.bounds.max.x:F5}"));
+            }
             if(front)m.SetFloat("_Laminated",1);
             if(cold)m.SetFloat("_Cooler",1);
             // Omit glazing and wet film from secondary views to prevent recursion.

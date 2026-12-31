@@ -876,7 +876,8 @@ for k in range(8):
 # A silvered wall mirror, with old ivory framing and a brass glazing bead.
 # Both side posts stand within the wall skirting width.
 group='LookingGlass'
-box(-3.722,3.018,2.504,.009,3.531,1.327,'Glass')
+# Recess the face 3 mm. The timber lip ends at -3.7175.
+box(-3.725,3.018,2.504,.009,3.531,1.327,'Glass')
 for z in (1.819,3.189):
     box(-3.754,3.018,z,.073,3.679,.113,'Wood')
     box(-3.712,3.018,z,.032,3.623,.067,'Jade')

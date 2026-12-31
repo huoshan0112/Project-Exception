@@ -50,6 +50,28 @@ sealed class IceOptics
     // Match this project's 32-bit PC HDR setting also during manual draws.
     public readonly RenderTextureFormat FrameFormat=SystemInfo.SupportsRenderTextureFormat(
         RenderTextureFormat.RGB111110Float)?RenderTextureFormat.RGB111110Float:RenderTextureFormat.DefaultHDR;
+    // Only the IceRoom prefab has these always-solid walls and soffit.
+    // Sun rays reaching the roof or a side wall cannot make an additional
+    // shadow from the objects behind it. Keep receivers and local AO intact.
+    readonly System.Collections.Generic.List<MeshRenderer> sheltered=
+        new System.Collections.Generic.List<MeshRenderer>();
+    void FindSheltered(Transform shop){
+        if(shop.position.sqrMagnitude>.0001f || shop.rotation!=Quaternion.identity ||
+           shop.lossyScale!=Vector3.one)return;
+        foreach(var r in shop.GetComponentsInChildren<MeshRenderer>()){
+            if(r.shadowCastingMode!=ShadowCastingMode.On || r.name.StartsWith("Fan_"))continue;
+            var b=r.bounds;
+            if(b.min.x< -3.78f || b.max.x>3.78f || b.min.y< -.02f || b.max.y>3.86f ||
+               b.min.z<.12f || b.max.z>10.2f)continue;
+            // Underside at 3.88 m, projecting to z=-2.10. For all but
+            // dusk, dz/dy <= cos(29)/tan(33) < 1.36. Leave a 20 cm inset.
+            if(b.min.z-1.36f*(3.89f-b.min.y)>-1.9f)sheltered.Add(r);
+        }
+    }
+    void RestoreCasters(bool restore){
+        foreach(var r in sheltered)if(r)
+            r.shadowCastingMode=restore?ShadowCastingMode.On:ShadowCastingMode.Off;
+    }
     int lastPeriod=-1;
     public Texture Dining => probes[0].texture;
     public Texture Service => probes[1].texture;
@@ -57,6 +79,7 @@ sealed class IceOptics
     public IceOptics(Transform root,Camera view){
         // The single-storey study uses an isolated pipeline. Neither cameras
         // elsewhere nor the shared PC resource are modified in the editor.
+        FindSheltered(root);
         previousPipeline=QualitySettings.renderPipeline;
         shopPipeline=Object.Instantiate(Resources.Load<UniversalRenderPipelineAsset>("IceShopPipeline"));
         var args=System.Environment.GetCommandLineArgs();
@@ -116,6 +139,7 @@ sealed class IceOptics
     public void Apply(int period,Color sky){
         if(lastPeriod==period)return;
         lastPeriod=period;
+        RestoreCasters(period==3);
         ResetEye();
         bool night=period==1;
         Palette.Apply(period);
@@ -194,6 +218,7 @@ sealed class IceOptics
         }
     }
     public void Dispose(){
+        RestoreCasters(true);
         if(shopPipeline){
             if(QualitySettings.renderPipeline==shopPipeline)QualitySettings.renderPipeline=previousPipeline;
             Object.Destroy(shopPipeline);

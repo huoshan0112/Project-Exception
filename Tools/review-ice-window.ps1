@@ -1,0 +1,53 @@
+# A visible Unity window is required. Hidden/minimized players can tick with no camera draws.
+param(
+    [Parameter(Mandatory=$true)][string]$Folder,
+    [ValidateRange(1,8)][int]$Repeats=2
+)
+$ErrorActionPreference='Stop'
+$player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
+$run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
+$failed=@()
+for($i=0;$i -le $Repeats;$i++){
+    $mode=if($i -eq 0){'cold'}else{"warm$i"}
+    $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
+    if($i -eq 0){$flags+=' -iceCold'}
+    $log="$run-$mode.log"
+    Write-Output "$mode $log"
+    $game=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Normal -PassThru
+    $peak=0L
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    while(!$game.WaitForExit(500)){
+        if($timer.Elapsed.TotalSeconds -gt 240){throw "Timeout. Inspect PID $($game.Id) and $log"}
+        $game.Refresh()
+        if(!$game.HasExited){$peak=[Math]::Max($peak,$game.PeakWorkingSet64)}
+    }
+    Write-Output "Peak working set (bytes) $peak"
+    $rows=Get-Content -LiteralPath $log
+    $rows | Where-Object {$_ -match '^ICE_(PACE|ROUTE|WINDOW|LOOP|DRAWS|GPU|COVERAGE)'}
+    $cold=($i -eq 0).ToString()
+    if($game.ExitCode -ne 0 -or ($rows -match 'Exception:|ERROR: Shader|TAA is disabled|Incomplete ') -or
+       !($rows -match '^ICE_COVERAGE 1 TemporalAntiAliasing') -or
+       !($rows -match '^ICE_LOOP window=True automatic=True limit=60$') -or
+       !($rows -match '^ICE_PACE_DEVICE .+ 1280x720$') -or
+       !($rows -match '^ICE_DRAWS 1620 [1-9][0-9]* 0$') -or
+       !($rows -match "^ICE_WINDOW $cold 0 0 0$") -or
+       !($rows -match '^ICE_ROUTE_STATS 1620 ') -or
+       @($rows -match '^ICE_PACE_OK 1620 ').Count -ne 1 -or
+       @($rows -match '^ICE_SPAN ').Count -ne 1620){
+        throw "Invalid or unfocused window run. Inspect $log"
+    }
+    $culture=[cultureinfo]::InvariantCulture
+    $summary=($rows -match '^ICE_PACE_OK ')[0] -split ' '
+    $sum=0.0
+    foreach($row in ($rows -match '^ICE_SPAN ')){
+        $sum+=[double]::Parse(($row -split ' ')[-1],$culture)
+    }
+    Write-Output ("Mean {0:F3} ms" -f ($sum/1620))
+    if(!($rows -match '^ICE_ROUTE_STATS 1620 0 0 ') -or $sum/1620 -gt 18 -or
+       [double]::Parse($summary[3],$culture) -gt 20 -or
+       [double]::Parse($summary[4],$culture) -gt 25){
+        $failed+=$mode
+    }
+}
+if($failed.Count){throw ("Frame-time limit exceeded in "+($failed -join ', '))}
+Write-Output 'ICE_WINDOW_OK'

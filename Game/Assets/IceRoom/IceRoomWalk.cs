@@ -445,7 +445,8 @@ public sealed class IceRoomWalk : MonoBehaviour
             ms=new double[frames.Sum()];
             trace=new IceFrameTrace(cam,ms.Length,args.Contains("-iceTrace"));
             transform.rotation=Quaternion.Euler(tilt,heading,0);
-            for(int i=0;i<36;i++){
+            bool cold=window && args.Contains("-iceCold");
+            for(int i=0;i<(cold?0:36);i++){
                 pavement.Preview(!daylight,daylight?0:1,daylight?0:1,0,false);
                 if(!playerLoop)cam.Render();
                 yield return null;
@@ -515,6 +516,10 @@ public sealed class IceRoomWalk : MonoBehaviour
         var main=new RenderTexture(1280,720,24,optics.FrameFormat);
         var large=new RenderTexture(2560,1440,24,optics.FrameFormat);
         var stops=new[]{new Vector3(-3.06f,30,-5.31f),new Vector3(0,0,3.12f)};
+        // The extra sweep is opt-in. Keep the existing comparison and its
+        // Halton phase intact. Walk to the same spot for both mirror builds.
+        bool mirrorOnly=System.Environment.GetCommandLineArgs().Contains("-iceMirror");
+        if(mirrorOnly)stops=new[]{new Vector3(0,-90,3.02f),new Vector3(0,-127,4.91f)};
         // Two launches start the temporal sweeps on the same Halton sample.
         bool baseline=System.Environment.GetCommandLineArgs().Contains("-icePrevious");
         int count=0;
@@ -522,7 +527,7 @@ public sealed class IceRoomWalk : MonoBehaviour
             var stop=stops[i];
             // Same collision walk as the tour. Return to the centreline under
             // the arcade before going indoors.
-            foreach(var goal in i==0?new[]{stop}:new[]{new Vector3(0,0,-3),stop}){
+            foreach(var goal in (i==0 || mirrorOnly)?new[]{stop}:new[]{new Vector3(0,0,-3),stop}){
                 int n=0;
                 while(true){
                     var delta=new Vector3(goal.x-transform.position.x,0,goal.z-transform.position.z);
@@ -531,15 +536,20 @@ public sealed class IceRoomWalk : MonoBehaviour
                     Walk(delta.normalized,1f/60);
                 }
             }
-            foreach(string label in new[]{baseline?"previous":"current",baseline?"spatial":"reference"}){
+            string[] labels=mirrorOnly?new[]{"sweep","travel"}:
+                new[]{baseline?"previous":"current",baseline?"spatial":"reference"};
+            foreach(string label in labels){
+                if(mirrorOnly)Debug.Log($"ICE_MIRROR_PHASE {i} {label} {Time.frameCount} {transform.position}");
                 if(label=="current" || label=="previous")
                     Debug.Log($"ICE_PHASE {i} {Time.frameCount} {label}");
                 bool reference=label=="reference";
                 cam.targetTexture=reference?large:main;
-                optics.SetTemporal(label=="previous" || label=="current",label=="previous");
+                optics.SetTemporal(mirrorOnly || label=="previous" || label=="current",label=="previous");
                 for(int step=-20;step<=7;step++){
                     if(reference && step!=0){yield return null;continue;}
-                    transform.rotation=Quaternion.Euler(0,stop.y+step*.06f,0);
+                    bool travel=label=="travel";
+                    if(travel)Walk(Vector3.forward*.5f,1f/60);
+                    transform.rotation=Quaternion.Euler(mirrorOnly?-13:0,stop.y+(travel?0:step*.06f),0);
                     pavement.Preview(false);
                     if(step< -7)cam.Render();
                     else{

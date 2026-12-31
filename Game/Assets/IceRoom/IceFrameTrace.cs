@@ -91,6 +91,8 @@ sealed class IceFrameTrace : IDisposable
     readonly Stopwatch clock=new Stopwatch();
     int lastDraws,collections,rendered,gpuCount;
     long memory;
+    int unfocused, resized;
+    bool window;
     ulong lastTimestamp;
     public IceFrameTrace(Camera camera,int count,bool logRows){
         this.camera=camera;
@@ -114,6 +116,7 @@ sealed class IceFrameTrace : IDisposable
     public void Start(){
         backlog?.Warm(camera.targetTexture);
         rendered=0;
+        window=camera.enabled && !camera.targetTexture;
         memory=UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
         collections=GC.CollectionCount(0);
         clock.Restart();
@@ -133,6 +136,10 @@ sealed class IceFrameTrace : IDisposable
         if(logRows)FrameTimingManager.CaptureFrameTimings();
     }
     public double Finish(int frame){
+        if(window){
+            if(!Application.isFocused)unfocused++;
+            if(Screen.width!=1280 || Screen.height!=720)resized++;
+        }
         double elapsed=clock.Elapsed.TotalMilliseconds;
         spans[frame].total=elapsed;
         if(logRows && FrameTimingManager.GetLatestTimings(1,native)==1 &&
@@ -153,6 +160,11 @@ sealed class IceFrameTrace : IDisposable
             if(spans[i].total>50)stall++;
         }
         bool complete=backlog==null || backlog.Report(spans,expected,logRows);
+        if(window){
+            var args=Environment.GetCommandLineArgs();
+            bool cold=Array.IndexOf(args,"-iceCold")>=0;
+            Debug.Log($"ICE_WINDOW {cold} {unfocused} {resized} {QualitySettings.vSyncCount}");
+        }
         Debug.Log($"ICE_ROUTE_STATS {rendered} {late} {stall} {peak} {spans[peak].section} {gc} {memory} {allocated}");
         if(logRows){
             if(gpuCount!=0){
