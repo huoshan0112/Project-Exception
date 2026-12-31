@@ -105,6 +105,58 @@ public sealed partial class IceRoomWalk
         return true;
     }
 
+    // Review the frontage from real player positions, before revealing
+    // the shop names. Do not mutate shared assets or alter the live route.
+    bool StreetPlate(Camera cam,RenderTexture rt,string view,float yaw,float pitch){
+        var rotation=transform.rotation;
+        var saved=new System.Collections.Generic.Dictionary<Renderer,Material[]>();
+        var text=new System.Collections.Generic.List<Renderer>();
+        Material clay=null;
+        try{
+            SetLook(0);
+            transform.rotation=Quaternion.Euler(pitch,yaw,0);
+            pavement.Preview(false);
+            if(!Capture(cam,rt,"studio-"+view))return false;
+            var sample=GameObject.Find("Lingnan").transform;
+            var stone=sample.GetComponentsInChildren<MeshRenderer>();
+            foreach(var m in stone)
+                if(m.name=="Shell_Paint"){
+                    clay=new Material(m.sharedMaterial);
+                    break;
+                }
+            if(!clay)return false;
+            clay.SetColor("_BaseColor",new Color(.63f,.63f,.63f));
+            clay.SetTexture("_BaseMap",Texture2D.whiteTexture);
+            clay.SetFloat("_Smoothness",.12f);
+            clay.DisableKeyword("_NORMALMAP");
+            foreach(var t in FindObjectsOfType<TextMesh>()){
+                var r=t.GetComponent<Renderer>();
+                if(r && r.enabled){text.Add(r);r.enabled=false;}
+            }
+            foreach(var m in stone){
+                if(!m.enabled || m.forceRenderingOff || m.bounds.max.y<.15f ||
+                   m.bounds.min.x>16 || m.bounds.max.x< -16 || m.bounds.min.z>16)continue;
+                if(m.name=="Raised characters"){text.Add(m);m.enabled=false;continue;}
+                var materials=m.sharedMaterials;
+                bool opaque=false;
+                foreach(var item in materials)if(item && item.renderQueue<2501)opaque=true;
+                if(!opaque)continue;
+                saved.Add(m,(Material[])materials.Clone());
+                for(int k=0;k<materials.Length;k++)if(materials[k] && materials[k].renderQueue<2501)
+                    materials[k]=clay;
+                m.sharedMaterials=materials;
+            }
+            Debug.Log($"ICE_PLATE {view} {saved.Count} {text.Count}");
+            Debug.Log($"ICE_CAMERA {view} {cam.transform.position:F3} {yaw} {pitch} {cam.fieldOfView:F1}");
+            return saved.Count>20 && text.Count>0 && Capture(cam,rt,"studio-"+view+"-clay");
+        }finally{
+            foreach(var kv in saved)kv.Key.sharedMaterials=kv.Value;
+            foreach(var m in text)m.enabled=true;
+            if(clay)Destroy(clay);
+            transform.rotation=rotation;
+        }
+    }
+
     IEnumerator StudioReview(){
         yield return null;
         Physics.SyncTransforms();
@@ -130,6 +182,18 @@ public sealed partial class IceRoomWalk
                 if(Mathf.Abs(p.floor.z-9.982f)<.01f && district.UseDoor(transform.position)){
                     Debug.LogError("Door accepted a close request on an occupied threshold");
                     Application.Quit(64);yield break;
+                }
+                if(pass==0 && p.frame==null){
+                    string view=null;
+                    float yaw=0,pitch=-14;
+                    if(p.floor.z< -14.8f){view="station";yaw=-17;}
+                    else if(p.floor.z< -14.4f && p.floor.x<0){view="house";yaw=14;}
+                    else if(p.floor.z> -4.4f && p.floor.x<0){view="soffit";yaw=46;pitch=-48;}
+                    if(view!=null){
+                        if(!StreetPlate(cam,rt,view,yaw,pitch)){Application.Quit(76);yield break;}
+                        count+=2;
+                        yield return null;
+                    }
                 }
                 if(p.frame==null || pass!=0)continue;
                 SetLook(0);

@@ -26,6 +26,7 @@ sealed class IceStreetDetail
     static bool StreetGroup(string name){
         return name.StartsWith("Frontage_",System.StringComparison.Ordinal) ||
                name.StartsWith("Tenants_",System.StringComparison.Ordinal) ||
+               name.StartsWith("Fascia_",System.StringComparison.Ordinal) ||
                name.StartsWith("FarBlocks_",System.StringComparison.Ordinal) ||
                name.StartsWith("Trees_",System.StringComparison.Ordinal);
     }

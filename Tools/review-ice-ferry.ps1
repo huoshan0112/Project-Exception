@@ -11,8 +11,9 @@ if($Tea){$flags+=' -iceTea'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
+   @($rows -match '^ICE_HOUSE [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_STUDIO_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_TEA_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1){
@@ -23,10 +24,12 @@ if($Studio){
        @($rows -match '^ICE_DOOR (inside|outside) ').Count -ne 2 -or
        @($rows -match '^ICE_STUDIO_PATH [01] 19 ').Count -ne 2 -or
        !($rows -match '^ICE_STUDIO_TIMELINE 40 3813 ') -or
-       !($rows -match '^ICE_STUDIO_OK 13$')){
+       @($rows -match '^ICE_PLATE (station|house|soffit) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 3 -or
+       !($rows -match '^ICE_STUDIO_OK 19$')){
         throw "Check the portrait studio in $log"
     }
-    $views='front','row','shop','lobby','inside','bellows','roof','lens','set','store','reverse','strip','file'
+    $views='station','station-clay','house','house-clay','soffit','soffit-clay',
+           'front','row','shop','lobby','inside','bellows','roof','lens','set','store','reverse','strip','file'
 }elseif($Tea){
     if(!($rows -match '^ICE_PAIR tea 88$') -or
        !($rows -match '^ICE_TEA_GLASS turn ') -or !($rows -match '^ICE_TEA_GLASS aisle ') -or

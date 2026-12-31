@@ -407,9 +407,18 @@ for s in [-1,1]:
     bar((s*3.28,-.27,.01),(s*3.28,-.27,3.8),.052,'Chrome')
     for z in [.3,1.5,2.8]:
         roundel(s*3.28,-.27,z,.065,.06,'Dark')
-    bar((s*2.63,-1.94,3.84),(s*2.63,-2.62,4.88),.018,'Dark')
-    roundel(s*2.63,-2.62,4.82,.2,.14,'Jade',.32)
-    roundel(s*2.63,-2.62,4.744,.155,.02,'Lamp')
+    if studio:
+        # The old diagonal sign light cut through the new balcony.
+        # Enamel shades now bolt to the soffit at 4.703 m.
+        x=s*2.553
+        roundel(x,-2.616,4.691,.079,.032,'Dark')
+        roundel(x,-2.616,4.639,.025,.078,'Dark')
+        roundel(x,-2.616,4.56,.149,.123,'Jade',.37)
+        roundel(x,-2.616,4.496,.122,.015,'Lamp')
+    else:
+        bar((s*2.63,-1.94,3.84),(s*2.63,-2.62,4.88),.018,'Dark')
+        roundel(s*2.63,-2.62,4.82,.2,.14,'Jade',.32)
+        roundel(s*2.63,-2.62,4.744,.155,.02,'Lamp')
 for i in range(4):
     group='Table%02d'%i
     x,y=(-1.85 if i%2==0 else 1.85), (1.94 if i<2 else 4.42)
@@ -1417,27 +1426,30 @@ for side in (-1,1):
             for j in range(21):
                 bar((cx+(j-10)*.189,offset-2.999,z-.918),(cx+(j-10)*.189,offset-2.999,z+.102),.016,'Dark')
             if level==0:planter(cx+side,offset-2.698,z-.84,.245,18)
+    # JiangwanTea carries the street elevation in the ferry layout.
+    if studio:continue
     box(side*3.874,-2.106,6.796,.108,.143,5.93,'Ceiling')
     for z in (5.195,6.243,7.857,8.909):
         box(side*3.874,-2.106,z,.15,.165,.074,'Dark')
-box(0,.12,8.312,12.714,4.289,3.04,'Paint')
-box(0,-2.16,6.851,12.75,.463,.15,'Lime')
-box(0,-2.13,9.812,12.804,.507,.21,'Lime')
-for x in (-4.923,-2.406,0,2.406,4.923):
-    box(x,-2.112,8.264,1.845,.152,1.688,'Jade')
-    for i in range(3):
-        box(x+(i-1)*.59,-2.215,8.292,.53,.084,1.481,'Ink' if (i+int(x*3))%4 else 'WarmPane')
-    box(x,-2.29,8.61,1.812,.076,.048,'Jade')
-    box(x,-2.156,7.331,2.036,.45,.136,'Lime')
-for x in (-2,2):
-    box(x,-2.387,4.989,1.864,.74,.1,'Lime')
-    for dx in (-.873,.873):
-        bar((x+dx,-2.74,5.579),(x+dx,-2.247,5.579),.026,'Chrome')
-    bar((x-.873,-2.74,5.579),(x+.873,-2.74,5.579),.027,'Chrome')
-    for j in range(13):
-        bar((x+(j-6)*.1455,-2.74,5.013),(x+(j-6)*.1455,-2.74,5.579),.012,'Chrome')
-    planter(x+.349,-2.465,5.041,.185,17)
-    planter(x-.307,-2.465,5.041,.146,13)
+if not studio:
+    box(0,.12,8.312,12.714,4.289,3.04,'Paint')
+    box(0,-2.16,6.851,12.75,.463,.15,'Lime')
+    box(0,-2.13,9.812,12.804,.507,.21,'Lime')
+    for x in (-4.923,-2.406,0,2.406,4.923):
+        box(x,-2.112,8.264,1.845,.152,1.688,'Jade')
+        for i in range(3):
+            box(x+(i-1)*.59,-2.215,8.292,.53,.084,1.481,'Ink' if (i+int(x*3))%4 else 'WarmPane')
+        box(x,-2.29,8.61,1.812,.076,.048,'Jade')
+        box(x,-2.156,7.331,2.036,.45,.136,'Lime')
+    for x in (-2,2):
+        box(x,-2.387,4.989,1.864,.74,.1,'Lime')
+        for dx in (-.873,.873):
+            bar((x+dx,-2.74,5.579),(x+dx,-2.247,5.579),.026,'Chrome')
+        bar((x-.873,-2.74,5.579),(x+.873,-2.74,5.579),.027,'Chrome')
+        for j in range(13):
+            bar((x+(j-6)*.1455,-2.74,5.013),(x+(j-6)*.1455,-2.74,5.579),.012,'Chrome')
+        planter(x+.349,-2.465,5.041,.185,17)
+        planter(x-.307,-2.465,5.041,.146,13)
 # Short projecting vertical light box and mounting steelwork.
 for z in (3.25,5.22):
     box(-4.214,-2.782,z,.082,1.471,.08,'Dark')
@@ -1518,7 +1530,13 @@ for x in (-1.182,5.51):
 # Neighbouring shop awnings and retrofitted window coolers.
 group='Tenants'
 for x,z in ((-5.024,5.512),(4.881,5.461),(3.655,7.649),(-8.171,8.55)):
-    y=-2.338 if x!=-8.171 else -3.247
+    if studio and x!=-8.171:
+        # Two units would cut through the new upstairs grilles. Only
+        # the right tenancy has a flat service roof for a replacement.
+        if x!=4.881:continue
+        x,y,z=5.372,-1.968,9.318
+    else:
+        y=-2.338 if x!=-8.171 else -3.247
     box(x,y,z,1.096,.494,.718,'Ceiling')
     bar((x-.139,y-.248,z),(x-.139,y-.283,z),.29,'Ink',36)
     for k in range(-8,9):
@@ -1932,7 +1950,7 @@ if not distance and not tea_wall and not studio:
     import runpy
     runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
 for (group,m),bm in parts.items():
-    if studio and group not in ('Frontage','Tenants','FarBlocks','Trees'):
+    if studio and group not in ('Frontage','Tenants','Fascia','FarBlocks','Trees'):
         bm.free()
         continue
     if tea_wall and group!='Shell':

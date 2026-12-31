@@ -58,6 +58,21 @@ sealed partial class IceDistrict
         var instance=UnityEngine.Object.Instantiate(annex,root,false);
         instance.transform.localRotation=orientation;
         AttachBlock(instance,"TEA");
+        var elevation=Resources.Load<GameObject>("JiangwanHouse");
+        if(!elevation)throw new InvalidOperationException("Missing JiangwanHouse");
+        // A one-mesh FBX carries its Blender basis on the root.
+        var anchor=new GameObject("Tea house alignment").transform;
+        anchor.SetParent(root,false);
+        anchor.localRotation=orientation;
+        var houseFront=UnityEngine.Object.Instantiate(elevation,anchor,false);
+        var front=houseFront.GetComponentInChildren<MeshRenderer>();
+        var surface=front.GetComponent<MeshFilter>().sharedMesh;
+        if(!surface.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color) ||
+           front.bounds.min.z> -2.82f || front.bounds.max.y<11.8f || surface.subMeshCount!=1)
+            throw new InvalidOperationException("Incomplete tea house elevation "+front.bounds);
+        front.sharedMaterial=house;
+        front.gameObject.layer=4;
+        Debug.Log($"ICE_HOUSE {surface.GetIndexCount(0)/3}");
         string[] names={"一 九 八 五","一 九 九 八","二 零 一 二"};
         string[] specials={"冰 花\n红 豆","金 黄\n西 多","冻 柠\n七 喜"};
         for(int i=0;i<3;i++){
