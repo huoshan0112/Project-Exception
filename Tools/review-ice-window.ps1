@@ -5,7 +5,8 @@ param(
     [switch]$Arrival,
     [switch]$Quarter,
     [switch]$Ferry,
-    [switch]$Tea
+    [switch]$Tea,
+    [switch]$WarmOnly
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
@@ -14,7 +15,10 @@ $failed=@()
 if(@($Arrival,$Quarter,$Ferry,$Tea | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
 $frames=if($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
 $timeout=if($Ferry){340}else{240}
-for($i=0;$i -le $Repeats;$i++){
+# An interrupted warm pass can be repeated on the same build. Never
+# promote a warm-only log to a cold/first-launch measurement.
+$first=if($WarmOnly){1}else{0}
+for($i=$first;$i -le $Repeats;$i++){
     $mode=if($i -eq 0){'cold'}else{"warm$i"}
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
     if($Arrival){$flags+=' -iceArrival'}
@@ -62,4 +66,4 @@ for($i=0;$i -le $Repeats;$i++){
     }
 }
 if($failed.Count){throw ("Frame-time limit exceeded in "+($failed -join ', '))}
-Write-Output 'ICE_WINDOW_OK'
+if($WarmOnly){Write-Output 'ICE_WINDOW_WARM_OK'}else{Write-Output 'ICE_WINDOW_OK'}
