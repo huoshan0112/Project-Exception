@@ -16,7 +16,7 @@ Shader "Nanhui/IceRain"
             TEXTURE2D(_ReflectedShop);
             SAMPLER(sampler_ReflectedShop);
             float4x4 _ReflectionVP;
-            float _Wet;
+            float _Wet, _Rain, _Seconds;
             struct Varyings { float4 clip:SV_POSITION; float3 world:TEXCOORD0; };
             Varyings vert(float4 vertex:POSITION){
                 Varyings v;
@@ -45,11 +45,26 @@ Shader "Nanhui/IceRain"
                 float puddle=smoothstep(.36,.64,patches+.6*(film-1));
                 float4 reflected=mul(_ReflectionVP,float4(i.world,1));
                 float2 uv=reflected.xy/max(.001,reflected.w)*.5+.5;
+                float ripple=0;
+                if(_Rain>0){
+                    float2 tile=mul(float2x2(.8,-.6,.6,.8),p)*3.1;
+                    float2 cell=floor(tile);
+                    float seed=hash(cell);
+                    float phase=_Seconds*(.76+seed*.58)+seed*13;
+                    float2 cycle=cell+floor(phase)*3.17;
+                    float2 jitter=float2(hash(cycle),hash(cycle+18.1))-.5;
+                    float2 offset=frac(tile)-.5+jitter*.48;
+                    float age=saturate(frac(phase)*1.76);
+                    float wave=length(offset)-age*.24;
+                    ripple=_Rain*(1-age)*smoothstep(.04,.18,age)
+                        *(1-smoothstep(.004,.034,abs(wave)))*(.22+.78*puddle);
+                    uv+=offset*ripple*.083;
+                }
                 uv+=(float2(noise(p*8),rough)-.5)*float2(.009,.021);
                 half3 light=SAMPLE_TEXTURE2D_LOD(_ReflectedShop,sampler_ReflectedShop,saturate(uv),lerp(3.6,1.25,puddle)).rgb;
                 float grazing=1-saturate(GetWorldSpaceNormalizeViewDir(i.world).y);
                 float weight=lerp(.09,.57,puddle)*(.5+grazing*grazing);
-                return half4(light*weight, film*lerp(.39,.82,puddle));
+                return half4(light*weight+.052*ripple, film*lerp(.39,.82,puddle));
             }
             ENDHLSL
         }

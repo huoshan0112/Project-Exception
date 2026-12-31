@@ -92,4 +92,36 @@ foreach ($prefix in 'ice','night') {
         foreach ($bitmap in $pair) {$bitmap.Dispose()}
     }
 }
-Write-Output "ICE_REVIEW_OK 22 frames. $log"
+# Limit the comparison to the storefront above the pavement. Moving rings
+# on the ground alone must not satisfy the airborne rain check.
+function Measure-IceDrops([string]$First,[string]$Second) {
+    $frames=@()
+    try {
+        foreach ($name in $First,$Second) {
+            $path=Join-Path $folder "$name.png"
+            if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+            $frames+=[Drawing.Bitmap]::new($path)
+            if ($frames[-1].Width -ne 1280 -or $frames[-1].Height -ne 720) {throw "Unexpected dimensions $path"}
+        }
+        $changed=0
+        for ($y=12;$y -lt 340;$y+=3) {
+            for ($x=240;$x -lt 1040;$x+=3) {
+                $a=$frames[0].GetPixel($x,$y)
+                $b=$frames[1].GetPixel($x,$y)
+                if ([math]::Abs($a.G-$b.G) -gt 10) {$changed++}
+            }
+        }
+        return $changed
+    } finally {
+        foreach ($frame in $frames) {$frame.Dispose()}
+    }
+}
+$day=Measure-IceDrops 'wet-ice0' 'rain-ice0'
+$night=Measure-IceDrops 'wet-night0' 'rain-night0'
+$motion=Measure-IceDrops 'rain-night0' 'later-night0'
+$runoff=Measure-IceDrops 'wet-night0' 'drips-night0'
+Write-Output "rain samples day $day night $night moving $motion drips $runoff"
+if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
+    throw 'Inspect rain, motion and eaves'
+}
+Write-Output "ICE_REVIEW_OK 26 frames. $log"

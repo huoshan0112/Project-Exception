@@ -9,27 +9,51 @@ public sealed class IcePavement : MonoBehaviour
     RenderTexture target;
     GameObject film;
     Material finish;
-    float wet;
-    bool soak;
+    float wet, rain, runoff, seconds;
+    bool soak, raining;
+    readonly IceShower shower=new IceShower();
     bool manualCapture;
     readonly Plane[] planes=new Plane[6];
     static readonly Bounds Exposed=new Bounds(new Vector3(0,-.009f,-4.75f),new Vector3(19,.02f,6.5f));
 
-    public void Toggle(){ soak=!soak; }
+    public void Toggle(){ raining=false; soak=!soak; }
+    public void ToggleShower(){ raining=!raining; soak=raining; }
 
-    public void Preview(bool active){
+    public void Preview(bool active,float intensity=0,float drips=0,float time=0){
         manualCapture=true;
         soak=active;
         wet=active?1:0;
+        rain=intensity;
+        runoff=drips;
+        seconds=time;
         Refresh();
     }
 
     void LateUpdate(){
         if(manualCapture)return;
-        float next=Mathf.MoveTowards(wet,soak?1:0,Time.deltaTime/(soak?1.8f:7f));
-        if(next==0 && wet==0)return;
-        wet=next;
+        if(!soak && wet==0 && rain==0 && runoff==0)return;
+        Advance(Time.deltaTime);
         Refresh();
+    }
+
+    void Advance(float dt){
+        rain=Mathf.MoveTowards(rain,raining?1:0,dt/.45f);
+        runoff=Mathf.MoveTowards(runoff,raining?1:0,dt/(raining?1.3f:4.5f));
+        seconds+=dt;
+        wet=Mathf.MoveTowards(wet,soak?1:0,dt/(soak?1.8f:7f));
+    }
+
+    internal bool CheckCycle(){
+        ToggleShower();
+        Advance(2);
+        bool full=rain==1 && runoff==1 && wet==1;
+        ToggleShower();
+        Advance(.6f);
+        bool dripping=rain==0 && runoff>0 && wet>0;
+        Advance(4);
+        bool drying=runoff==0 && wet>0;
+        Advance(3);
+        return full && dripping && drying && wet==0;
     }
 
     void Prepare(){
@@ -56,6 +80,7 @@ public sealed class IcePavement : MonoBehaviour
     }
 
     void Refresh(){
+        shower.Show(seconds,rain,runoff);
         if(wet<=0){
             if(film)film.SetActive(false);
             return;
@@ -68,6 +93,8 @@ public sealed class IcePavement : MonoBehaviour
         }
         film.SetActive(true);
         finish.SetFloat("_Wet",wet);
+        finish.SetFloat("_Rain",rain);
+        finish.SetFloat("_Seconds",seconds);
         var position=source.transform.position;
         position.y=2*SurfaceY-position.y;
         var forward=source.transform.forward;
@@ -91,8 +118,9 @@ public sealed class IcePavement : MonoBehaviour
         reflection.Render();
     }
 
-    void OnDisable(){if(film)film.SetActive(false);}
+    void OnDisable(){if(film)film.SetActive(false);shower.Show(0,0,0);}
     void OnDestroy(){
+        shower.Dispose();
         if(reflection)Destroy(reflection.gameObject);
         if(film)Destroy(film);
         if(finish)Destroy(finish);

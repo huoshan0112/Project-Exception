@@ -101,6 +101,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(k==null||m==null)return;
         if(k.tKey.wasPressedThisFrame)SetNight(!night);
         if(k.rKey.wasPressedThisFrame)pavement.Toggle();
+        if(k.gKey.wasPressedThisFrame)pavement.ToggleShower();
         if(m.leftButton.wasPressedThisFrame) Cursor.lockState=CursorLockMode.Locked;
         if(k.escapeKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
         if(Cursor.lockState==CursorLockMode.Locked){
@@ -114,6 +115,9 @@ public sealed class IceRoomWalk : MonoBehaviour
     void Move(Vector3 dir,float dt){body.Move((dir*2.4f-Vector3.up*3)*dt);}
     IEnumerator Review(){
         yield return null;
+        if(!pavement.CheckCycle()){
+            Debug.LogError("Rain and drying sequence failed");Application.Quit(6);yield break;
+        }
         var targetFrame=new RenderTexture(Screen.width,Screen.height,24);
         var cam=GetComponent<Camera>();
         cam.targetTexture=targetFrame;
@@ -140,10 +144,11 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(n%20==0)yield return null;
             }
             yield return null;
-            for(int mode=0;mode<(index==0?6:2);mode++){
+            for(int mode=0;mode<(index==0?10:2);mode++){
                 SetNight(mode%2==1);
                 if(mode==2)transform.rotation=Quaternion.Euler(17,0,0);
-                pavement.Preview(mode>=4);
+                if(mode==8)SetNight(true);
+                pavement.Preview(mode>=4,mode>=6 && mode<=8?1:0,mode>=6?1:0,mode==8?1.63f:1.37f);
                 yield return null;
                 cam.Render();
                 RenderTexture.active=targetFrame;
@@ -154,7 +159,7 @@ public sealed class IceRoomWalk : MonoBehaviour
                 if(!image.GetPixels32().Where((c,i)=>i%127==0).Any(c=>c.g>45)){
                     Debug.LogError("Blank capture "+index); Application.Quit(4); yield break;
                 }
-                string prefix=mode<2?"":mode<4?"dry-":"wet-";
+                string prefix=mode<2?"":mode<4?"dry-":mode<6?"wet-":mode<8?"rain-":mode==8?"later-":"drips-";
                 File.WriteAllBytes(Path.Combine(Application.dataPath,"..",prefix+(night?"night":"ice")+index+".png"),image.EncodeToPNG());
                 Destroy(image);
             }
