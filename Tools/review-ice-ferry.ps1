@@ -22,6 +22,7 @@ if($Studio){
     if(!($rows -match '^ICE_PAIR studio 84$') -or
        @($rows -match '^ICE_DOOR (inside|outside) ').Count -ne 2 -or
        @($rows -match '^ICE_STUDIO_PATH [01] 19 ').Count -ne 2 -or
+       !($rows -match '^ICE_STUDIO_TIMELINE 40 3813 ') -or
        !($rows -match '^ICE_STUDIO_OK 13$')){
         throw "Check the portrait studio in $log"
     }

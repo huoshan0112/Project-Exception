@@ -57,9 +57,60 @@ public sealed partial class IceRoomWalk
         return false;
     }
 
+    // Extra holds exercise the ordinary sliding door and its actual collider
+    // while frame timing is live. Do not synthesize an open aperture.
+    int openStudio,shutStudio,reopenStudio,leaveStudio;
+    int lastStudioLeg=-1,studioChanges;
+    float[] studioLevels;
+    float[] StudioTrip(out Vector4[] path,out int[] frames){
+        var route=new System.Collections.Generic.List<Crossing>();
+        var walk=StudioPath();
+        int Hold(Crossing target){
+            int segment=route.Count-1;
+            route.Add(target);
+            return segment;
+        }
+        foreach(var node in walk){
+            route.Add(node);
+            if(node.frame=="store")openStudio=Hold(node);
+            if(node.frame=="reverse")shutStudio=Hold(node);
+        }
+        for(int i=walk.Length-2;i>=0;i--){
+            var node=walk[i];
+            route.Add(node);
+            if(node.frame=="reverse")reopenStudio=Hold(node);
+            if(node.frame=="store")leaveStudio=Hold(node);
+        }
+        studioLevels=PlanWalk(route,out path,out frames);
+        frames[openStudio]=frames[shutStudio]=frames[reopenStudio]=frames[leaveStudio]=24;
+        lastStudioLeg=-1;
+        studioChanges=0;
+        return studioLevels;
+    }
+
+    bool StudioProgress(int segment,float elapsed){
+        if(segment!=openStudio && segment!=shutStudio && segment!=reopenStudio && segment!=leaveStudio)
+            return true;
+        bool opening=segment==openStudio || segment==reopenStudio;
+        Vector3 toward=(segment==openStudio || segment==leaveStudio)?Vector3.forward:Vector3.back;
+        if(lastStudioLeg!=segment){
+            if(Physics.Raycast(transform.position,toward,1.16f)!=opening ||
+               !district.UseDoor(transform.position))return false;
+            lastStudioLeg=segment;
+        }
+        if(elapsed==1){
+            if(Physics.Raycast(transform.position,toward,1.16f)==opening)return false;
+            studioChanges++;
+        }
+        return true;
+    }
+
     IEnumerator StudioReview(){
         yield return null;
         Physics.SyncTransforms();
+        // The timed loop starts and ends at the stop with the door shut.
+        // Run it before the close-range probes, which leave it open.
+        if(!CheckFerryTour()){Application.Quit(75);yield break;}
         if(!PassPair("studio",new Vector3(7.53f,0,-3.49f),new Vector3(7.53f,0,-.582f),.681f)){
             Application.Quit(61);yield break;
         }

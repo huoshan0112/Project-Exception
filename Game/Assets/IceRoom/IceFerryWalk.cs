@@ -63,7 +63,11 @@ public sealed partial class IceRoomWalk
 
     // Record one continuous lap in the same camera loop as J3. The short
     // walk tests both directions separately, without timing image encoding.
-    static float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false){
+    float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false){
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-iceStudio")>=0){
+            if(tea)throw new System.InvalidOperationException("Choose one timed route");
+            return StudioTrip(out path,out frames);
+        }
         var route=tea?TeaTour():RoundTrip();
         return PlanWalk(route,out path,out frames);
     }
@@ -118,12 +122,16 @@ public sealed partial class IceRoomWalk
             last=next;
             total+=count;
         }
-        string kind=tea?"TEA":"FERRY";
+        string kind=levels==studioLevels?"STUDIO":tea?"TEA":"FERRY";
         Debug.Log($"ICE_{kind}_TIMELINE {path.Length} {total} {transform.position}");
         return true;
     }
 
     bool FerryHeight(float[] levels,int s,float t){
+        if(levels==studioLevels){
+            if(!StudioProgress(s,t))return false;
+            if(s==levels.Length-2 && t==1 && studioChanges!=4)return false;
+        }
         float expected=Mathf.Lerp(levels[s],levels[s+1],t);
         // Waypoints bracket the slope and the level landings. Check the
         // intermediate height and tighten at the surveyed endpoints.
