@@ -198,6 +198,10 @@ public sealed partial class IceRoomWalk
                     if(view!=null){
                         if(!StreetPlate(cam,rt,view,yaw,pitch)){Application.Quit(76);yield break;}
                         count+=2;
+                        if(view=="house"){
+                            if(!StreetPlate(cam,rt,"west",-41,-21)){Application.Quit(76);yield break;}
+                            count+=2;
+                        }
                         yield return null;
                     }
                 }

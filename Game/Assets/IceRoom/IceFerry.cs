@@ -56,6 +56,33 @@ sealed partial class IceDistrict
     }
     void Ferry(Transform shop){
         FerryMaterials();
+        // IceStreetDetail has already replaced the street meshes on the
+        // shop. Keep two renderers for all three trees, using the same
+        // foliage and bark as the public quay, independent of nearby shops.
+        int trees=0;
+        int treeParts=0, fronts=0;
+        foreach(var r in shop.GetComponentsInChildren<MeshRenderer>()){
+            if(r.name.StartsWith("Frontage_",StringComparison.Ordinal) ||
+               r.name.StartsWith("FarBlocks_",StringComparison.Ordinal)){
+                var front=r.GetComponent<MeshFilter>().sharedMesh;
+                if(r.enabled && front.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color)){
+                    r.sharedMaterial=house;
+                    fronts++;
+                }
+                continue;
+            }
+            if(r.name!="Trees_Bark" && r.name!="Trees_Leaf")continue;
+            var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+            if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color) ||
+               !mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0))
+                throw new InvalidOperationException("Missing avenue UV or colour "+r.name);
+            treeParts|=r.name=="Trees_Bark"?1:2;
+            r.sharedMaterial=r.name=="Trees_Bark"?bark:leaves;
+            trees+=(int)mesh.GetIndexCount(0)/3;
+        }
+        if(treeParts!=3 || trees<=0 || trees>=71000)throw new InvalidOperationException("Street tree geometry "+trees);
+        if(fronts<10)throw new InvalidOperationException("Unpainted shop fronts "+fronts);
+        Debug.Log($"ICE_AVENUE {trees} {fronts}");
         plaster=new Material(finishes["Paint"]);
         plaster.SetColor("_BaseColor",new Color(.88f,.827f,.727f,1));
         plaster.SetFloat("_Smoothness",.207f);
@@ -91,6 +118,8 @@ sealed partial class IceDistrict
             }
         TeaRoom(shop,model.transform.localRotation);
         Studio(model.transform.localRotation);
+        Cell("West arcade");
+        Label("桥  西  缝  补",-17.592f,3.466f,-2.51f,.347f);
         Cell("Dispatch boards");
         string[] trades={"钟 表 修 理","时 令 鲜 果","渡 口 早 点"};
         for(int i=0;i<trades.Length;i++)

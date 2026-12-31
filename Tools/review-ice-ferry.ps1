@@ -13,10 +13,11 @@ $time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |FIG |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_COURT [1-9][0-9]+$').Count -ne 1 -or
+   @($rows -match '^ICE_AVENUE [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_FIG [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_HOUSE [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
@@ -29,11 +30,11 @@ if($Studio){
        @($rows -match '^ICE_DOOR (inside|outside) ').Count -ne 2 -or
        @($rows -match '^ICE_STUDIO_PATH [01] 19 ').Count -ne 2 -or
        !($rows -match '^ICE_STUDIO_TIMELINE 40 3813 ') -or
-       @($rows -match '^ICE_PLATE (station|house|soffit) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 3 -or
-       !($rows -match '^ICE_STUDIO_OK 19$')){
+       @($rows -match '^ICE_PLATE (station|house|soffit|west) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 4 -or
+       !($rows -match '^ICE_STUDIO_OK 21$')){
         throw "Check the portrait studio in $log"
     }
-    $views='station','station-clay','house','house-clay','soffit','soffit-clay',
+    $views='station','station-clay','house','house-clay','soffit','soffit-clay','west','west-clay',
            'front','row','shop','lobby','inside','bellows','roof','lens','set','store','reverse','strip','file'
 }elseif($Tea){
     if(!($rows -match '^ICE_PAIR tea 88$') -or

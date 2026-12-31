@@ -318,14 +318,9 @@ def approaches():
 fig_uv=defaultdict(list)
 fig_tint=defaultdict(list)
 
-def forecourt_fig():
-    """One mature tree rooted in the old wall above the lower turning."""
-    import random
+def fig_growth(rng):
+    """Shared branching and leaf topology for street and ferry trees."""
     from mathutils import Vector
-    global ZONE
-    ZONE='Fig'
-    rng=random.Random(604)
-    origin=Vector((19.58,20.117,0))
     def branch(points,radii,sides):
         # Ring orientation is transported along the branch. An irregular
         # section and a swollen collar keep the forks from reading as pipes.
@@ -385,6 +380,18 @@ def forecourt_fig():
             for u,v in [(.5,0),(0,.34),(.5,.34),(1,.34),(.105,.7),(.5,.7),(.895,.7),(.5,1)]:
                 fig_uv['Fig_Leaf'].append((u,v))
                 fig_tint['Fig_Leaf'].append(tuple(c*value*(.64+.42*v) for c in base)+(1,))
+    return branch,spray
+
+
+def forecourt_fig():
+    """One mature tree rooted in the old wall above the lower turning."""
+    import random
+    from mathutils import Vector
+    global ZONE
+    ZONE='Fig'
+    rng=random.Random(604)
+    origin=Vector((19.58,20.117,0))
+    branch,spray=fig_growth(rng)
     bend=origin+Vector((.314,.192,2.716))
     branch([origin,origin+Vector((-.047,.026,.466)),origin+Vector((.163,.087,1.526)),bend,
             bend+Vector((-.486,.42,1.314)),bend+Vector((-.765,.08,2.32))],
@@ -1634,6 +1641,37 @@ def bake_trades():
         print('Baked counter',len(mesh.vertices),'vertices',len(mesh.loop_triangles),'triangles')
     return tint
 
+def fig_attributes(name,mesh,uv,verts,faces):
+    import math
+    if name=='Fig_Bark':
+        assert len(fig_uv[name])==len(mesh.loops)
+        for poly in mesh.polygons:poly.use_smooth=True
+        for i,coord in enumerate(fig_uv[name]):uv.data[i].uv=coord
+        # Bark at the junction of independent aerial roots otherwise
+        # receives the same ambient light as an exposed tip.
+        from mathutils.bvhtree import BVHTree
+        tree=BVHTree.FromPolygons(verts,faces)
+        tint_layer=mesh.color_attributes.new(name='RootShade',type='BYTE_COLOR',domain='POINT')
+        for v in mesh.vertices:
+            n=v.normal
+            a=n.orthogonal().normalized()
+            b=n.cross(a)
+            start=v.co+n*.001
+            light=0
+            for k in range(12):
+                t=2.39996*k
+                u=(k+.5)/12
+                ray=n*math.sqrt(u)+(a*cos(t)+b*sin(t))*math.sqrt(1-u)
+                d=tree.ray_cast(start,ray,.304)[3]
+                light+=1 if d is None else d/.304
+            tint_layer.data[v.index].color=(.212+.788*light/12,)*3+(1,)
+    if name=='Fig_Leaf':
+        assert len(fig_tint[name])==len(verts)==len(fig_uv[name])
+        tint_layer=mesh.color_attributes.new(name='Growth',type='BYTE_COLOR',domain='POINT')
+        for i,col in enumerate(fig_tint[name]):tint_layer.data[i].color=col
+        for loop in mesh.loops:uv.data[loop.index].uv=fig_uv[name][loop.vertex_index]
+
+
 def export(folder,stem='JiangwanFerry',court=None):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1666,33 +1704,8 @@ def export(folder,stem='JiangwanFerry',court=None):
                 for idx in poly.loop_indices:
                     v=mesh.vertices[mesh.loops[idx].vertex_index].co
                     uv.data[idx].uv=(v[1 if axis==0 else 0],v[1 if axis==2 else 2])
-        if name=='Fig_Bark':
-            assert len(fig_uv[name])==len(mesh.loops)
-            for poly in mesh.polygons:poly.use_smooth=True
-            for i,coord in enumerate(fig_uv[name]):uv.data[i].uv=coord
-            # Bark at the junction of independent aerial roots otherwise
-            # receives the same ambient light as an exposed tip.
-            from mathutils.bvhtree import BVHTree
-            tree=BVHTree.FromPolygons(verts,faces)
-            tint_layer=mesh.color_attributes.new(name='RootShade',type='BYTE_COLOR',domain='POINT')
-            for v in mesh.vertices:
-                n=v.normal
-                a=n.orthogonal().normalized()
-                b=n.cross(a)
-                start=v.co+n*.001
-                light=0
-                for k in range(12):
-                    t=2.39996*k
-                    u=(k+.5)/12
-                    ray=n*math.sqrt(u)+(a*cos(t)+b*sin(t))*math.sqrt(1-u)
-                    d=tree.ray_cast(start,ray,.304)[3]
-                    light+=1 if d is None else d/.304
-                tint_layer.data[v.index].color=(.212+.788*light/12,)*3+(1,)
-        if name=='Fig_Leaf':
-            assert len(fig_tint[name])==len(verts)==len(fig_uv[name])
-            tint_layer=mesh.color_attributes.new(name='Growth',type='BYTE_COLOR',domain='POINT')
-            for i,col in enumerate(fig_tint[name]):tint_layer.data[i].color=col
-            for loop in mesh.loops:uv.data[loop.index].uv=fig_uv[name][loop.vertex_index]
+        if name in ('Fig_Bark','Fig_Leaf'):
+            fig_attributes(name,mesh,uv,verts,faces)
         if name=='Shop_Counter':tint(mesh)
         if name=='Court_Wood':court(mesh)
         mesh.materials.append(finishes[name.split('_')[1]])

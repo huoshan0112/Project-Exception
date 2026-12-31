@@ -1389,6 +1389,8 @@ for x,y,z in ((-2.46,-.62,0),(-2.46,-.62,.339),(-2.544,-1.183,0)):
             roundel(xx,yy,z+.365,.021,.065,m,1,12)
             roundel(xx,yy,z+.397,.024,.012,'Brass',1,12)
 # Side street elevation. Keep the shop identifiable against different neighbours.
+if studio:
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
 group='Frontage'
 for side in (-1,1):
     for b in range(3):
@@ -1400,11 +1402,17 @@ for side in (-1,1):
         top=9.68+2.89*((b+int(side>0))%3)
         paint=['Tile','Lime','Paint'][(b+side)%3]
         trim=['Rose','Jade','Dark'][(b-side)%3]
+        if studio and side<0:top=3.986
         box(cx,offset+.27,top*.5,4.542,4.5,top,paint)
         box(cx,offset-2.126,1.621,3.971,.259,3.248,'Dark')
         box(cx,offset-2.287,3.452,4.38,.352,.755,trim)
         for z in (3.145,3.765):
             box(cx,offset-2.477,z,4.21,.03,.025,'Canvas')
+        if studio and side<0:
+            from jiangwan_avenue import neighbour,storefront
+            storefront(b,cx,box,bar,roundel)
+            neighbour(b,cx,box,bar)
+            continue
         for dx in (-1.842,-1.23,-.613,0,.613,1.23,1.842):
             box(cx+dx,offset-2.345,1.533,.067,.114,3.07,'Chrome')
         for h in (.17,.84,2.352,3.031):
@@ -1550,6 +1558,7 @@ for x,z in ((-5.024,5.512),(4.881,5.461),(3.655,7.649),(-8.171,8.55)):
         box(x+.349,y-.27,z-.188+.052*k,.231,.025,.021,'Dark')
     bar((x+.419,y-.033,z-.341),(x+.419,y-.033,z-1.1),.021,'Chrome')
 for x in (-8.572,8.572,-13.082):
+    if studio and x==-13.082:continue
     for j in range(16):
         m=('Jade' if x<0 else 'Rose') if j%2==0 else 'Canvas'
         panel=bmesh.ops.create_cube(parts.setdefault((group,m),bmesh.new()),size=1)['verts']
@@ -1609,7 +1618,17 @@ for j,m in enumerate(('Cotton','Linen','Canvas','Ceiling')):
     box(x+.25,-3.012,5.555,.523,.104,.043,m)
 # Roadside shade trees: uneven limbs, hanging aerial roots and small leaf sprays.
 import random
+def planter_rim(x,y):
+    for s in (-1,1):
+        box(x+.562*s,y,.073,.093,1.217,.166,'Lime')
+        box(x,y+.562*s,.073,1.055,.093,.166,'Lime')
+    box(x,y,.051,1.05,1.05,.126,'Tea')
+    shade(x,y,1.42,-.007)
+
 def banyan(x,y,height,seed):
+    if studio:
+        planter_rim(x,y)
+        return
     rng=random.Random(seed)
     def limb(begin,end,r1,r2):
         bm=parts.setdefault((group,'Bark'),bmesh.new())
@@ -1643,27 +1662,11 @@ def banyan(x,y,height,seed):
                 wing=Vector((-sin(angle),cos(angle),rng.uniform(-.55,.56)))*rng.uniform(.057,.104)
                 m=rng.choice(['Leaf','Leaf','Jade','Shoot'] if delta.z>.158 else ['Leaf','Leaf','Dark'])
                 bm=parts.setdefault((group,m),bmesh.new())
-                if studio:
-                    # Orient each spray along its branch instead of making
-                    # four equal fins. Shorten the leaves on the oldest tree
-                    # to compensate for the broad, stretched crown below.
-                    scale=.902 if seed==113 else .91
-                    axis*=scale
-                    wing*=.865*scale
-                    axis.z-=.043
-                    # Keep the stem narrow and pull the tip downward.
-                    leaf=(mid-axis*.82,mid-wing-axis*.18,mid+Vector((0,0,.018)),
-                          mid+wing-axis*.18,mid+axis+Vector((0,0,-.024)))
-                else:
-                    leaf=(mid-axis,mid-wing,mid+Vector((0,0,.04)),mid+wing,mid+axis)
+                leaf=(mid-axis,mid-wing,mid+Vector((0,0,.04)),mid+wing,mid+axis)
                 vs=[bm.verts.new(v) for v in leaf]
                 for face in ((0,1,2),(0,2,3),(2,1,4),(3,2,4)):
                     bm.faces.new([vs[k] for k in face]).smooth=True
-    for s in (-1,1):
-        box(x+.562*s,y,.073,.093,1.217,.166,'Lime')
-        box(x,y+.562*s,.073,1.055,.093,.166,'Lime')
-    box(x,y,.051,1.05,1.05,.126,'Tea')
-    shade(x,y,1.42,-.007)
+    planter_rim(x,y)
 group='Trees'
 banyan(-6.049,-5.813,4.37,62)
 banyan(6.386,-5.827,4.791,67)
@@ -1676,12 +1679,10 @@ for key,mesh in parts.items():
         if v in existing.get(key,()):continue
         p=v.co
         p.x=13.64+1.62*(p.x-13.64)
-        # The clerestory and the ground glass back onto this tree. Prune
-        # the whole west side (branches as well as leaves) progressively.
-        if studio and p.x<12.43:
-            p.x=12.43-1.39*math.tanh((12.43-p.x)/1.39)
+        # In the studio variant only the planter needs this transform.
+        # The tree itself is grown against the clerestory in jiangwan_avenue.
         p.y=1.24+1.43*(p.y-1.24)
-for i in range(7):
+for i in range(0 if studio else 7):
     a=i*2.4
     bar((13.64+.78*cos(a),1.24+.66*sin(a),.04),
         (13.94+.23*cos(a),1.32+.19*sin(a),2.61+.47*sin(a)),.092,'Bark',9)
@@ -1921,6 +1922,15 @@ for side in (-1,1):
             # the next terrace. Keep its back flush with the west lane.
             x=-21.147
             box(x,.299,h*.5,2.601,4.442,h,'Lime')
+            box(x+1.184,.31,h-.269,.267,4.825,.195,'Paint')
+            for k in range(2):
+                z=15.193+k*2.044
+                box(x,-2.034,z,1.237,.229,1.197,'Ink')
+                box(x,-2.187,z,.076,.142,1.23,'Dark')
+                box(x+.319,-2.087,z-.647,1.896,.541,.114,'Paint')
+                box(x+1.347,.161,z,.136,2.818,1.178,'Dark')
+                for j in range(3):
+                    box(x+1.438,-.826+.975*j,z,.063,.103,1.181,'Tile')
             box(x,-2.074,1.451,2.118,.313,2.988,'Shutter')
             box(x,-2.293,3.246,2.562,.605,.551,'Jade')
             for k in range(5):
@@ -1941,6 +1951,11 @@ for side in (-1,1):
             for dx in (-1.117,1.117):
                 box(x+dx,-2.015,z,1.823,.273,1.591,'Ink' if (j+k+int(dx>0))%4 else 'WarmPane')
                 box(x+dx,-2.167,z,.072,.062,1.648,'Dark')
+                if studio:
+                    box(x+dx,-2.226,z+.425,1.866,.083,.061,'Dark')
+                    box(x+dx,-2.1,z-.874,2.016,.617,.129,'Lime')
+                    if (j+k)%3==0:
+                        box(x+dx,-2.431,z-.579,1.873,.131,.512,'Jade')
     for j in range(9):
         h=12+((5*j+side)%7)*2.81
         y=-30+j*5.894
@@ -1950,7 +1965,7 @@ for side in (-1,1):
         for k in range(7):
             if 4+k*3>h: break
             for dy in (-1.312,1.312):
-                if studio and side<0:
+                if studio:
                     # Roof lines above the tea court. Deep eaves for
                     # apartment blocks, slim rippled sunshades for offices.
                     z=2.83+3*k
@@ -1958,15 +1973,15 @@ for side in (-1,1):
                     w=1.472 if j%2 else 2.111
                     box(x-side*4.058,y+dy,z,.208,w,tall,
                         'WarmPane' if (k+j*4+int(dy>0))%6==0 else 'Ink')
-                    box(x+4.167,y+dy,z,.083,.102,tall+.046,'Dark')
-                    box(x+4.236,y+dy,z+.494*tall,.749,w+.341,.134,'Lime')
+                    box(x-side*4.167,y+dy,z,.083,.102,tall+.046,'Dark')
+                    box(x-side*4.236,y+dy,z+.494*tall,.749,w+.341,.134,'Lime')
                     if j%2:
-                        box(x+4.43,y+dy,z-.846,1.06,2.178,.165,'Paint')
-                        box(x+4.949,y+dy,z-.466,.127,2.072,.618,'Jade')
+                        box(x-side*4.43,y+dy,z-.846,1.06,2.178,.165,'Paint')
+                        box(x-side*4.949,y+dy,z-.466,.127,2.072,.618,'Jade')
                 else:
                     box(x-side*4.058,y+dy,2.83+3*k,.208,1.966,1.59,
                         'WarmPane' if (k+j*4+int(dy>0))%6==0 else 'Ink')
-        if studio and side<0:
+        if studio:
             box(x,y,h,8.22,6.28,.268,'Paint')
             box(x+1.24,y-1.026,h+.865,3.92,2.813,1.718,'Tile' if j%2 else 'Paint')
     for j in range(3):
@@ -2023,6 +2038,10 @@ for (group,m),bm in parts.items():
             group not in ('Arch','Cloth','Trees','Cycle','Laundry') and
             not (studio and group=='FarBlocks')):
         edges=[e for e in bm.edges if e.is_manifold and not any(f.smooth for f in e.link_faces) and e.calc_face_angle()>.65]
+        if studio and group=='Frontage':
+            # Upper sashes use their own depth, and do not need the tiny
+            # rounds on the lettering and stalls at walking height.
+            edges=[e for e in edges if max(v.co.z for v in e.verts)<4.02 and min(v.co.x for v in e.verts)>-10.85]
         if edges:
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
     bm.normal_update()
@@ -2042,6 +2061,10 @@ for (group,m),bm in parts.items():
     mesh.materials.append(materials[m])
     obj=bpy.data.objects.new(mesh.name,mesh)
     bpy.context.collection.objects.link(obj)
+if studio:
+    from jiangwan_avenue import bake_fronts,grow
+    bake_fronts()
+    if not distance:grow(materials)
 stem = 'TeaShell' if tea_wall else ('IceDistance' if distance else 'IceRoom')
 if studio:
     stem='StudioStreetLow' if distance else 'StudioStreet'
@@ -2050,4 +2073,5 @@ if not distance:
     bpy.ops.wm.save_as_mainfile(filepath=str(dest/(stem+'.blend')))
 output = stem+'.fbx'
 bpy.ops.export_scene.fbx(filepath=str(dest/output),object_types={'MESH'},bake_anim=False,
-                         apply_scale_options='FBX_SCALE_UNITS',use_triangles=True)
+                         apply_scale_options='FBX_SCALE_UNITS',use_triangles=True,
+                         colors_type='LINEAR' if studio else 'SRGB')

@@ -56,6 +56,14 @@ Shader "Nanhui/JiangwanHouse" {
                     half2 seam=1-smoothstep(float2(.006,.023),float2(.023,.069)+width,d);
                     half mortar=max(seam.x,seam.y)*(1-smoothstep(.19,.63,width.y));
                     base=lerp(base,half3(.244,.22,.181),mortar*.49);
+                }else if(abs(rough-.641)<.005){
+                    // Rolled steel shutters at the closed ends of the
+                    // street. Fade the grooves before they become subpixel.
+                    float stripe=uv.y/.118;
+                    float fw=max(.001,fwidth(stripe));
+                    half fade=1-smoothstep(.22,.68,fw);
+                    half band=cos(stripe*6.2831853);
+                    base*=1+fade*(.139*band-.21*smoothstep(.56,.94,band));
                 }else if(abs(rough-.655)<.005){
                     // The post-war service wing has 75 mm glazed squares.
                     float2 cell=uv/.075;
