@@ -526,13 +526,15 @@ def arcade_return():
         sector('Jade',5.066,5.135,a,a+.007,-2.63,-.732)
     for i in range(3):
         v=34.014+i*3.876
+        depth=30.996 if i==0 else 31.862
         for j in range(13):
             y=v+j*.294
-            loft('Jade' if j%2 else 'Canvas',[(29.584,y),(30.996,y),(30.996,y+.295),(29.584,y+.295)],
+            fabric=('Jade','Rose','Wood')[i]
+            loft(fabric if j%2 else 'Canvas',[(29.584,y),(depth,y),(depth,y+.295),(29.584,y+.295)],
                  -.546,[-.153,-.493,-.493,-.153])
-            box('Jade' if j%2 else 'Canvas',30.962,31.014,y,y+.295,-.753,-.493)
+            box(fabric if j%2 else 'Canvas',depth-.034,depth+.018,y,y+.295,-.753,-.493)
         for y in (v+.15,v+3.64):
-            bar('Dark',(29.6,y,-1.053),(30.961,y,-.538),.024)
+            bar('Dark',(29.6,y,-1.053),(depth-.035,y,-.538),.024)
         box('Wood',29.598,29.668,v+.147,v+3.667,LOW+.1,-.352)
         box('Ink',29.666,29.703,v+.211,v+3.618,LOW+.889,-.806)
         box('Plaster',29.596,29.851,v+.157,v+3.691,LOW+.746,LOW+.897)
@@ -540,7 +542,7 @@ def arcade_return():
             y=v+.201+j*.568
             box('Jade',29.692,29.753,y,y+.067,LOW+.894,-.791)
         box('Jade',29.698,29.768,v+.211,v+3.698,-1.305,-1.23)
-        box('Lamp',29.984,30.126,v+1.363,v+2.401,-.628,-.543)
+        box('Lamp',depth-.713,depth-.571,v+1.363,v+2.401,-.628,-.543)
 
 def bow_details():
     global ZONE
@@ -750,6 +752,309 @@ def stair_and_bow():
         bar('Ink',pointer(-.14,.33),pointer(r,.33),.053 if i==0 else .07)
     bar('Brass',(CX,axis-.441,5.32),(CX,axis-.29,5.32),.093,16)
 
+
+def quay_trades():
+    """Three counters below the gallery, set back from the cart route."""
+    global ZONE
+    ZONE='Shop'
+    def cub(m,x,y,w,d,a,b,hit=False):
+        if m and w>.17 and d>.185 and b-a>.025:
+            # An eased timber lip catches light from the shop canopy. Do
+            # not bevel the collision volume or the narrow tile grout.
+            bevel=min(.012,(b-a)*.17)
+            points=[]
+            faces=[]
+            for k,(z,inset) in enumerate(((a,0),(b-bevel,0),(b,bevel))):
+                for i,(s,t) in enumerate(((-1,-1),(1,-1),(1,1),(-1,1))):
+                    points.append((x+s*(w*.5-inset),y+t*(d*.5-inset),LOW+z))
+                    if k:
+                        j=4*k+i
+                        n=4*k+(i+1)%4
+                        faces.append((j-4,n-4,n,j))
+            put(ZONE+'_'+m,points,faces+[(3,2,1,0),(8,9,10,11)])
+            if not hit:return
+            m=None
+        box(m,x-w*.5,x+w*.5,y-d*.5,y+d*.5,LOW+a,LOW+b,hit)
+    def pin(m,x,y,z,h,r,n=10):
+        bar(m,(x,y,LOW+z),(x,y,LOW+z+h),r,n)
+    def disk(m,x,y,z,r,d=.021,n=20):
+        bar(m,(x,y,LOW+z),(x+d,y,LOW+z),r,n)
+    for j in range(3):
+        y=35.95+j*3.876
+        theme=('Dark','Jade','Wood')[j]
+        cub(theme,29.882,y,.133,3.442,2.103,2.486)
+        for z in (2.126,2.443):
+            cub('Brass',29.953,y,.026,3.358,z,z+.016)
+        for sign in (-1,1):
+            p=y+sign*1.692
+            cub('Wood',29.891,p,.198,.091,.014,2.539)
+            cub('Brass',29.991,p,.024,.102,.037,.166)
+            pin('Jade',30.079,p-sign*.32,2.227,.573,.014,6)
+            pin(theme,30.079,p-sign*.32,2.218,.087,.128,12)
+            pin('Lamp',30.079,p-sign*.32,2.192,.035,.077)
+        dx=(0,1.192,1.176)[j]
+        cub('Dark',29.869+dx,y,.289,3.228,0,.094)
+        cub('Wood',29.874+dx,y,.311,3.283,.059,.896)
+        cub(None,29.858+dx,y,.461,3.402,0,1.017,True)
+        cub('Dark',29.959+dx,y,.398,3.357,.874,.954)
+        cub('Wood',29.963+dx,y,.416,3.373,.948,.985)
+        for k in range(5):
+            p=y-1.296+k*.647
+            cub(theme,30.033+dx,p,.027,.621,.124,.799)
+            if j==1:
+                for h in (.287,.52):
+                    cub('Ink',30.048+dx,p,.013,.584,h,h+.025)
+            else:
+                cub('Ink',30.051+dx,p,.015,.56,.133,.154)
+                cub('Dark',30.051+dx,p,.011,.562,.721,.735)
+                for sign in (-1,1):
+                    disk('Brass',30.045+dx,p+.098*sign,.66,.022,.043,8)
+                    cub('Brass',30.093+dx,p+.098*sign,.017,.018,.608,.663)
+                bar('Brass',(30.093+dx,p-.104,LOW+.611),(30.093+dx,p+.104,LOW+.611),.012,7)
+    # A watch bench. The faces are individually set. The heavy pendulum
+    # clock and a group of smaller clocks share their brass bezels.
+    def clock(x,y,z,r,hour,minutes,case):
+        disk(case,x,y,z,r,.073,24)
+        disk('Brass',x+.071,y,z,r*.944,.017,24)
+        disk('Porcelain',x+.088,y,z,r*.843,.009,24)
+        for k in range(12):
+            t=k*pi/6
+            disk('Ink',x+.097,y+sin(t)*r*.706,z+cos(t)*r*.706,.014*r+.004,.006,6)
+        for value,length in ((hour/12+minutes/720,.461),(minutes/60,.668)):
+            t=value*2*pi
+            bar('Dark',(x+.107,y,LOW+z),
+                (x+.107,y+sin(t)*length*r,LOW+z+cos(t)*length*r),.008,6)
+        disk('Brass',x+.114,y,z,.016,.007,8)
+    cy=35.95
+    cub('Wood',29.815,cy-.961,.227,.549,1.062,2.079)
+    cub('Ink',29.932,cy-.961,.025,.436,1.118,1.744)
+    pin('Brass',29.944,cy-.961,1.249,.51,.014)
+    disk('Brass',29.958,cy-.961,1.263,.101)
+    clock(29.933,cy-.961,1.808,.266,7,57,'Wood')
+    for k in range(4):
+        p=cy-.383+.54*k
+        x=29.866
+        disk('Dark',29.702,p,1.81,.094,.168,8)
+        clock(x,p,1.81,.158+(k%2)*.061,8-k,k*9,('Rose','Wood','Jade','Dark')[k])
+    cub('Jade',29.961,cy+.317,.241,1.752,.985,1.121)
+    for k in range(7):
+        p=cy-.413+k*.241
+        cub('Wood',29.966,p,.214,.218,1.114,1.209)
+        cub('Porcelain',30.076,p,.009,.108,1.145,1.182)
+        disk('Brass',30.081,p,1.162,.015)
+    # A jeweller's lamp and a stack of repair books.
+    pin('Dark',30.002,cy+.84,1.209,.028,.094)
+    bar('Brass',(30.002,cy+.84,LOW+1.218),(30.019,cy+.96,LOW+1.535),.014)
+    bar('Brass',(30.019,cy+.96,LOW+1.535),(30.066,cy+.612,LOW+1.471),.014)
+    pin('Jade',30.066,cy+.612,1.393,.089,.089,14)
+    pin('Lamp',30.066,cy+.612,1.384,.01,.079,14)
+    for k in range(3):
+        cub('Canvas' if k!=1 else 'Rose',29.981,cy-.729+k*.014,.247,.301,.985+k*.038,1.023+k*.038)
+    # Spin a profile with shared edges. Keep undercut lips on bowls and
+    # steamers instead of stacking capped cylinders on top of each other.
+    def turned(m,x,y,z,profile,n=12):
+        points=[]
+        faces=[]
+        for i,(r,h) in enumerate(profile):
+            for j in range(n):
+                t=2*pi*j/n
+                points.append((x+cos(t)*r,y+sin(t)*r,LOW+z+h))
+                if i>0:
+                    a=i*n+j
+                    b=i*n+(j+1)%n
+                    faces.append((a-n,b-n,b,a))
+        faces.extend([tuple(reversed(range(n))),tuple(range(len(points)-n,len(points)))])
+        put(ZONE+'_'+m,points,faces)
+
+    # Citrus and wax apples in worn delivery crates with individual labels.
+    fy=39.826
+    def crate(x,y,h,idx,packed=False):
+        m=('Jade','Wood','Rose')[idx%3]
+        cub('Wood',x,y,.487,.752,h,h+.037)
+        for s in (-1,1):
+            for q in (-1,1):
+                cub(m,x+s*.228,y+q*.352,.038,.045,h,h+.213)
+            for k in range(3):
+                a=h+.022+.067*k
+                cub(m,x+s*.238,y,.024,.736,a,a+.049)
+                cub(m,x,y+s*.371,.498,.028,a,a+.049)
+        if packed:
+            cub('Dark',x,y,.428,.682,h+.025,h+.185)
+            return
+        for j in range(4):
+            for k in range(6):
+                a=x-.157+j*.105+.008*cos(k*9+j)
+                b=y-.266+k*.107+.007*sin(8*k+j)
+                r=.053+.004*sin(3*k+idx+j)
+                tone=('Orange','Apple','Shoot')[idx%3]
+                if j==3 and (k+idx)%3==0:continue
+                lift=.038+.013*sin(j+4*k)**2
+                shape=[(.47*r,0),(.93*r,r*.59),(r,r*1.21),(.63*r,r*1.87),(.19*r,r*1.834)]
+                if tone=='Apple':shape=[(.67*r,0),(r,.32*r),(.75*r,1.43*r),(.44*r,2.18*r),(.139*r,2.08*r)]
+                turned(tone,a,b,h+lift,shape,8)
+                if j%2 and k%2 and (k+idx+2*j)%5:
+                    offset=.018*sin(1.82*j+idx+k)
+                    top=h+.121+abs(offset)*.61
+                    turned(tone,a-.054+offset,b-.047,top,shape,10)
+                    if (k+j+idx)%3:
+                        tip=top+r*(2.1 if tone=='Apple' else 1.81)
+                        tx=a-.055+offset
+                        pin('Leaf',tx,b-.047,tip-.012,.022,.005,5)
+                        angle=2.394*(k+j*3+idx)
+                        bar('Leaf',(tx,b-.046,LOW+tip+.006),
+                            (tx+.04*cos(angle),b-.046+.04*sin(angle),LOW+tip+.016),.009,5)
+        cub('Dark',x+.254,y-.135,.016,.226,h+.044,h+.152)
+    cub('Wood',31.284,fy,.599,2.991,.694,.984,True)
+    for j in range(3):
+        crate(31.309,fy-.817+.818*j,.985,j)
+    cub(None,31.419,fy,.326,2.485,.98,1.286,True)
+    for j in range(2):
+        crate(31.653,fy+.996,.214*j,j+1,j==0)
+    cub(None,31.653,fy+.996,.491,.762,0,.471,True)
+    for j in range(3):
+        y=fy-.846*j+.908
+        cub('Wood',29.841,y,.293,.801,1.446,1.494)
+        for z in (1.418,1.483):
+            cub('Jade',29.979,y,.037,.814,z,z+.028)
+        for k in range(4):
+            p=y-.277+k*.183
+            if (k,j) in ((3,0),(0,2)):continue
+            pin('Porcelain',29.938,p,1.494,.171,.066)
+            pin('Rose' if j==1 else 'Wood',29.938,p,1.614,.041,.071)
+            pin('Brass',29.938,p,1.665,.024,.071)
+    # Breakfast counter. One open steamer exposes buns, the next one is
+    # tied with bamboo, a glass case holds two trays beside the tea urn.
+    by=43.702
+    for j in range(2):
+        y=by-1.235+.542*j
+        x=31.183
+        cub('Wood',x,y,.541,.535,.91,.984)
+        for k in range(4-j*2):
+            h=.984+.137*k
+            turned('Bamboo',x,y,h,[(.207,0),(.225,.014),(.227,.029),(.221,.032),(.225,.117),
+                   (.233,.121),(.232,.139),(.213,.139),(.208,.038)],20)
+            pin('Wood',x,y,h+.028,.009,.227,20)
+            for a in range(9):
+                t=pi*2*a/9
+                pin('Wood',x+.224*cos(t),y+.224*sin(t),h+.047,.056,.006,5)
+        if j==0:
+            turned('Wood',x,y,1.531,[(.237,0),(.238,.035),(.196,.051),(.082,.069)],20)
+            bar('Canvas',(x,y-.06,LOW+1.596),(x,y-.035,LOW+1.652),.013)
+            bar('Canvas',(x,y+.06,LOW+1.596),(x,y+.035,LOW+1.652),.013)
+            bar('Canvas',(x,y-.035,LOW+1.651),(x,y+.035,LOW+1.651),.013)
+        else:
+            for i in range(7):
+                a=x+(.128 if i else 0)*sin(i*pi/3)
+                b=y+(.128 if i else 0)*cos(i*pi/3)
+                turned('Bun',a,b,1.16,[(.042,0),(.056,.021),(.049,.069),(.028,.087),(.015,.086)],12)
+    cub(None,31.348,by-.951,.266,1.121,.885,1.578,True)
+    # A small display case with folded shelves and separate brass rails.
+    for s in (-1,1):
+        for q in (-1,1):
+            pin('Dark',31.167+s*.174,by+.113+q*.467,.985,.786,.019,6)
+    for j in range(4):
+        z=.985+j*.252
+        cub('Porcelain' if j<3 else 'Jade',31.167,by+.113,.408,.989,z,z+.031)
+        cub('Brass',31.381,by+.113,.019,.995,z,z+.033)
+        if j<3:
+            for k in range(5):
+                y=by-.228+k*.164
+                if (j,k) in ((0,2),(1,1),(2,3)):continue
+                if j==0:
+                    turned('Dough',31.221,y,z+.031,[(.045,0),(.074,.026),(.069,.055),(.035,.058)],11)
+                    pin('Custard',31.221,y,z+.085,.009,.057,12)
+                elif j==1:
+                    turned('Bun',31.223,y,z+.031,[(.055,0),(.071,.031),(.058,.076),(.028,.106),(.015,.102)],12)
+                    pin('Rose',31.223,y,z+.127,.012,.011,6)
+                else:
+                    cub('Dough',31.220,y,.151,.134,z+.031,z+.101)
+                    cub('Custard',31.220,y,.152,.135,z+.099,z+.125)
+                    cub('Rose',31.220,y,.156,.032,z+.031,z+.129)
+    put('Shop_Glass',[(31.367,y,LOW+z) for y,z in [(by-.352,1.023),(by+.578,1.023),
+                     (by+.578,1.732),(by-.352,1.732)]],[(0,1,2,3)])
+    x,y=31.135,by+1.053
+    turned('Jade',x,y,.985,[(.167,0),(.176,.027),(.162,.049),(.164,.46),(.131,.502),(.117,.526)],18)
+    pin('Brass',x,y,1.463,.033,.154,18)
+    pin('Dark',x,y,1.511,.047,.041)
+    disk('Brass',x+.132,y,1.137,.026,.143,8)
+    pin('Brass',x+.262,y,1.082,.113,.022,8)
+    pin('Rose',x+.262,y,1.193,.032,.042,8)
+    # Cloth drying over the counter. A curved hem and two bands follow
+    # the same fold. The textile only takes a few rows of triangles.
+    def towel(u,v,pattern):
+        points=[]
+        for j,(dx,z) in enumerate(((-.131,.994),(-.03,.994),(.006,.975),(.025,.915),
+                                   (.035,.823),(.023,.702),(.011,.62),(.02,.591),(.014,.557))):
+            for k in range(13):
+                f=k/12
+                wave=sin(5*pi*f+.2*j)
+                points.append((u+dx+.015*wave*min(1,j/3),v+.292*f,
+                               LOW+z+.023*f-.007*wave))
+            if j:
+                m=pattern if j in (6,8) else 'Porcelain'
+                put(ZONE+'_'+m,points[-26:],[(k,k+13,k+14,k+1) for k in range(12)])
+    towel(31.35,by+.616,'Rose')
+    for k in range(4):
+        x=31.093+.017*k
+        y=by+1.362
+        pin('Porcelain',x,y,.984+.031*k,.049,.082,12)
+    # A tile dado, work surface and staggered shelves behind each vendor.
+    # The inside edge of the public counters leaves a continuous staff aisle.
+    for j in (1,2):
+        p=35.95+3.876*j
+        cub('Jade',29.771,p,.042,3.258,.062,1.454)
+        for k in range(7):
+            cub('Canvas',29.796,p,.009,3.253,.151+k*.21,.159+k*.21)
+        for k in range(16):
+            a=p-1.616+k*.216
+            cub('Canvas',29.796,a,.009,.007,.141,1.41)
+        cub('Wood',29.875,p,.239,3.205,0,.876)
+        cub('Porcelain',29.898,p,.287,3.267,.873,.914)
+        cub(None,29.847,p,.438,3.388,0,.943,True)
+        for k in range(3):
+            a=p-1.036+k*1.032
+            cub('Wood',29.795,a,.073,.968,1.457,2.053)
+            cub('Dark',29.834,a,.031,.908,1.497,2.009)
+            for i in range(4):
+                cub('Jade',29.864,a,.047,.89,1.554+i*.12,1.629+i*.12)
+        for sign in (-1,1):
+            b=p+sign*1.529
+            bar('Dark',(29.839,b,LOW+2.019),(31.535,b,LOW+2.712),.028)
+            pin('Jade',31.431,b,0,2.697,.041)
+            pin('Brass',31.431,b,.116,.184,.056)
+            cub(None,31.431,b,.093,.093,0,2.673,True)
+    for i in range(4):
+        p=by+.879+i*.186
+        for j in range(3+i%2):
+            h=.915+.04*j
+            turned('Porcelain',29.935,p,h,[(.038,0),(.041,.015),(.077,.069),(.082,.087),
+                                        (.076,.087),(.044,.033)],12)
+    cub('Wood',29.863,by-.38,.212,1.694,1.879,1.927)
+    for i in range(5):
+        p=by-.996+i*.314
+        pin('Brass',29.932,p,1.634,.248,.009,6)
+        disk('Porcelain' if i%2 else 'Brass',29.919,p,1.623,.078,.032,12)
+    for j in range(4):
+        x=29.935
+        y=fy+.501+j*.201
+        pin('Jade',x,y,.914,.173,.069)
+        pin('Dark',x,y,1.086,.074,.034)
+        pin('Rose',x,y,1.159,.018,.04)
+    pin('Porcelain',29.933,fy-.711,.914,.043,.108)
+    pin('Jade',29.933,fy-.711,.954,.196,.097)
+    for k in range(9):
+        bar('Wood',(29.934,fy-.71,LOW+1.115),
+            (29.936+.094*cos(k*2.4),fy-.708+.092*sin(k*2.4),LOW+1.331+.053*sin(k)),.009,5)
+    # The display is a repair bench. Watches waiting for collection
+    # hang from a separate strip above the drawers.
+    cub('Wood',29.813,cy+.559,.118,1.973,1.524,1.572)
+    for j in range(5):
+        p=cy-.332+j*.182
+        cub('Canvas',29.91,p,.021,.039,1.279,1.547)
+        disk('Brass',29.929,p,1.376,.052,.019,12)
+        disk('Ink',29.948,p,1.376,.044,.009,12)
+        disk('Porcelain',29.957,p,1.376,.034,.008,12)
+        disk('Brass',29.859,p,1.541,.014,.068,8)
 
 def ferry_verandah():
     """Join the curve to the public door and open the west wall of the gallery."""
@@ -984,6 +1289,59 @@ def ticket_hall():
         loft('Jade' if i%2 else 'Brass',pts,0,.006)
 
 
+def bake_trades():
+    # Bake the contact between the small articles into the corners of the
+    # display mesh. These objects never move, and only see one another.
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    swatches={'Wood':'955f43','Bamboo':'d2954e','Ink':'182827','Dark':'243938',
+              'Rose':'ac4732','Porcelain':'ffeed2','Jade':'2e7165','Brass':'c69d58',
+              'Canvas':'d8aa6b','Shoot':'94b143','Orange':'ec8d1d','Apple':'c53632',
+              'Custard':'f8bd47','Dough':'ffdfac','Bun':'f7e5cf','Leaf':'55733b'}
+    verts,polys,paint=[],[],[]
+    for name in list(parts):
+        if not name.startswith('Shop_') or name in ('Shop_Glass','Shop_Lamp'):continue
+        key=name.split('_')[1]
+        pts,faces=parts.pop(name)
+        offset=len(verts)
+        verts.extend(pts)
+        rgb=tuple((int(swatches[key][i:i+2],16)/255)**2.2 for i in (0,2,4))
+        for face in faces:
+            polys.append(tuple(v+offset for v in face))
+            paint.append((key,rgb))
+    parts['Shop_Counter']=(verts,polys)
+    tree=BVHTree.FromPolygons(verts,polys)
+    # Cosine-weighted sample directions on the outward hemisphere.
+    rays=[]
+    for i in range(18):
+        r=math.sqrt((i+.5)/18)
+        rays.append((r*cos(i*2.39996),r*sin(i*2.39996),math.sqrt(1-r*r)))
+    def tint(mesh):
+        data=mesh.color_attributes.new(name='Goods',type='FLOAT_COLOR',domain='CORNER').data
+        for f in mesh.polygons:
+            key,rgb=paint[f.index]
+            curvy=key in ('Orange','Apple','Shoot','Custard','Bun','Dough','Bamboo')
+            if len(f.vertices)==4 and curvy:f.use_smooth=True
+        mesh.update()
+        for f in mesh.polygons:
+            key,rgb=paint[f.index]
+            rough=.13 if key=='Brass' else .34 if key in ('Jade','Porcelain','Apple') else .65
+            normal=f.normal
+            a=normal.orthogonal().normalized()
+            b=normal.cross(a)
+            dirs=[x*a+y*b+v*normal for x,y,v in rays]
+            for idx in f.loop_indices:
+                vertex=mesh.vertices[mesh.loops[idx].vertex_index]
+                point=vertex.co.lerp(f.center,.047)+normal*.002
+                blocked=0.
+                for direction in dirs:
+                    dist=tree.ray_cast(point,direction,.26)[3]
+                    if dist is not None:blocked+=1-dist/.26
+                ao=max(.28,1-.842*blocked/len(dirs))
+                data[idx].color=tuple(min(1,c*ao) for c in rgb)+(rough,)
+        print('Baked counter',len(mesh.vertices),'vertices',len(mesh.loop_triangles),'triangles')
+    return tint
+
 def export(folder,stem='JiangwanFerry'):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -992,7 +1350,8 @@ def export(folder,stem='JiangwanFerry'):
                 Jade='235447',Ink='1a2224',Dark='19312c',Brass='bb8e45',Ceiling='dfd0b3',
                 Porcelain='fff3cc',Rose='b34528',Canvas='e5be79',Wood='915530',Collision='7a8890')
     finishes={}
-    colors.update(PlasterTrim=colors['Plaster'],Leaf='386733',Shoot='7c974a',Bark='574135')
+    tint=bake_trades() if 'Shop_Wood' in parts else None
+    colors.update(Counter='ffe5bf',PlasterTrim=colors['Plaster'],Leaf='386733',Shoot='7c974a',Bark='574135')
     for name,hexcode in colors.items():
         mat=bpy.data.materials.new(name)
         mat.diffuse_color=tuple((int(hexcode[i:i+2],16)/255)**2.2 for i in [0,2,4])+(1,)
@@ -1015,6 +1374,7 @@ def export(folder,stem='JiangwanFerry'):
                 for idx in poly.loop_indices:
                     v=mesh.vertices[mesh.loops[idx].vertex_index].co
                     uv.data[idx].uv=(v[1 if axis==0 else 0],v[1 if axis==2 else 2])
+        if name=='Shop_Counter':tint(mesh)
         mesh.materials.append(finishes[name.split('_')[1]])
         obj=bpy.data.objects.new(name,mesh)
         bpy.context.scene.collection.objects.link(obj)
@@ -1024,7 +1384,7 @@ def export(folder,stem='JiangwanFerry'):
         total+=len(mesh.loop_triangles)
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/(stem+'.blend')))
     bpy.ops.export_scene.fbx(filepath=str(folder/(stem+'.fbx')),object_types={'MESH'},
-                              bake_anim=False,apply_scale_options='FBX_SCALE_UNITS',use_triangles=True)
+                              bake_anim=False,apply_scale_options='FBX_SCALE_UNITS',use_triangles=True,colors_type='LINEAR')
     print(stem,len(parts),'meshes',total,'triangles including collision')
 
 
@@ -1034,6 +1394,7 @@ if __name__=='__main__':
     square_steps()
     bow_details()
     arcade_return()
+    quay_trades()
     forecourt_fig()
     ferry_verandah()
     hall()

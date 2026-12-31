@@ -16,7 +16,12 @@ sealed partial class IceDistrict
                 collision=(int)mesh.GetIndexCount(0)/3;
             }else{
                 var finish=r.name.Split('_')[1];
-                if(r.name=="Clock_Porcelain")r.sharedMaterial=dial;
+                if(r.name=="Shop_Counter"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        throw new InvalidOperationException("Missing stall colours");
+                    r.sharedMaterial=counter;
+                    Debug.Log($"ICE_COUNTER {mesh.GetIndexCount(0)/3}");
+                }else if(r.name=="Clock_Porcelain")r.sharedMaterial=dial;
                 else if(finish=="Glass"){
                     r.sharedMaterial=kind=="FERRY"?oldGlass:panes;
                     r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -69,6 +74,12 @@ sealed partial class IceDistrict
         TeaRoom(shop,model.transform.localRotation);
         Studio(model.transform.localRotation);
         Cell("Dispatch boards");
+        string[] trades={"钟 表 修 理","时 令 鲜 果","渡 口 早 点"};
+        for(int i=0;i<trades.Length;i++)
+            Label(trades[i],29.976f,-1.066f,35.95f+3.876f*i,.208f,-90);
+        string[] fruit={"柑","莲雾","青枣"};
+        for(int i=0;i<fruit.Length;i++)
+            Label(fruit[i],31.581f,-2.277f,38.874f+.818f*i,.067f,-90);
         Label("江 湾 轮 渡",19.299f,3.137f,39.52f,.236f,90);
         Label("江 湾 货 运 站",42.742f,1.061f,10.887f,.239f,90);
         string[] windows={"问  询","市  区","南  涌","江  湾","寄  存"};

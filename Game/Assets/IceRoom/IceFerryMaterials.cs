@@ -2,7 +2,7 @@ using UnityEngine;
 
 sealed partial class IceDistrict
 {
-    Material aggregate, oldGlass, dial;
+    Material aggregate, oldGlass, dial, counter;
     Texture2D grain;
 
     void FerryMaterials(){
@@ -42,11 +42,14 @@ sealed partial class IceDistrict
         dial=new Material(aggregate);
         dial.SetColor("_BaseColor",new Color(.73f,.707f,.622f,1));
         oldGlass.SetTexture("_Grain",grain);
+        counter=new Material(Resources.Load<Shader>("JiangwanCounter"));
+        counter.SetTexture("_Grain",grain);
     }
     void ReleaseFerryMaterials(){
         if(grain)Object.Destroy(grain);
         if(aggregate)Object.Destroy(aggregate);
         if(oldGlass)Object.Destroy(oldGlass);
         if(dial)Object.Destroy(dial);
+        if(counter)Object.Destroy(counter);
     }
 }

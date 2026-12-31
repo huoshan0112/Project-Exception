@@ -364,6 +364,41 @@ public sealed partial class IceRoomWalk
         }
     }
 
+    bool WalkCounters(Camera cam,RenderTexture rt,ref int pics){
+        var start=transform.position;
+        var corner=new Vector3(start.x,start.y,43.702f);
+        if(!ApproachLevel(corner))return false;
+        var names=new[]{"breakfast","fruit","watch"};
+        for(int j=0;j<3;j++){
+            var goal=new Vector3(j==2?32.239f:33.409f,start.y,43.702f-3.876f*j);
+            if(!ApproachLevel(goal))return false;
+            transform.rotation=Quaternion.Euler(6,-90,0);
+            pavement.Preview(false);
+            if(!Capture(cam,rt,"ferry-"+names[j]))return false;
+            pics++;
+        }
+        if(!ApproachLevel(new Vector3(start.x,start.y,35.95f)) ||
+           !ApproachLevel(new Vector3(start.x,start.y,39.826f)) ||
+           !ApproachLevel(corner) || !ApproachLevel(start))return false;
+        // Walk behind the two food counters instead of inferring staff
+        // clearance from the pavement. Keep the same player capsule.
+        var staff=new[]{
+            new Vector3(30.434f,start.y,46.241f),
+            new Vector3(30.434f,start.y,43.694f),
+            new Vector3(30.434f,start.y,39.818f),
+            new Vector3(30.434f,start.y,37.514f)
+        };
+        foreach(var p in staff)if(!ApproachLevel(p))return false;
+        transform.rotation=Quaternion.Euler(5,11,0);
+        pavement.Preview(false);
+        if(!Capture(cam,rt,"ferry-service"))return false;
+        pics++;
+        for(int i=staff.Length-2;i>=0;i--)if(!ApproachLevel(staff[i]))return false;
+        if(!ApproachLevel(start))return false;
+        Debug.Log("ICE_STALL_WALK 3 8");
+        return true;
+    }
+
     IEnumerator FerryReview(){
         yield return null;
         var cam=GetComponent<Camera>();
@@ -412,6 +447,9 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(node.frame=="wharf" && !WalkCounters(cam,rt,ref pics)){
+                    Debug.LogError("Blocked counter pass");Application.Quit(73);yield break;
+                }
                 if(node.frame=="clock"){
                     var p=transform.position;
                     if(!ApproachLevel(new Vector3(27.412f,p.y,21.587f))){

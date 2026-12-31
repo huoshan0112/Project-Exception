@@ -11,7 +11,7 @@ if($Tea){$flags+=' -iceTea'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|SQUARE_|TEA_|PAIR |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |STUDIO_|FERRY_|PIER_|SQUARE_|STALL_|COUNTER |TEA_|PAIR |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
    @($rows -match '^ICE_FERRY_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_STUDIO_MESH [1-9][0-9]+ [1-9][0-9]+$').Count -ne 1 -or
@@ -50,11 +50,14 @@ if($Studio){
        !($rows -match '^ICE_SQUARE_PATH 85$') -or
        @($rows -match '^ICE_PIER_COMPARE approach[0-3] [1-9][0-9]+ [01] 0 0 [1-9][0-9]{3,}$').Count -ne 4 -or
        !($rows -match '^ICE_PIER_COMPARE verandah 0 [01] 0 0 [1-9][0-9]{3,}$') -or
-       !($rows -match '^ICE_FERRY_OK 21 [1-9][0-9]+$')){
+       !($rows -match '^ICE_STALL_WALK 3 8$') -or
+       !($rows -match '^ICE_COUNTER [1-9][0-9]+$') -or
+       !($rows -match '^ICE_FERRY_OK 25 [1-9][0-9]+$')){
         throw "Check the high and low entrances in $log"
     }
     $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
-           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street','square','verandah'
+           'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street','square','verandah',
+           'breakfast','fruit','watch','service'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}
