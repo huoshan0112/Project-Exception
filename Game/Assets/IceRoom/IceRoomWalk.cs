@@ -862,6 +862,19 @@ public sealed class IceRoomWalk : MonoBehaviour
                     glass.Render();
                     if(!Capture(cam,targetFrame,"rail")){Application.Quit(17);yield break;}
                     cam.fieldOfView=originalFov;
+                    transform.rotation=Quaternion.Euler(3,180,0);
+                    foreach(bool evening in new[]{false,true}){
+                        SetNight(evening);
+                        string suffix=evening?"-night":"-day";
+                        glass.Render();
+                        if(!glass.CheckFrontage(Path.Combine(Application.dataPath,"..","strip"+suffix+".png"),true) ||
+                           !Capture(cam,targetFrame,"counter"+suffix)){Application.Quit(17);yield break;}
+                        glass.Render(fullWindow:true);
+                        if(!Capture(cam,targetFrame,"wide"+suffix)){Application.Quit(17);yield break;}
+                        glass.Render(false);
+                        if(!Capture(cam,targetFrame,"clear"+suffix)){Application.Quit(17);yield break;}
+                    }
+                    SetNight(false);
                 }
             }
         }

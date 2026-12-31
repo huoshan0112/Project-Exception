@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Distance meshes come from the same procedural coordinates as the high
+// meshes. Reuse each renderer and its material, collider and shadow settings.
+sealed class IceStreetDetail
+{
+    sealed class Pair
+    {
+        public MeshFilter filter;
+        public Mesh near,far;
+        public Bounds bounds;
+        public int saving;
+        public bool distant;
+    }
+    readonly List<Pair> parts=new List<Pair>();
+    readonly Camera eye;
+    public int Saved {get;private set;}
+    public int Changes {get;private set;}
+    public int MaxSaved {get;private set;}
+    public int MinSaved {get;private set;}=int.MaxValue;
+
+    public IceStreetDetail(Transform shop,Camera camera){
+        eye=camera;
+        var args=System.Environment.GetCommandLineArgs();
+        bool review=System.Array.IndexOf(args,"-iceReview")>=0;
+        if(review && System.Array.IndexOf(args,"-iceFullGeometry")>=0)return;
+        var model=Resources.Load<GameObject>("IceDistance");
+        if(!model){
+            Debug.LogError("Missing IceDistance");
+            return;
+        }
+        var meshes=new Dictionary<string,Mesh>();
+        foreach(var target in model.GetComponentsInChildren<MeshFilter>())
+            meshes.Add(target.name,target.sharedMesh);
+        int count=0,before=0,after=0;
+        foreach(var part in shop.GetComponentsInChildren<MeshFilter>()){
+            if(!meshes.TryGetValue(part.name,out var far))continue;
+            count++;
+            var renderer=part.GetComponent<MeshRenderer>();
+            var near=part.sharedMesh;
+            if(!renderer || renderer.isPartOfStaticBatch || near.subMeshCount!=1 || far.subMeshCount!=1)continue;
+            var a=near.bounds;
+            var b=far.bounds;
+            if((a.min-b.min).magnitude>.012f || (a.max-b.max).magnitude>.012f){
+                Debug.LogError("Check IceDistance bounds "+part.name+" "+a+" "+b);
+                continue;
+            }
+            int high=(int)near.GetIndexCount(0)/3,low=(int)far.GetIndexCount(0)/3;
+            if(high<=low)continue;
+            before+=high;
+            after+=low;
+            parts.Add(new Pair{filter=part,near=near,far=far,bounds=renderer.bounds,saving=high-low});
+        }
+        if(review)Debug.Log($"ICE_DETAIL {count} {meshes.Count} {parts.Count} {before} {after}");
+    }
+
+    public void Select(){
+        // A 7 mm bevel projects to at most 0.7 px at entry. Use the nearest
+        // bound, not the centre of the entire row of shops. Restore before
+        // the same bevel grows to 0.85 px, including on a narrow lens.
+        float limit=.005f*eye.pixelHeight/Mathf.Tan(.5f*eye.fieldOfView*Mathf.Deg2Rad);
+        Vector3 position=eye.transform.position;
+        foreach(var part in parts){
+            float threshold=part.distant?.83f*limit:limit;
+            bool distant=part.bounds.SqrDistance(position)>threshold*threshold;
+            if(distant==part.distant)continue;
+            part.distant=distant;
+            part.filter.sharedMesh=distant?part.far:part.near;
+            Saved+=distant?part.saving:-part.saving;
+            Changes++;
+        }
+        MaxSaved=Mathf.Max(MaxSaved,Saved);
+        MinSaved=Mathf.Min(MinSaved,Saved);
+    }
+
+    public void Restore(){
+        foreach(var part in parts)if(part.distant && part.filter)part.filter.sharedMesh=part.near;
+    }
+}

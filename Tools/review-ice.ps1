@@ -33,6 +33,21 @@ Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-heigh
 $hashes=@{}
 if (!(Select-String -LiteralPath $log -Pattern '^ICE_KITCHEN_OK' -Quiet)) {throw 'Staff walk missing'}
 if (!(Select-String -LiteralPath $log -Pattern '^ICE_GLASS_OK ' -Quiet)) {throw 'Glass cache check missing'}
+$detail=@(Select-String -LiteralPath $log -Pattern '^ICE_DETAIL (\d+) (\d+) (\d+) (\d+) (\d+)$')
+$range=@(Select-String -LiteralPath $log -Pattern '^ICE_DETAIL_RANGE (\d+) (\d+) (\d+)$')
+if($detail.Count -ne 1 -or $range.Count -ne 1 -or
+   (Select-String -LiteralPath $log -Pattern 'Check IceDistance bounds|Missing IceDistance' -Quiet)){
+    throw "Missing or invalid street meshes. See $log"
+}
+$meshes=$detail[0].Matches[0].Groups
+$usage=$range[0].Matches[0].Groups
+if($meshes[1].Value -ne $meshes[2].Value -or $meshes[2].Value -ne $meshes[3].Value -or
+   [int]$meshes[3].Value -lt 60 -or [int]$meshes[5].Value -gt .25*[int]$meshes[4].Value -or
+   [int]$usage[1].Value -ne 0 -or [int]$usage[2].Value -lt 240000 -or [int]$usage[3].Value -lt 60){
+    throw "Check distance, coverage and close-up restoration. See $log"
+}
+Write-Output $detail[0].Line
+Write-Output $range[0].Line
 foreach ($index in @((0..10) + 'bar' + 'storm')) {
     $values=foreach ($prefix in 'ice','night') {
         $name=if ('bar' -eq $index) {"bar-${prefix}7.png"} elseif ('storm' -eq $index) {"storm-${prefix}10.png"} else {"$prefix$index.png"}
@@ -143,12 +158,74 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','leaflet-day','leaflet-night','receipt-day','receipt-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7') {
+foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','leaflet-day','leaflet-night','receipt-day','receipt-night','counter-day','counter-night','wide-day','wide-night','clear-day','clear-night','strip-day','strip-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7') {
     $path=Join-Path $folder "$name.png"
     if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
     $hash=(Get-FileHash -LiteralPath $path).Hash
     if ($hashes.ContainsKey($hash)) {throw "Repeated detail capture $path"}
     $hashes[$hash]=$path
+}
+# The reverse view must retain the pendant bounce on the ceiling.
+# In silver2 the patch lies above the fan, away from the bulbs and frame.
+function Test-IceMirrorLighting([string]$Path){
+    $frame=[Drawing.Bitmap]::new($Path)
+    try{
+        if($frame.Width -ne 1280 -or $frame.Height -ne 720){throw "Bad mirror size $Path"}
+        $luma=0.0
+        $warmth=0.0
+        $count=0
+        for($y=215;$y -lt 260;$y+=2){
+            for($x=445;$x -lt 617;$x+=2){
+                $c=$frame.GetPixel($x,$y)
+                $luma+=($c.R+2*$c.G+$c.B)*.25
+                $warmth+=([int]$c.R-[int]$c.B)
+                $count++
+            }
+        }
+        $luma/=$count
+        $warmth/=$count
+        Write-Output ("Mirror ceiling value {0:F1} warmth {1:F1}" -f $luma,$warmth)
+        if($luma -lt 135 -or $luma -gt 205 -or $warmth -lt 50){
+            throw "Check the reflected ceiling and pendant bounce in $Path"
+        }
+    }finally{$frame.Dispose()}
+}
+Test-IceMirrorLighting (Join-Path $folder 'silver2.png')
+# The counter sees the shop window across the dining room. Compare the
+# contribution of each projector against the same frame with reflection off.
+foreach($period in 'day','night'){
+    $frames=@()
+    try{
+        foreach($name in 'counter','wide','clear'){
+            $frames+=[Drawing.Bitmap]::new((Join-Path $folder "$name-$period.png"))
+            if($frames[-1].Width -ne 1280 -or $frames[-1].Height -ne 720){throw "Bad counter frame $name"}
+        }
+        $energy=0.0
+        $reference=0.0
+        $delta=0.0
+        $dots=0.0
+        $n=0
+        for($y=227;$y -lt 399;$y+=3){
+            for($x=409;$x -lt 953;$x+=3){
+                $base=$frames[2].GetPixel($x,$y).G
+                $a=[int]$frames[0].GetPixel($x,$y).G-$base
+                $b=[int]$frames[1].GetPixel($x,$y).G-$base
+                $energy+=$a*$a
+                $reference+=$b*$b
+                $dots+=$a*$b
+                $delta+=[Math]::Abs($a-$b)
+                $n++
+            }
+        }
+        if($reference -lt 25*$n -or $energy -lt 25*$n){throw "Missing reflected light $period"}
+        $match=$dots/[Math]::Sqrt($energy*$reference)
+        $ratio=[Math]::Sqrt($energy/$reference)
+        $errorMean=$delta/$n
+        Write-Output ("Window {0} correlation {1:F3} strength {2:F3} error {3:F2}" -f $period,$match,$ratio,$errorMean)
+        if($match -lt .83 -or $ratio -lt .88 -or $ratio -gt 1.14 -or $errorMean -gt 3.0){
+            throw "Inspect window projection from counter $period"
+        }
+    }finally{foreach($bitmap in $frames){$bitmap.Dispose()}}
 }
 foreach ($id in 1,8,9) {
     $name=if ($id -eq 1) {'grazing'} else {"ice$id"}
@@ -250,7 +327,7 @@ foreach ($time in 'day','night') {
         if ($delta -gt 3*$count -or $outliers -gt .01*$count) {throw "Inspect capture versus player $name"}
     } finally {foreach ($image in $pair) {$image.Dispose()}}
 }
-Write-Output "ICE_REVIEW_OK 73 frames. $log"
+Write-Output "ICE_REVIEW_OK 81 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"

@@ -6,6 +6,14 @@ from math import sin, cos, pi
 
 dest = Path(sys.argv[sys.argv.index('--') + 1])
 dest.mkdir(parents=True, exist_ok=True)
+distance = '--distance' in sys.argv[sys.argv.index('--') + 2:]
+# Keep every opening, railing, pipe and shop sign. At a distance a 7 mm
+# bevel or a many-sided cross section projects to less than one pixel.
+def radial(n, radius):
+    if not distance:
+        return n
+    sides = math.ceil(pi / math.acos(max(0, 1 - .005 / max(.005, radius))))
+    return min(n, max(6, sides + sides%2))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = {}
 palette = dict(Lime='d7caa9', Jade='236455', Dark='183633', Brass='bf9047',
@@ -32,7 +40,7 @@ def box(x,y,z,w,d,h,m,a=0):
     shape((x,y,z),(w,d,h),m,a)
 
 def roundel(x,y,z,r,h,m,top=1,n=24):
-    shape((x,y,z),(2*r,2*r,h),m,0,n,top)
+    shape((x,y,z),(2*r,2*r,h),m,0,radial(n,r*max(top,1)),top)
 
 def shade(x,y,r,z=.003):
     bm=parts.setdefault(('Floor','Contact'),bmesh.new())
@@ -42,6 +50,7 @@ def shade(x,y,r,z=.003):
         loop[uv].uv=coord
 
 def bar(a,b,r,m,n=12):
+    n = radial(n,r)
     v = Vector(b)-Vector(a)
     bm = parts.setdefault((group,m), bmesh.new())
     matrix = Matrix.Translation(Vector(a)+v/2) @ v.to_track_quat('Z','Y').to_matrix().to_4x4()
@@ -49,6 +58,7 @@ def bar(a,b,r,m,n=12):
 
 def turned(x,y,z,profile,m,n=48):
     # Closed, counterclockwise radius/height section. Retain the hollow centre.
+    n = radial(n,max(p[0] for p in profile))
     bm=parts.setdefault((group,m),bmesh.new())
     rows=[[bm.verts.new((x+r*cos(k*2*pi/n),y+r*sin(k*2*pi/n),z+h))
            for k in range(n)] for r,h in profile]
@@ -61,6 +71,8 @@ def mould(x,y,z,profiles,m,face=0,n=6,open_start=False,pitch=0):
     """Loft rounded rectangles. Each section is a depth, width, height and corner radius.
     face=1 extrudes towards the customer, -1 towards staff. Shape the lip in section."""
     bm=parts.setdefault((group,m),bmesh.new())
+    if distance:
+        n = min(n, (radial(4*n,max(p[3] for p in profiles))+3)//4)
     rows=[]
     for depth,w,h,r in profiles:
         assert .0001<=r<=min(w,h)*.5+1e-6
@@ -91,6 +103,7 @@ def rolled(x,y,z,w,d,h,r,m,face=0,edge=.003,pitch=0):
 def pipe(path,m,n=16):
     """A continuous swept tube through (centre,radius) stations, without elbow seams."""
     bm=parts.setdefault((group,m),bmesh.new())
+    n = radial(n,max(radius for _,radius in path))
     points=[Vector(p) for p,r in path]
     axis=Vector((0,1,0))
     rings=[]
@@ -1747,11 +1760,19 @@ for side in (-1,1):
             def line(t):
                 return (side*(14.35+t*19),-13.57,h-.571*abs(sin(t*2*pi)))
             bar(line(j/26),line((j+1)/26),.014,'Ink',8)
-import runpy
-runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
+if not distance:
+    import runpy
+    runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
 for (group,m),bm in parts.items():
+    if distance and (group not in ('StreetBackdrop','Frontage','Tenants','Pavement','FarBlocks',
+                     'Kitchen','Malt','Bakery','Cooler','Register','TeaBar','Underbar','Compressor',
+                     'Table00','Table01','Table02','Table03','Lighting','Arcade','Strainer')
+                     or m in ('Frond','Glass','Stone','Wood','Lime','Contact','Print','Muslin','Crust','Confection')
+                     or len(bm.faces)<20):
+        bm.free()
+        continue
     bm.normal_update()
-    if m not in ('Glass','Contact') and group not in ('Arch','Cloth','Trees','Cycle','Laundry'):
+    if not distance and m not in ('Glass','Contact') and group not in ('Arch','Cloth','Trees','Cycle','Laundry'):
         edges=[e for e in bm.edges if e.is_manifold and not any(f.smooth for f in e.link_faces) and e.calc_face_angle()>.65]
         if edges:
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
@@ -1772,6 +1793,8 @@ for (group,m),bm in parts.items():
     mesh.materials.append(materials[m])
     obj=bpy.data.objects.new(mesh.name,mesh)
     bpy.context.collection.objects.link(obj)
-bpy.ops.wm.save_as_mainfile(filepath=str(dest/'IceRoom.blend'))
-bpy.ops.export_scene.fbx(filepath=str(dest/'IceRoom.fbx'),object_types={'MESH'},bake_anim=False,
+if not distance:
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest/'IceRoom.blend'))
+output = 'IceDistance.fbx' if distance else 'IceRoom.fbx'
+bpy.ops.export_scene.fbx(filepath=str(dest/output),object_types={'MESH'},bake_anim=False,
                          apply_scale_options='FBX_SCALE_UNITS',use_triangles=True)

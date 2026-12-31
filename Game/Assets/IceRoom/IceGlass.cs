@@ -17,6 +17,7 @@ sealed class IceGlass
     }
 
     readonly Camera eye, mirror;
+    readonly IceStreetDetail detail;
     readonly UniversalAdditionalCameraData mirrorData;
     readonly Material curved;
     readonly Material side;
@@ -32,6 +33,7 @@ sealed class IceGlass
 
     public IceGlass(Transform shop,Camera source){
         eye=source;
+        detail=new IceStreetDetail(shop,source);
         mirror=new GameObject("Glazing capture").AddComponent<Camera>();
         mirror.enabled=false;
         mirror.clearFlags=CameraClearFlags.Skybox;
@@ -44,6 +46,11 @@ sealed class IceGlass
         var args=System.Environment.GetCommandLineArgs();
         bool raw=System.Array.IndexOf(args,"-iceMirror")>=0 &&
                  System.Array.IndexOf(args,"-iceMirrorRaw")>=0;
+        // Only RGB is sampled. Use the same HDR target as the main eye on
+        // compatible GPUs, with FP16 as a fallback.
+        var format=SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RGB111110Float)
+            ?RenderTextureFormat.RGB111110Float:RenderTextureFormat.ARGBHalf;
+        if(System.Array.IndexOf(args,"-iceReview")>=0)Debug.Log("ICE_PLANAR "+format);
         foreach(var part in shop.GetComponentsInChildren<MeshRenderer>()){
             if(part.name=="Fan_Wood")fan=part.transform;
             if(!part.name.EndsWith("_Glass"))continue;
@@ -69,7 +76,7 @@ sealed class IceGlass
             // their texel aspect to the pane instead of the player's monitor.
             int w=wall?1024:front?768:cold?256:384;
             int h=wall?384:front?432:cold?384:208;
-            var target=new RenderTexture(w,h,24,RenderTextureFormat.ARGBHalf){
+            var target=new RenderTexture(w,h,24,format){
                 name=part.name+" reflection",useMipMap=true,autoGenerateMips=false,
                 filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
             };
@@ -95,9 +102,11 @@ sealed class IceGlass
             // Keep the close-up target for near inspection. Outside the
             // shop the wall mirror occupies only a fraction of that area.
             RenderTexture far=null;
-            if(wall){
-                far=new RenderTexture(w/2,h/2,24,RenderTextureFormat.ARGBHalf){
-                    name="Wall mirror distance",useMipMap=true,autoGenerateMips=false,
+            if(wall || front){
+                // From the counter the window is a narrow strip across the
+                // room. Fit the projector to the glass, not the whole eye.
+                far=new RenderTexture(front?576:w/2,front?160:h/2,24,format){
+                    name=front?"Window from counter":"Wall mirror distance",useMipMap=true,autoGenerateMips=false,
                     filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
                 };
                 far.Create();
@@ -177,7 +186,9 @@ sealed class IceGlass
             (center.x-w)*scale,(center.x+w)*scale,
             (center.y-h)*scale,(center.y+h)*scale,near,mirror.farClipPlane);
     }
-    public void Render(bool reflectWindow=true){
+    public void Render(bool reflectWindow=true,bool fullWindow=false){
+        // Choose once for the eye and all its projections.
+        detail.Select();
         // Each reflection stores its own projector and reference pose. Compare
         // with the last render, not the previous frame, so slow motion accumulates.
         bool changed=!lastSky.Equals(eye.backgroundColor) || lastMask!=eye.cullingMask ||
@@ -223,13 +234,22 @@ sealed class IceGlass
             s.material.SetFloat("_PlanarWeight",weight);
             if(changed || weight<=0)s.valid=false;
             if(weight<=0)continue;
-            if(s.silvered){
-                // Vertical focal length times width bounds the projected
-                // detail. Use the nearest point and a hysteresis band.
-                float focal=.5f*eye.pixelHeight/Mathf.Tan(.5f*eye.fieldOfView*Mathf.Deg2Rad);
-                float extent=focal*bounds.size.z;
-                float limit=s.texture==s.far?s.far.width:s.far.width*.88f;
-                bool distant=bounds.SqrDistance(position)*limit*limit>extent*extent;
+            if(s.frontage || s.silvered){
+                bool distant;
+                if(s.frontage){
+                    // Match at least the original texels per metre. Keep
+                    // the entrance and the outside glazing on the old path.
+                    float ppu=.5f*s.full.height/Mathf.Tan(.5f*mirror.fieldOfView*Mathf.Deg2Rad);
+                    float minimum=ppu*Mathf.Max((bounds.size.x+.032f)/s.far.width,(bounds.size.y+.032f)/s.far.height);
+                    distant=!fullWindow && distance>Mathf.Max(4.85f,minimum)*(s.texture==s.far?1:1.12f);
+                }else{
+                    // Vertical focal length times width bounds the projected
+                    // detail. Use the nearest point and a hysteresis band.
+                    float focal=.5f*eye.pixelHeight/Mathf.Tan(.5f*eye.fieldOfView*Mathf.Deg2Rad);
+                    float extent=focal*bounds.size.z;
+                    float limit=s.texture==s.far?s.far.width:s.far.width*.88f;
+                    distant=bounds.SqrDistance(position)*limit*limit>extent*extent;
+                }
                 var next=distant?s.far:s.full;
                 if(next!=s.texture){
                     s.texture=next;
@@ -239,10 +259,11 @@ sealed class IceGlass
             }
             // Project the saved texture in world space. Rotation does not
             // change the virtual eye. Leave a margin around the visible frame.
+            bool followsEye=s.frontage && s.texture==s.full;
             float tolerance=s.silvered?.014f:Mathf.Min(.108f,Mathf.Abs(distance)*(s.frontage?.035f:.059f));
             if(s.valid && s.texture.IsCreated() &&
                (position-s.origin).sqrMagnitude<tolerance*tolerance &&
-               (!s.frontage || Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f) &&
+               (!followsEye || Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f) &&
                !FanChanged(s,bounds,axis))continue;
             s.origin=position;
             s.heading=eye.transform.rotation;
@@ -251,7 +272,7 @@ sealed class IceGlass
             mirrorData.renderShadows=s.silvered;
             mirror.targetTexture=s.texture;
             mirror.ResetProjectionMatrix();
-            if(s.frontage){
+            if(followsEye){
                 // The window spans almost eight metres. Keep full pixel
                 // density near the eye instead of fitting the entire facade.
                 mirror.transform.SetPositionAndRotation(position,
@@ -273,10 +294,11 @@ sealed class IceGlass
         }
     }
 
-    public bool CheckFrontage(string path){
+    public bool CheckFrontage(string path,bool distant=false){
         var window=surfaces.Find(s=>s.frontage);
         if(window==null || window.material.GetFloat("_PlanarWeight")<.99f)return false;
         var rt=window.texture;
+        if(!window.valid || rt!=(distant?window.far:window.full))return false;
         var previous=RenderTexture.active;
         var image=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
         try{
@@ -289,7 +311,7 @@ sealed class IceGlass
                 high=Mathf.Max(high,c.g/255f);
                 low=Mathf.Min(low,c.g/255f);
             }
-            Debug.Log($"ICE_PANE {window.pane.bounds} {low} {high}");
+            Debug.Log($"ICE_PANE {window.pane.bounds} {low} {high} {rt.width}x{rt.height} {rt.graphicsFormat}");
             return high-low>.12f;
         }finally{
             RenderTexture.active=previous;
@@ -298,6 +320,9 @@ sealed class IceGlass
     }
 
     public void Dispose(){
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-iceReview")>=0)
+            Debug.Log($"ICE_DETAIL_RANGE {detail.MinSaved} {detail.MaxSaved} {detail.Changes}");
+        detail.Restore();
         if(mirror)Object.Destroy(mirror.gameObject);
         Object.Destroy(curved);
         Object.Destroy(side);
