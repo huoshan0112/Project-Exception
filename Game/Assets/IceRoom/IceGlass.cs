@@ -18,6 +18,8 @@ sealed class IceGlass
     readonly Camera eye, mirror;
     readonly UniversalAdditionalCameraData mirrorData;
     readonly Material curved;
+    readonly Material side;
+    readonly List<Material> drinks=new List<Material>();
     readonly Transform fan;
     Matrix4x4 lastView;
     Color lastSky;
@@ -37,14 +39,25 @@ sealed class IceGlass
         mirrorData=mirror.GetUniversalAdditionalCameraData();
         curved=new Material(Resources.Load<Shader>("IceGlass"));
         curved.SetFloat("_Reflectivity",1);
+        side=new Material(curved);
         foreach(var part in shop.GetComponentsInChildren<MeshRenderer>()){
             if(part.name=="Fan_Wood")fan=part.transform;
             if(!part.name.EndsWith("_Glass"))continue;
+            if(part.name.StartsWith("Table")){
+                int kind=part.name.EndsWith("Infusion_Glass")?1:part.name.EndsWith("Cubes_Glass")?2:3;
+                var drink=new Material(curved);
+                drink.SetFloat("_Drink",kind);
+                drink.SetVector("_Center",part.bounds.center);
+                drink.renderQueue=2999+kind;
+                part.sharedMaterial=drink;
+                drinks.Add(drink);
+                continue;
+            }
             bool front=part.name=="Windows_Glass";
             bool wall=part.name=="LookingGlass_Glass";
             bool cold=part.name=="Cooler_Glass";
             if(!wall && !front && !cold && part.name!="Display_Glass"){
-                part.sharedMaterial=curved;
+                part.sharedMaterial=part.name.StartsWith("Bakery_")?side:curved;
                 continue;
             }
             var m=new Material(curved);
@@ -63,6 +76,16 @@ sealed class IceGlass
             surfaces.Add(new Surface{pane=part,texture=target,material=m,frontage=front,silvered=wall});
         }
         if(surfaces.Count!=4)Debug.LogError("Incomplete glazing planes "+surfaces.Count);
+        if(drinks.Count!=9)Debug.LogError("Incomplete iced tea layers "+drinks.Count);
+    }
+
+    // Forward+ manages its own reflection atlas. Bind these two FP16 cubes
+    // explicitly, including for the sides of the service case.
+    public void SetRooms(Texture dining,Texture service){
+        curved.SetTexture("_Room",dining);
+        side.SetTexture("_Room",service);
+        foreach(var d in drinks)d.SetTexture("_Room",dining);
+        foreach(var s in surfaces)s.material.SetTexture("_Room",s.frontage||s.silvered?dining:service);
     }
 
     // Only the blades move in this study. Rain lives on an excluded layer.
@@ -166,6 +189,8 @@ sealed class IceGlass
     public void Dispose(){
         if(mirror)Object.Destroy(mirror.gameObject);
         Object.Destroy(curved);
+        Object.Destroy(side);
+        foreach(var d in drinks)Object.Destroy(d);
         foreach(var s in surfaces){
             if(s.texture){s.texture.Release();Object.Destroy(s.texture);}
             Object.Destroy(s.material);

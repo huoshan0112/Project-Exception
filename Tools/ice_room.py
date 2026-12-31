@@ -12,7 +12,7 @@ palette = dict(Lime='d7caa9', Jade='236455', Dark='183633', Brass='bf9047',
                Rose='9d3726', Porcelain='fff3cc', Chrome='9eaba6', Glass='87bcb3',
                Wood='965234', Stone='918c7e', Tile='90b5a1', Lamp='fff3cf',
                Ink='262824', Tea='6b2b17', Canvas='e5be79', Ceiling='dfd6bc',
-               Frond='ffffff', Terracotta='ffffff', Print='ffffff', Crust='ffffff', Bark='74604f', WarmPane='ffc67e', Shutter='83898b', Leaf='437441', Shoot='98b154', Road='484948', Spar='ddddcc', Glaze='fff7e1', Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
+               Frond='ffffff', Terracotta='ffffff', Print='ffffff', Crust='ffffff', Confection='ffffff', Muslin='ffffff', Bark='74604f', WarmPane='ffc67e', Shutter='83898b', Leaf='437441', Shoot='98b154', Road='484948', Spar='ddddcc', Glaze='fff7e1', Paint='d4c5a1', Contact='34291e', Terrazzo='f5f1de',
                Grout='afaa94', Linen='b16955', Cotton='69897b')
 materials = {}
 for name, rgb in palette.items():
@@ -127,32 +127,68 @@ def bowl(x,y,z):
     roundel(x,y,z+.016,.04,.011,'Porcelain')
     turned(x,y,z,[(.117,.096),(.118,.096),(.12,.103),(.118,.103)],'Jade')
 
-def iced(x,y):
+def iced(x,y,angle):
+    global group
+    table=group
     # Ribbed pressed-glass tumbler, real recess at the lip, tea below the meniscus.
     shade(x,y,.123,.797)
     roundel(x,y,.802,.079,.009,'Wood',n=48)
-    turned(x,y,.807,[(.009,0),(.042,0),(.048,.005),(.049,.016),(.057,.177),
-            (.058,.195),(.057,.199),(.0535,.199),(.052,.19),(.043,.021),(.009,.018)],'Glass',48)
-    turned(x,y,.807,[(.001,.018),(.043,.018),(.05,.156),(.051,.161),
-                  (.047,.159),(.001,.159)],'Tea',40)
-    roundel(x,y,.966,.048,.003,'Tea',n=40)
-    for k in range(9):
-        a=k*2*pi/9
-        bar((x+.048*cos(a),y+.048*sin(a),.827),(x+.052*cos(a),y+.052*sin(a),.901),.002,'Glass',8)
-    for j in range(3):
-        u,v=x+.025*cos(j*2.1),y+.025*sin(j*2.1)
-        rolled(u,v,.967,.026,.027,.024,.006,'Glass',pitch=j*.37)
-    bar((x-.013,y,.911),(x+.037,y,1.063),.004,'Rose')
-    bar((x+.037,y,1.063),(x+.069,y,1.099),.004,'Rose')
-    # Lime wheel lip garnish, translucent pulp with eight separate membranes.
-    u,v=x-.043,y-.026
-    bar((u,v+.004,1.004),(u,v-.004,1.004),.036,'Shoot',32)
-    bar((u,v+.005,1.004),(u,v-.005,1.004),.032,'Porcelain',32)
-    bar((u,v+.006,1.004),(u,v-.006,1.004),.029,'Canvas',32)
-    for j in range(8):
-        a=j*pi/4+.27
-        for s in (-1,1):
-            bar((u,v+s*.006,1.004),(u+.031*cos(a),v+s*.006,1.004+.031*sin(a)),.0008,'Porcelain',6)
+    group=table+'Tumbler'
+    turned(x,y,.807,[(.0001,.002),(.033,.002),(.038,0),(.043,0),(.048,.005),
+            (.049,.016),(.057,.177),(.058,.195),(.057,.198),(.055,.199),
+            (.053,.198),(.052,.19),(.043,.025),(.039,.021),(.0001,.018)],'Glass',64)
+    for k in range(14):
+        a=k*pi/7
+        pipe([((x+r*cos(a),y+r*sin(a),h),w) for h,r,w in (
+             (.82,.048,.001),(.829,.049,.0027),(.896,.052,.0023),(.909,.052,.0006))],'Glass',8)
+    group=table+'Infusion'
+    turned(x,y,.807,[(.0001,.019),(.038,.021),(.0428,.025),(.0502,.153),
+             (.0503,.161),(.049,.16),(.046,.159),(.0001,.159)],'Glass',64)
+    group=table+'Cubes'
+    for j in range(5):
+        a=angle+j*1.257
+        u,v=x+.029*cos(a),y+.029*sin(a)
+        rolled(u,v,.965+.006*sin(3*a),.025,.024,.026,.006,'Glass',edge=.005,pitch=a)
+    group=table
+    pipe([((x-.012,y,.843),.0036),((x+.007,y,1.031),.0036),
+          ((x+.008,y,1.041),.0036),((x+.011,y-.004,1.046),.0036),
+          ((x+.027,y-.054,1.087),.0036)],'Rose')
+    bar((x+.027,y-.054,1.087),(x+.0272,y-.0545,1.0874),.00284,'Ink',16)
+    for j in range(5):
+        bar((x+.004+j*.00045,y,1.002+j*.0044),(x+.0042+j*.00045,y,1.004+j*.0044),.00384,'Porcelain')
+    # Half of the wheel hangs outside the glass. Turn the cut face towards the seat.
+    u,v=x-.055*sin(angle),y+.055*cos(angle)
+    def slice_point(depth,r=0,a=0):
+        t=r*cos(a)
+        return (u+depth*cos(angle)-t*sin(angle),v+depth*sin(angle)+t*cos(angle),1.012+r*sin(a))
+    for w,r,m in ((.004,.037,'Shoot'),(.0046,.033,'Porcelain')):
+        bar(slice_point(-w),slice_point(w),r,m,40)
+    # Slightly raised pulp on both faces, UVs shared with the baked fruit map.
+    for side in (-1,1):
+        def flesh(r,a):
+            depth=.0056+.00031*sin(a*7+r*500)+.00016*sin(19*a)
+            return slice_point(side*depth,r*.0308,a)
+        food_disc(flesh,side,.25)
+
+def food_disc(point,side,center):
+    bm=parts.setdefault((group,'Confection'),bmesh.new())
+    uv=bm.loops.layers.uv.verify()
+    n=72
+    prev=None
+    for r in (0,.195,.54,.81,.93,.982,1):
+        ring=[bm.verts.new(point(r,k*2*pi/n)) for k in range(n if r else 1)]
+        if prev:
+            for k in range(n):
+                ids=[(prev[(k-1)%len(prev)],radius,k-1),(ring[k-1],r,k-1),(ring[k],r,k)]
+                if radius:ids.append((prev[k],radius,k))
+                if side<0:ids.reverse()
+                f=bm.faces.new([t[0] for t in ids])
+                f.smooth=True
+                for loop,(_,length,index) in zip(f.loops,ids):
+                    a=index*2*pi/n
+                    loop[uv].uv=(center+.231*length*cos(a),.5+.462*length*sin(a))
+        prev=ring
+        radius=r
 
 def dessert(x,y):
     shade(x,y,.188,.797)
@@ -181,7 +217,10 @@ def dessert(x,y):
                     loop[uv].uv=((px-x)*5+.5,(py-y)*5+.5)
         rows.append(row)
     roundel(x,y,.843,.063,.012,'Canvas',n=56)
-    turned(x,y,.849,[(.001,0),(.065,-.003),(.061,.002),(.053,.004),(.001,.004)],'Canvas',56)
+    def filling(r,a):
+        t=.063*r
+        return (x+t*cos(a),y+t*sin(a),.853-.002*r*r+.0003*cos(6*a)*r+.0004*sin(7*a+8*r)*r)
+    food_disc(filling,1,.75)
     for k in range(13):
         a=2.4*k
         r=.081+.031*abs(sin(k*3.36))
@@ -373,13 +412,16 @@ for i in range(4):
     turned(hx,hy,.798,[(.032,0),(.047,0),(.061,.15),(.053,.15),(.04,.016)],'Jade',24)
     roundel(hx,hy,.807,.043,.014,'Dark')
     shade(hx,hy,.118,.797)
-    for h2 in (.824,.931):
-        roundel(hx,hy,h2,.051 if h2<.9 else .061,.007,'Brass')
+    for h2,r in ((.824,.051),(.931,.061)):
+        turned(hx,hy,h2,[(r-.004,-.004),(r,-.004),(r+.0006,-.003),(r+.0006,.003),
+                         (r,.004),(r-.004,.004)],'Brass',36)
     for j in range(7):
-        bar((hx,hy,.82),(hx+.049*cos(j+i),hy+.049*sin(j+i),1.11+.012*sin(j)),.005,'Wood')
+        a=j*2*pi/7+i
+        bar((hx+.019*cos(a),hy+.019*sin(a),.816),
+            (hx+.069*cos(a),hy+.069*sin(a),1.11+.012*sin(j)),.005,'Wood')
     if i==0:
         dessert(x-.065,y-.106)
-        iced(x+.194,y+.056)
+        iced(x+.194,y+.056,.27)
         rolled(x-.282,y-.112,.799,.105,.219,.003,.004,'Ceiling')
         for k in range(4):
             bar((x-.29+.005*k,y-.022,.808),(x-.29+.005*k,y-.056,.807),.0016,'Chrome')
@@ -390,9 +432,9 @@ for i in range(4):
         for k in range(2):
             box(x+.1+k*.02,y-.19,.802,.009,.254,.01,'Wood',.22)
     if i==1:
-        iced(x+.02,y-.26)
+        iced(x+.02,y-.26,1.94)
     if i==2:
-        iced(x+.04,y+.063)
+        iced(x+.04,y+.063,-.78)
     if i==3:
         for j in range(3):
             box(x-.125,y-.14,.799+j*.004,.29,.175,.004,'Ceiling',-.2+j*.19)
@@ -564,14 +606,164 @@ def teapot(x,y,r):
     shade(x,y,r*1.34,1.022)
 teapot(-.913,7.737,.113)
 teapot(-.49,7.843,.087)
+# The pass is also the working drinks station. Both spindles share a cast
+# plinth and upright. One mixing cup is clipped on, the other sits on the tray.
+group='Malt'
+cx=1.562
+for xx in (cx-.233,cx+.233):
+    for yy in (7.666,7.974):
+        roundel(xx,yy,1.034,.029,.028,'Ink')
+        shade(xx,yy,.089,1.021)
+mould(cx,7.82,0,[(1.043,.576,.426,.073),(1.048,.59,.439,.074),
+      (1.064,.593,.44,.075),(1.091,.577,.421,.066),(1.102,.541,.395,.051)],'Jade')
+rolled(cx,7.82,1.069,.592,.437,.009,.076,'Chrome')
+rolled(cx,7.759,1.102,.518,.241,.01,.043,'Ink')
+for i in range(13):
+    rolled(cx+(i-6)*.038,7.754,1.11,.021,.216,.008,.008,'Chrome')
+rolled(cx,7.94,1.335,.373,.117,.518,.04,'Jade',edge=.016)
+rolled(cx,7.879,1.356,.277,.47,.014,.03,'Chrome',1)
+rolled(cx,7.922,1.55,.432,.169,.034,.027,'Ink',edge=.009)
+rolled(cx,8.002,1.344,.313,.252,.014,.025,'Dark',-1)
+for k in range(7):
+    rolled(cx,8.013,1.287+.019*k,.253,.009,.012,.004,'Jade',-1)
+for dx in (-.132,.132):
+    for z in (1.244,1.445):
+        bar((cx+dx,8.009,z),(cx+dx,8.015,z),.005,'Chrome')
+for dx in (-.124,.124):
+    x=cx+dx
+    # Streamlined die-cast motor casing, horizontal chrome belt, three breather slots.
+    mould(x,7.799,0,[(1.552,.148,.346,.066),(1.555,.18,.383,.073),
+        (1.567,.199,.406,.089),(1.588,.214,.423,.101),(1.636,.218,.43,.103),
+        (1.676,.207,.415,.099),(1.701,.182,.385,.087),(1.716,.15,.344,.07),
+        (1.724,.092,.263,.044),(1.727,.01,.169,.004)],'Porcelain',n=9)
+    rolled(x,7.799,1.59,.219,.429,.016,.105,'Chrome')
+    rolled(x,7.586,1.638,.124,.064,.028,.026,'Chrome',1)
+    rolled(x,7.572,1.638,.113,.055,.008,.022,'Ink',1)
+    for j in (-1,0,1):
+        rolled(x,7.566,1.638+j*.012,.087,.005,.009,.002,'Porcelain',1)
+    roundel(x,7.735,1.548,.064,.024,'Ink')
+    roundel(x,7.735,1.531,.048,.021,'Chrome',.86)
+    roundel(x,7.735,1.393,.006,.283,'Chrome')
+    roundel(x,7.735,1.257,.023,.006,'Chrome')
+    roundel(x,7.735,1.24,.015,.007,'Chrome')
+    rolled(x,7.878,1.459,.083,.123,.047,.012,'Dark',1)
+    rolled(x,7.859,1.423,.084,.062,.011,.005,'Chrome')
+    # Lift switches and insulated push buttons.
+    rolled(x,7.879,1.496,.056,.042,.039,.007,'Chrome',1)
+    bar((x,7.858,1.497),(x,7.841,1.497),.014,'Rose',24)
+    if dx<0:
+        u,v,base=x,7.735,1.166
+        rolled(x,7.828,1.158,.116,.201,.016,.007,'Chrome')
+        rolled(x,7.879,1.147,.081,.081,.025,.009,'Ink')
+    # The empty spindle stays clear of its detached beaker.
+    else:
+        u,v=1.991,7.816
+        base=1.021
+        shade(u,v,.116,1.021)
+    turned(u,v,base,[(.037,0),(.055,0),(.059,.006),(.06,.012),
+            (.084,.228),(.087,.243),(.092,.247),(.091,.252),(.087,.253),
+            (.082,.247),(.078,.225),(.055,.018),(.05,.009),(.037,.009)],'Chrome')
+    roundel(u,v,base+.005,.04,.009,'Chrome')
+    for h in (.031,.158,.195):
+        r=.058+h*.114
+        turned(u,v,base+h,[(r,0),(r+.002,0),(r+.002,.003),(r,.003)],'Chrome')
+rolled(cx,7.876,1.309,.116,.068,.018,.009,'Jade',1)
+rolled(cx,7.865,1.309,.097,.052,.006,.006,'Brass',1)
+# Strain relief, loop and switched outlet on the jamb.
+pipe([((x,y,z),.006) for x,y,z in [(1.72,7.97,1.21),(1.786,7.97,1.13),
+      (1.89,7.98,1.06),(2.045,7.96,1.044),(2.104,7.895,1.065),
+      (2.121,7.814,1.174),(2.164,7.71,1.272),(2.218,7.672,1.321),
+      (2.267,7.668,1.36),(2.27,7.666,1.41)]],'Ink',10)
+rolled(2.271,7.736,1.481,.153,.202,.037,.017,'Porcelain',1)
+rolled(2.271,7.712,1.526,.074,.057,.018,.008,'Cotton',1)
+rolled(2.271,7.691,1.438,.081,.069,.062,.027,'Ink',1)
+bar((2.271,7.667,1.411),(2.271,7.667,1.381),.012,'Ink')
+
+# Hong Kong style tea strainer on a cantilever stand over a collection jug.
+group='Strainer'
+x=.022
+y=7.803
+rolled(x,7.83,1.039,.392,.411,.036,.029,'Chrome',edge=.008)
+rolled(x,y,1.057,.31,.284,.011,.021,'Dark')
+for k in range(9):
+    rolled(x+(k-4)*.031,y,1.064,.017,.249,.007,.006,'Chrome')
+shade(x,y,.249,1.021)
+roundel(x,7.99,1.087,.036,.065,'Brass',.66)
+roundel(x,7.99,1.4,.011,.641,'Chrome')
+roundel(x,7.99,1.666,.022,.062,'Brass')
+bar((x,7.989,1.661),(x,7.921,1.661),.011,'Chrome')
+for h,r in ((1.659,.122),(1.683,.117),(1.641,.118)):
+    turned(x,y,h,[(r-.004,-.004),(r,-.004),(r+.002,0),(r,.004),(r-.004,.004)],'Brass')
+bar((x+.105,y,1.666),(x+.31,y,1.666),.006,'Chrome')
+bar((x+.177,y,1.666),(x+.327,y,1.666),.013,'Wood')
+# Tea-stained cotton with a rolled cuff, ripples converge near the pointed end.
+bm=parts.setdefault((group,'Muslin'),bmesh.new())
+uv=bm.loops.layers.uv.verify()
+prev=[]
+for r,h,d in ((.008,1.334,.001),(.03,1.348,.006),(.057,1.397,.009),
+              (.087,1.48,.01),(.102,1.547,.007),(.111,1.624,.003),
+              (.112,1.677,.001),(.117,1.684,.001),(.122,1.682,.001),
+              (.123,1.669,.001),(.12,1.664,.001)):
+    row=[]
+    for k in range(80):
+        a=k*pi/40
+        rr=r+d*(.53*sin(5*a+h*11)+.38*cos(12*a-h*5)+.27*sin(7*a))
+        row.append(bm.verts.new((x+rr*cos(a)+.054*(1.683-h),y+rr*sin(a),h+d*sin(4*a))))
+    if prev:
+        for k in range(80):
+            f=bm.faces.new((prev[k-1],prev[k],row[k],row[k-1]))
+            f.smooth=True
+            for loop,t in zip(f.loops,(k-1,k,k,k-1)):
+                loop[uv].uv=(t/80,(loop.vert.co.z-1.317)*2.52)
+    prev=row
+turned(x,y,1.068,[(.041,0),(.088,0),(.094,.008),(.096,.019),(.102,.166),
+                  (.104,.206),(.11,.212),(.108,.217),(.101,.216),(.096,.196),
+                  (.09,.023),(.083,.011),(.041,.011)],'Chrome')
+roundel(x,y,1.076,.045,.012,'Chrome')
+pipe([((x+.088+.082*sin(i*pi/24),y,1.181+.071*cos(i*pi/24)),.011)
+      for i in range(25)],'Ink')
+# Two pump bottles and a stack of condensed milk cans on a raised rim tray.
+group='Condiments'
+rolled(.804,7.815,1.029,.735,.393,.017,.042,'Jade')
+rolled(.804,7.815,1.04,.717,.379,.007,.035,'Chrome')
+for i,x in enumerate((.566,.786)):
+    y=7.831-.072*i
+    h=1.426-.064*i
+    shade(x,y,.125,1.045)
+    turned(x,y,0,[(.045,1.044),(.078,1.044),(.087,1.05),(.09,1.069),(.09,h-.055),
+                   (.083,h-.031),(.065,h-.014),(.036,h),(.03,h+.034),(.027,h+.04),
+                   (.025,h-.01),(.052,1.064)],'Tea' if i else 'Rose')
+    wrap(x,y,1.197,.0905,.182,1+2*i,.43-.64*i)
+    roundel(x,y,h+.038,.039,.033,'Ink')
+    roundel(x,y,h+.06,.027,.019,'Porcelain')
+    roundel(x,y,h+.096,.01,.07,'Chrome')
+    roundel(x,y,h+.128,.026,.023,'Porcelain')
+    pipe([((x+t*(1 if i else -1),y-t*.5,h+z),r) for t,z,r in
+          [(0,.128,.015),(.048,.128,.012),(.091,.119,.01),(.104,.114,.009),(.107,.098,.008)]],'Porcelain')
+for j in range(2):
+    x,y=1.015+.029*j,7.832-.015*j
+    z=1.044+.135*j
+    roundel(x,y,z+.067,.089,.132,'Porcelain')
+    wrap(x,y,z+.067,.09,.113,2,-.41+j*.54)
+    for edge in (.006,.129):roundel(x,y,z+edge,.091,.01,'Chrome')
+    shade(x,y,.133,z+.001)
+group='TeaBar'
 # Order rail, lamp housings and clipped tickets.
 box(.08,7.62,2.196,4.24,.067,.065,'Dark')
 for i,x in enumerate((-.32,-.18,-.04,.1,.83,.97,1.11)):
-    box(x,7.609,2.084,.12,.008,.206,'Ceiling' if i%3 else 'Canvas')
-    box(x,7.596,2.17,.04,.034,.045,'Chrome')
-    for k in range(3):
-        box(x-.009,7.603,2.112-k*.027,.059+.02*cos(i+k),.004,.002,'Cotton')
-        box(x+.036,7.603,2.112-k*.027,.012,.004,.003,'Tea')
+    # Two-part docket. The carbon duplicate hangs just below the torn front leaf.
+    height=.178+.012*(i%3)
+    box(x+.003,7.611,2.18-height/2,.116,.002,height+.012,'Canvas' if i%2 else 'Cotton')
+    box(x,7.607,2.18-height/2,.12,.0018,height,'Ceiling' if i%3 else 'Canvas')
+    rolled(x,7.592,2.175,.037,.042,.033,.006,'Chrome',1)
+    bar((x-.023,7.579,2.174),(x+.023,7.579,2.174),.006,'Dark',16)
+    for k in range(5):
+        box(x,7.6056,2.126-k*.023,.108,.0006,.0009,'Cotton')
+    box(x+.024,7.6056,2.08,.0012,.0006,.093,'Cotton')
+    box(x,7.6056,2.127,.106,.0006,.002,'Rose')
+    if i in (1,4,6):
+        bar((x-.04,7.604,2.017),(x-.029,7.604,2.008),.0019,'Rose',6)
+        bar((x-.029,7.604,2.008),(x+.001,7.604,2.028),.0019,'Rose',6)
 for x in (-1.18,1.25):
     box(x,7.48,2.286,1.4,.24,.085,'Jade')
     box(x,7.47,2.238,1.29,.148,.019,'Lamp')
@@ -728,24 +920,44 @@ for i,z in enumerate((1.265,1.538)):
     mould(-1.29,6.245,z,[(-.013,1.062,.428,.03),(-.01,1.069,.446,.032),
           (.014,1.077,.462,.032),(.019,1.079,.464,.032),(.022,1.073,.46,.032),
           (.005,1.059,.435,.029),(.002,1.039,.417,.026)],'Chrome')
-    box(-1.29,6.014,z+.017,1.072,.026,.05,'Porcelain')
+    rolled(-1.29,6.019,z+.014,1.065,.034,.018,.006,'Chrome',1)
     for k in range(5-i):
         for row in range(2):
             if (i,k,row) in [(0,1,0),(0,4,1),(1,0,0)]: continue
-            x,y=-1.7+k*.204+.01*sin(k*5+row),6.137+row*.211
+            phase=2.1*k+row+3*i
+            x,y=-1.7+k*.204+.014*sin(k*5+row),6.137+row*.211+.011*sin(phase*4.7)
             if i:
-                # Steamed custard buns with a yellow centre mark.
-                r=.074+.005*sin(k+row)
-                turned(x,y,z+.003,[(.008,0),(.054,0),(.066,.009),(.073,.026),
-                    (r,.049),(r*.89,.071),(r*.66,.086),(.027,.094),
-                    (.008,.094),(.003,.09)],'Ceiling',40)
-                roundel(x,y,z+.096,.011,.004,'Canvas')
-                shade(x,y,.107,z+.003)
+                # Pleats taper from the shoulder to a twisted pinched seam.
+                box(x,y,z+.003,.141,.141,.0014,'Porcelain',phase*.38)
+                bm=parts.setdefault((group,'Ceiling'),bmesh.new())
+                prev=[]
+                folds=10+(k+row)%3
+                for r,h,d in ((.052,.004,0),(.063,.007,0),(.071,.018,.002),
+                              (.075,.037,.003),(.071,.059,.005),(.062,.073,.009),
+                              (.048,.083,.01),(.037,.089,.009),(.023,.093,.006),
+                              (.014,.095,.004),(.01,.091,.001),(.006,.088,0)):
+                    ring=[]
+                    for j in range(folds*6):
+                        a=j*pi/(3*folds)
+                        crease=(.5+.5*cos(a*folds+phase+h*63+.24*sin(3*a+phase)))**3
+                        radius=(r-d*crease)*(1+.05*sin(phase)+.019*sin(a*3+phase))
+                        ring.append(bm.verts.new((x+radius*cos(a)+.044*h*sin(phase),
+                              y+radius*sin(a),z+h*(1+.052*cos(phase))-.66*d*crease+.001*sin(5*a+phase))))
+                    if prev:
+                        for j in range(len(ring)):
+                            bm.faces.new((prev[j-1],prev[j],ring[j],ring[j-1])).smooth=True
+                    else:bm.faces.new(ring[::-1])
+                    prev=ring
+                bm.faces.new(prev)
+                roundel(x+.004*sin(phase),y,z+.09*(1+.052*cos(phase)),.009,.004,'Canvas')
+                shade(x,y,.103,z+.004)
                 continue
             # Each bun has a browned, fissured crown over one continuous loaf.
-            phase=2.1*k+row+3*i
-            rx=.082+.004*cos(phase)
-            ry=.078+.003*sin(phase)
+            rx=.082+.006*cos(phase*4)
+            ry=.078+.005*sin(phase)
+            twist=.61*sin(phase+1.3)
+            def crown(u,v):
+                return u*cos(twist)-v*sin(twist),u*sin(twist)+v*cos(twist)
             bm=parts.setdefault((group,'Crust'),bmesh.new())
             uv=bm.loops.layers.uv.verify()
             rows=[]
@@ -755,16 +967,18 @@ for i,z in enumerate((1.265,1.538)):
                     a=t*pi/24+phase
                     r=radius*(1+.024*sin(a*3+phase)+.011*cos(a*7))
                     u,v=r*cos(a),r*sin(a)
-                    cell=abs(cos(5.92*(u+v)+.26*sin(7*v))*cos(5.92*(u-v)+.31*cos(6*u)))
+                    p,q=crown(u,v)
+                    cell=abs(cos(5.92*(p+q)+.26*sin(7*q))*cos(5.92*(p-q)+.31*cos(6*p)))
                     depth=score*(.009*cell**.41+.0019*sin(13*u+7*v)+.002*sin(6*u-6*v))
-                    rowverts.append(bm.verts.new((x+u*rx,y+v*ry,z+h+depth)))
+                    rowverts.append(bm.verts.new((x+u*rx,y+v*ry,z+h*(1+.067*cos(phase*5))+depth)))
                 if rows:
                     for t in range(48):
                         face=bm.faces.new((rows[-1][t-1],rows[-1][t],rowverts[t],rowverts[t-1]))
                         face.smooth=True
                         for loop in face.loops:
                             px,py,pz=loop.vert.co
-                            loop[uv].uv=((px-x)/rx*.445+.5,(py-y)/ry*.445+.5)
+                            p,q=crown((px-x)/rx,(py-y)/ry)
+                            loop[uv].uv=(p*.445+.5,q*.445+.5)
                 rows.append(rowverts)
             for radius,h,s in ((.62,.003,0),(.765,.004,0),(.852,.012,0),(.945,.035,0),
                       (.926,.044,.273),(.991,.046,.52),(1,.05,.66)):
@@ -776,7 +990,8 @@ for i,z in enumerate((1.265,1.538)):
                 f=bm.faces.new(verts)
                 for loop in f.loops:
                     px,py,pz=loop.vert.co
-                    loop[uv].uv=((px-x)/rx*.445+.5,(py-y)/ry*.445+.5)
+                    p,q=crown((px-x)/rx,(py-y)/ry)
+                    loop[uv].uv=(p*.445+.5,q*.445+.5)
             shade(x,y,.123,z+.003)
     # Price channel at tray height with a clip at either end.
     rolled(-1.302,5.999,z+.033,.281,.063,.011,.004,'Jade',1)
@@ -1531,6 +1746,8 @@ for side in (-1,1):
             def line(t):
                 return (side*(14.35+t*19),-13.57,h-.571*abs(sin(t*2*pi)))
             bar(line(j/26),line((j+1)/26),.014,'Ink',8)
+import runpy
+runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
 for (group,m),bm in parts.items():
     bm.normal_update()
     if m not in ('Glass','Contact') and group not in ('Arch','Cloth','Trees','Cycle','Laundry'):
@@ -1539,7 +1756,7 @@ for (group,m),bm in parts.items():
             bmesh.ops.bevel(bm,geom=edges,offset=.007,segments=2,affect='EDGES',clamp_overlap=True)
     bm.normal_update()
     uv=bm.loops.layers.uv.verify()
-    for f in bm.faces if m not in ('Contact','Print','Crust','Frond') else []:
+    for f in bm.faces if m not in ('Contact','Print','Crust','Frond','Confection','Muslin') else []:
         axis=max(range(3),key=lambda i:abs(f.normal[i]))
         for loop in f.loops:
             p=loop.vert.co

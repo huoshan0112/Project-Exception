@@ -18,7 +18,7 @@ function Invoke-IceProcess([string]$Program,[string]$Arguments,[int]$Seconds,[st
     }
     $output=Get-Content -Raw -LiteralPath $LogPath
     if ($process.ExitCode -ne 0 -or $output -notmatch $Marker -or
-        $output -match 'Exception:|ERROR: Shader|Incomplete glazing planes|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
+        $output -match 'Exception:|ERROR: Shader|Incomplete (glazing planes|iced tea layers)|error CS[0-9]|Shader error|ReadPixels was called|Scripts have compiler errors|MissingReference|Failed to load') {
         throw "IceRoom failed. See $LogPath"
     }
 }
@@ -32,6 +32,7 @@ $start=[DateTime]::UtcNow
 Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview' 180 $log '(?m)^ICE_OK 11 '
 $hashes=@{}
 if (!(Select-String -LiteralPath $log -Pattern '^ICE_KITCHEN_OK' -Quiet)) {throw 'Staff walk missing'}
+if (!(Select-String -LiteralPath $log -Pattern '^ICE_GLASS_OK ' -Quiet)) {throw 'Glass cache check missing'}
 foreach ($index in @((0..10) + 'bar' + 'storm')) {
     $values=foreach ($prefix in 'ice','night') {
         $name=if ('bar' -eq $index) {"bar-${prefix}7.png"} elseif ('storm' -eq $index) {"storm-${prefix}10.png"} else {"$prefix$index.png"}
@@ -142,7 +143,7 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash') {
+foreach ($name in 'transmit8','transmit9','grazing','transmit1','pastry7','pastry-night7','tea2','silver2','till','wash','drink-day','drink-night','rail','strain','mixer','mixer-back','unbaked5','unbaked7') {
     $path=Join-Path $folder "$name.png"
     if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
     $hash=(Get-FileHash -LiteralPath $path).Hash
@@ -169,7 +170,27 @@ foreach ($id in 1,8,9) {
         if ($changed -lt 600 -or ($id -eq 9 -and $hot -gt 45)) {throw "Inspect glazing $name"}
     } finally {$a.Dispose();$b.Dispose()}
 }
-Write-Output "ICE_REVIEW_OK 53 frames. $log"
+foreach ($id in 5,7) {
+    $name=if ($id -eq 5) {'ice5'} else {'bar-ice7'}
+    $on=[Drawing.Bitmap]::new((Join-Path $folder "$name.png"))
+    $off=[Drawing.Bitmap]::new((Join-Path $folder "unbaked$id.png"))
+    try {
+        $darker=0
+        $net=0
+        $black=0
+        for ($y=8;$y -lt 720;$y+=4) {
+            for ($x=8;$x -lt 1280;$x+=4) {
+                $delta=$off.GetPixel($x,$y).G-$on.GetPixel($x,$y).G
+                $net+=$delta
+                if ($delta -gt 5) {$darker++}
+                if ($delta -gt 86) {$black++}
+            }
+        }
+        Write-Output "contact $id shaded $darker heavy $black net $net"
+        if ($darker -lt 65 -or $black -gt 250 -or $net -lt 5000) {throw "Inspect contact bake at $name"}
+    } finally {$on.Dispose();$off.Dispose()}
+}
+Write-Output "ICE_REVIEW_OK 61 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"

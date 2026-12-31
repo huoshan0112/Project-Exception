@@ -12,9 +12,29 @@ sealed class IceOptics
     readonly Volume volume;
     readonly VolumeProfile profile;
     readonly ColorAdjustments grade;
+    readonly UniversalRenderPipelineAsset shopPipeline;
+    readonly RenderPipelineAsset previousPipeline;
+    public readonly int Samples;
     int lastPeriod=-1;
+    public Texture Dining => probes[0].texture;
+    public Texture Service => probes[1].texture;
 
     public IceOptics(Transform root){
+        // Leave the shared renderer asset untouched. Secondary cameras render to
+        // single-sample textures. Only the main view pays for edge coverage.
+        previousPipeline=QualitySettings.renderPipeline;
+        var source=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        Samples=1;
+        if(source && !System.Array.Exists(System.Environment.GetCommandLineArgs(),a=>a=="-iceSingleSample")){
+            var descriptor=new RenderTextureDescriptor(1280,720,RenderTextureFormat.DefaultHDR,24){msaaSamples=4};
+            Samples=Mathf.Max(1,SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
+            if(Samples>1){
+                shopPipeline=Object.Instantiate(source);
+                shopPipeline.msaaSampleCount=Samples;
+                QualitySettings.renderPipeline=shopPipeline;
+            }
+        }
+        Debug.Log("ICE_COVERAGE "+Samples);
         captureCamera=new GameObject("Interior capture").AddComponent<Camera>();
         captureCamera.enabled=false;
         captureCamera.clearFlags=CameraClearFlags.SolidColor;
@@ -135,6 +155,10 @@ sealed class IceOptics
         }
     }
     public void Dispose(){
+        if(shopPipeline){
+            if(QualitySettings.renderPipeline==shopPipeline)QualitySettings.renderPipeline=previousPipeline;
+            Object.Destroy(shopPipeline);
+        }
         if(captureCamera)Object.Destroy(captureCamera.gameObject);
         foreach(var cube in captures)if(cube)Object.Destroy(cube);
         if(volume)Object.Destroy(volume);

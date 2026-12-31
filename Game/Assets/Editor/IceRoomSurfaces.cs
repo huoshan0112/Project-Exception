@@ -163,6 +163,38 @@ public static class IceRoomSurfaces
                     pixels[k]=new Color(jade*.527f+mid*.31f,jade+.245f*mid,
                         jade*.425f+.083f*mid,.35f+detail*.18f);
                     height[k]=.31f*mid+.021f*grain-.107f*ribs;
+                }else if(key=="Muslin"){
+                    float welt=Mathf.Cos(u*2*Mathf.PI*112)*Mathf.Cos(v*2*Mathf.PI*84);
+                    float stain=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.44f,.85f,
+                        v+.125f*cloud+.044f*detail+.024f*grain));
+                    var baseCloth=Color.Lerp(new Color(.45f,.197f,.072f,.32f),
+                        new Color(.936f,.838f,.671f,.22f),stain);
+                    pixels[k]=baseCloth*(.916f+.16f*cloud+.12f*detail+.081f*grain+.042f*welt);
+                    height[k]=.092f*welt+.089f*grain+.1f*detail;
+                }else if(key=="Confection"){
+                    // Left island is a cut lime. Right island is the egg custard.
+                    float x=(u-(u<.5f?.25f:.75f))/.231f;
+                    float y=(v-.5f)/.462f;
+                    float r=Mathf.Sqrt(x*x+y*y);
+                    if(u<.5f){
+                        float a=Mathf.Atan2(y,x);
+                        float p=9*a+.43f*Mathf.Cos(4*a)+.36f*Mathf.Sin(5*r)+.207f*detail;
+                        float rib=Mathf.Abs(Mathf.Sin(p*.5f));
+                        float white=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.033f,.115f,rib*r));
+                        float rind=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.9f,.998f,r+.055f*detail));
+                        float cells=Cloud(u*2.13f,v*1.1f,45);
+                        float pulp=.64f+.39f*cells+.18f*grain+.12f*cloud+.09f*Mathf.Sin(12*p+5*detail);
+                        var fruit=new Color(.9f*pulp,.962f*pulp,.275f+.421f*cells,.74f-.14f*grain);
+                        pixels[k]=Color.Lerp(fruit,new Color(1,.995f,.766f,.39f),Mathf.Max(white,rind));
+                        height[k]=.344f*cells+.081f*grain+.34f*white-.28f*rind;
+                    }else{
+                        float skin=Cloud(u*2,v,17)+.16f*detail+.047f*grain;
+                        float caramel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.705f,.89f,skin+.075f*r));
+                        float light=.92f+.086f*cloud+.084f*detail+.033f*grain;
+                        var custard=new Color(1,.816f*light,.382f*light,.71f+.076f*detail);
+                        pixels[k]=Color.Lerp(custard,new Color(.594f,.184f,.061f,.543f),caramel);
+                        height[k]=.055f*detail-.26f*caramel+.021f*grain;
+                    }
                 }else if(key=="Crust"){
                     float x=(u-.5f)/.445f,y=(v-.5f)/.445f;
                     float radial=Mathf.Sqrt(x*x+y*y);
@@ -278,9 +310,30 @@ public static class IceRoomSurfaces
     }
 
     public static void Bake(){
-        foreach(var key in new[]{"Glaze","Spar","Chrome","Road","Shutter","Bark","Terracotta","Frond","Crust","Print","Cotton","Jade","Porcelain","Rose"}) WorkSurface(key);
+        foreach(var key in new[]{"Glaze","Spar","Chrome","Road","Shutter","Bark","Terracotta","Frond","Crust","Print","Cotton","Jade","Porcelain","Rose","Confection","Muslin"}) WorkSurface(key);
         Apply("Terrazzo",true);
         Apply("Paint",false);
+        string path=Dir+"IceOcclusion.png";
+        var data=AssetImporter.GetAtPath(path) as TextureImporter;
+        if(!data)throw new System.Exception("Regenerate IceOcclusion.png with the matching Blender geometry");
+        data.sRGBTexture=false;
+        data.textureCompression=TextureImporterCompression.Uncompressed;
+        data.wrapMode=TextureWrapMode.Clamp;
+        data.filterMode=FilterMode.Trilinear;
+        data.anisoLevel=4;
+        data.mipmapEnabled=true;
+        data.SaveAndReimport();
+        var contacts=AssetDatabase.LoadAssetAtPath<Material>(Dir+"Contact.mat");
+        var map=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if(!contacts || !map || map.width!=512 || map.height!=512)
+            throw new System.Exception("Missing ice room contact data");
+        contacts.SetTexture("_Occlusion",map);
+        contacts.SetFloat("_BakedStrength",1);
+        EditorUtility.SetDirty(contacts);
         AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset(Dir+"Contact.mat",ImportAssetOptions.ForceSynchronousImport);
+        contacts=AssetDatabase.LoadAssetAtPath<Material>(Dir+"Contact.mat");
+        if(AssetDatabase.GetAssetPath(contacts.GetTexture("_Occlusion"))!=path)
+            throw new System.Exception("Stationary visibility missing from saved material");
     }
 }

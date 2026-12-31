@@ -101,7 +101,9 @@ public sealed class IceRoomWalk : MonoBehaviour
         RenderSettings.sun.intensity=night?.18f:cloudy?.28f:dusk?1.42f:sunPower;
         RenderSettings.sun.transform.rotation=dusk?Quaternion.Euler(13,31,0):sunRotation;
         RenderSettings.sun.shadowStrength=cloudy?.19f:1;
+        glass.SetRooms(null,null);
         optics.Apply(lighting,cam.backgroundColor);
+        glass.SetRooms(optics.Dining,optics.Service);
     }
     Quaternion sunRotation;
     void Spin(float dt){
@@ -175,10 +177,17 @@ public sealed class IceRoomWalk : MonoBehaviour
         Sign("南  洄  老  字  号",3.707f,2.991f,3.31f,.088f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("鲜  奶  红  茶",3.707f,2.784f,3.31f,.182f).transform.rotation=Quaternion.Euler(0,90,0);
         Sign("江 湾  ·  每 日 鲜 煮",3.707f,2.206f,3.31f,.072f).transform.rotation=Quaternion.Euler(0,90,0);
-        for(int i=0;i<7;i++){
+        Sign("南 洄",1.562f,1.31f,7.86f,.017f).color=new Color(.18f,.103f,.062f);
+        var items=new[]{"冻柠茶\n菠萝油","热奶茶\n奶黄包","红豆冰\n少  冰",
+            "鸳  鸯\n云  吞","滑蛋饭\n冻奶茶","杏仁冻\n外  带","菠萝油\n热奶茶"};
+        var quantities=new[]{"1\n1","2\n1","1\n·","1\n1","1\n1","2\n·","2\n2"};
+        for(int i=0;i<items.Length;i++){
             float x=i<4?-.32f+.14f*i:.83f+.14f*(i-4);
             var ticket=Sign("取餐  "+(13+i).ToString(),x,2.142f,7.599f,.019f);
             ticket.color=new Color(.304f,.125f,.087f);
+            var order=Sign(items[i],x-.014f,2.103f,7.604f,.015f);
+            order.color=new Color(.125f,.186f,.287f);
+            Sign(quantities[i],x+.039f,2.103f,7.604f,.015f).color=order.color;
         }
         Sign("￥  0.00",.276f,1.485f,6.049f,.044f).color=new Color(.486f,1,.878f);
         Sign("南 洄  ·  08",.306f,1.171f,5.992f,.013f).color=new Color(.24f,.12f,.05f);
@@ -253,7 +262,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         QualitySettings.vSyncCount=0;
         var cam=GetComponent<Camera>();
         cam.enabled=false;
-        var frame=new RenderTexture(1280,720,24);
+        var frame=new RenderTexture(1280,720,24){antiAliasing=optics.Samples};
         cam.targetTexture=frame;
         var pixel=new Texture2D(1,1,TextureFormat.RGB24,false);
         transform.rotation=Quaternion.Euler(17,0,0);
@@ -314,7 +323,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     IEnumerator Tour(){
         yield return null;
         var cam=GetComponent<Camera>();
-        var target=new RenderTexture(1280,720,24);
+        var target=new RenderTexture(1280,720,24){antiAliasing=optics.Samples};
         var pixels=new Texture2D(1280,720,TextureFormat.RGB24,false);
         cam.enabled=false;
         cam.targetTexture=target;
@@ -414,7 +423,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(!pavement.CheckCycle()){
             Debug.LogError("Rain and drying sequence failed");Application.Quit(6);yield break;
         }
-        var targetFrame=new RenderTexture(Screen.width,Screen.height,24);
+        var targetFrame=new RenderTexture(Screen.width,Screen.height,24){antiAliasing=optics.Samples};
         var cam=GetComponent<Camera>();
         cam.targetTexture=targetFrame;
         int index=0;
@@ -475,6 +484,17 @@ public sealed class IceRoomWalk : MonoBehaviour
                 string prefix=mode<2?"":index==10?"storm-":index==7?"bar-":mode<4?"dry-":mode<6?"wet-":mode<8?"rain-":mode==8?"later-":"drips-";
                 if(!Capture(cam,targetFrame,prefix+(night?"night":"ice")+index)){
                     Application.Quit(4);yield break;
+                }
+                if((index==5 && mode==0) || (index==7 && mode==2)){
+                    var shadow=GameObject.Find("Floor_Contact").GetComponent<Renderer>();
+                    if(!shadow.sharedMaterial.GetTexture("_Occlusion")){
+                        Debug.LogError("Missing contact map");Application.Quit(19);yield break;
+                    }
+                    var block=new MaterialPropertyBlock();
+                    block.SetFloat("_BakedStrength",0);
+                    shadow.SetPropertyBlock(block);
+                    if(!Capture(cam,targetFrame,"unbaked"+index)){Application.Quit(19);yield break;}
+                    shadow.SetPropertyBlock(null);
                 }
             }
             if(index==2){
@@ -564,6 +584,17 @@ public sealed class IceRoomWalk : MonoBehaviour
         if(Mathf.Abs(transform.position.y-1.62f)>.05f || transform.position.x < -1.2f || transform.position.x>-.15f){
             Debug.LogError("Table collision failed "+transform.position);Application.Quit(3);yield break;
         }
+        // Inspect the glass from the nearest walkable approach with a tighter lens.
+        float originalFov=cam.fieldOfView;
+        cam.fieldOfView=19;
+        transform.LookAt(new Vector3(-1.656f,.929f,1.996f));
+        foreach(bool evening in new[]{false,true}){
+            SetNight(evening);
+            glass.Render();
+            if(!Capture(cam,targetFrame,evening?"drink-night":"drink-day")){Application.Quit(17);yield break;}
+        }
+        cam.fieldOfView=originalFov;
+        SetNight(false);
         // Follow the cross aisle, serve tea, return through the kitchen entrance.
         foreach(var point in new[]{
             new Vector2(0,1.8f),new Vector2(0,3.21f),new Vector2(3.33f,3.21f),
@@ -579,14 +610,34 @@ public sealed class IceRoomWalk : MonoBehaviour
                 Move(offset.normalized,.02f);
                 if(step%24==0)yield return null;
             }
+            if(point.x==3.33f && point.y>7){
+                transform.LookAt(new Vector3(1.56f,1.35f,7.78f));
+                cam.fieldOfView=28;
+                glass.Render();
+                if(!Capture(cam,targetFrame,"mixer")){Application.Quit(17);yield break;}
+                cam.fieldOfView=originalFov;
+            }
             if(point.x==.4f || point.x==1.94f){
                 bool sink=point.y>8;
                 Vector3 focus=sink?new Vector3(1.93f,.83f,9.81f):new Vector3(.38f,1.32f,6.24f);
                 transform.LookAt(focus);
                 glass.Render();
                 if(!Capture(cam,targetFrame,sink?"wash":"till")){Application.Quit(17);yield break;}
+                if(!sink){
+                    transform.LookAt(new Vector3(.04f,1.34f,7.81f));
+                    glass.Render();
+                    if(!Capture(cam,targetFrame,"strain")){Application.Quit(17);yield break;}
+                    cam.fieldOfView=36;
+                    transform.LookAt(new Vector3(-.1f,2.115f,7.6f));
+                    glass.Render();
+                    if(!Capture(cam,targetFrame,"rail")){Application.Quit(17);yield break;}
+                    cam.fieldOfView=originalFov;
+                }
             }
         }
+        transform.LookAt(new Vector3(1.51f,1.334f,7.867f));
+        glass.Render();
+        if(!Capture(cam,targetFrame,"mixer-back")){Application.Quit(17);yield break;}
         Debug.Log("ICE_KITCHEN_OK");
         Debug.Log("ICE_OK "+index+" "+transform.position);
         Application.Quit();

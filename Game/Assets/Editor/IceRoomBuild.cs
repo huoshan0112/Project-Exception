@@ -78,7 +78,7 @@ public static class IceRoomBuild
             string key=renderer.name.Split('_')[1];
             renderer.sharedMaterial=Finish(key,renderer.sharedMaterial.color);
             if(key=="Glass" || key=="Contact") renderer.shadowCastingMode=ShadowCastingMode.Off;
-            if(key=="Frond" || key=="Leaf" || key=="Shoot" || renderer.name.StartsWith("Laundry_")){
+            if(key=="Frond" || key=="Leaf" || key=="Shoot" || key=="Muslin" || renderer.name.StartsWith("Laundry_")){
                 renderer.sharedMaterial.SetFloat("_Cull",0);
                 EditorUtility.SetDirty(renderer.sharedMaterial);
             }
