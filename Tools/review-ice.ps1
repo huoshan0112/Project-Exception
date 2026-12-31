@@ -29,12 +29,12 @@ if ($Build) {
 if (!(Test-Path -LiteralPath $player -PathType Leaf)) {throw 'Build IceRoom first.'}
 Add-Type -AssemblyName System.Drawing
 $start=[DateTime]::UtcNow
-Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview' 180 $log '(?m)^ICE_OK 9 '
+Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview' 180 $log '(?m)^ICE_OK 11 '
 $hashes=@{}
 if (!(Select-String -LiteralPath $log -Pattern '^ICE_KITCHEN_OK' -Quiet)) {throw 'Staff walk missing'}
-foreach ($index in @((0..8) + 'bar')) {
+foreach ($index in @((0..10) + 'bar' + 'storm')) {
     $values=foreach ($prefix in 'ice','night') {
-        $name=if ('bar' -eq $index) {"bar-${prefix}7.png"} else {"$prefix$index.png"}
+        $name=if ('bar' -eq $index) {"bar-${prefix}7.png"} elseif ('storm' -eq $index) {"storm-${prefix}10.png"} else {"$prefix$index.png"}
         $path=Join-Path $folder $name
         $file=Get-Item -LiteralPath $path
         if ($file.LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
@@ -63,6 +63,21 @@ foreach ($index in @((0..8) + 'bar')) {
     }
     if ($values[0]-$values[1] -lt 2) {throw "Inspect lighting at stop $index ($values)"}
     Write-Output "stop $index  day $($values[0])  night $($values[1])"
+}
+$probes=@(Select-String -LiteralPath $log -Pattern '^ICE_CUBE ')
+if ($probes.Count -ne 8) { throw 'Expected two non-empty cubemaps under each of four lights' }
+foreach ($index in 5,9,10) {
+    foreach ($sky in 'raw','cloud','dusk') {
+        $path=Join-Path $folder "$sky$index.png"
+        if ((Get-Item -LiteralPath $path).LastWriteTimeUtc -lt $start) {throw "Stale capture $path"}
+        $hash=(Get-FileHash -LiteralPath $path).Hash
+        if ($hashes.ContainsKey($hash)) {throw "Repeated light study $path"}
+        $hashes[$hash]=$path
+        $image=[Drawing.Bitmap]::new($path)
+        try {
+            if ($image.Width -ne 1280 -or $image.Height -ne 720) {throw "Bad light study $path"}
+        } finally { $image.Dispose() }
+    }
 }
 # Same pose, exposure and time of day. Check the dry arcade and the open
 # pavement separately so an indiscriminate full-screen tint cannot pass.
@@ -127,7 +142,7 @@ Write-Output "rain samples day $day night $night moving $motion drips $runoff"
 if ($day -lt 30 -or $night -lt 30 -or $motion -lt 30 -or $runoff -lt 4 -or $runoff -ge $night) {
     throw 'Inspect rain, motion and eaves'
 }
-Write-Output "ICE_REVIEW_OK 28 frames. $log"
+Write-Output "ICE_REVIEW_OK 43 frames. $log"
 if ($Benchmark) {
     Invoke-IceProcess $player '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceBench' 240 "$log.bench" '(?m)^ICE_BENCH_OK'
     $lines=Get-Content -LiteralPath "$log.bench"

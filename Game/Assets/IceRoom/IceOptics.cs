@@ -7,12 +7,12 @@ using UnityEngine.Rendering.Universal;
 sealed class IceOptics
 {
     readonly ReflectionProbe[] probes;
-    readonly RenderTexture[,] captures = new RenderTexture[2,2];
+    readonly RenderTexture[,] captures = new RenderTexture[4,2];
     readonly Camera captureCamera;
     readonly Volume volume;
     readonly VolumeProfile profile;
     readonly ColorAdjustments grade;
-    bool? lastNight;
+    int lastPeriod=-1;
 
     public IceOptics(Transform root){
         captureCamera=new GameObject("Interior capture").AddComponent<Camera>();
@@ -32,8 +32,8 @@ sealed class IceOptics
         profile.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
         var bloom=profile.Add<Bloom>();
         bloom.threshold.Override(1.04f);
-        bloom.intensity.Override(.19f);
-        bloom.scatter.Override(.54f);
+        bloom.intensity.Override(.38f);
+        bloom.scatter.Override(.72f);
         grade=profile.Add<ColorAdjustments>();
         grade.saturation.Override(-9);
     }
@@ -56,15 +56,31 @@ sealed class IceOptics
         go.SetActive(true);
         return p;
     }
-    public void Apply(bool night,Color sky){
-        if(lastNight==night)return;
-        lastNight=night;
-        grade.postExposure.Override(night?.39f:.42f);
+    public void Apply(int period,Color sky){
+        if(lastPeriod==period)return;
+        lastPeriod=period;
+        bool night=period==1;
+        grade.postExposure.Override(night?.52f:.42f);
+        RenderSettings.fog=true;
+        RenderSettings.fogMode=FogMode.Linear;
+        RenderSettings.fogColor=night?new Color(.192f,.275f,.43f):sky;
+        RenderSettings.fogStartDistance=7;
+        RenderSettings.fogEndDistance=night?68:126;
         RenderSettings.ambientMode=AmbientMode.Trilight;
         RenderSettings.ambientSkyColor=night?new Color(.284f,.319f,.433f):new Color(.61f,.71f,.795f);
         RenderSettings.ambientEquatorColor=night?new Color(.211f,.235f,.293f):new Color(.482f,.51f,.54f);
         RenderSettings.ambientGroundColor=night?new Color(.281f,.217f,.194f):new Color(.34f,.292f,.245f);
-        int period=night?1:0;
+        if(period==2){
+            RenderSettings.ambientSkyColor=new Color(.645f,.721f,.756f);
+            RenderSettings.ambientEquatorColor=new Color(.51f,.564f,.593f);
+            RenderSettings.ambientGroundColor=new Color(.31f,.314f,.302f);
+            RenderSettings.fogEndDistance=66;
+        }else if(period==3){
+            RenderSettings.ambientSkyColor=new Color(.673f,.533f,.488f);
+            RenderSettings.ambientEquatorColor=new Color(.456f,.381f,.411f);
+            RenderSettings.ambientGroundColor=new Color(.362f,.24f,.161f);
+            RenderSettings.fogEndDistance=79;
+        }
         captureCamera.backgroundColor=sky;
         // Do not capture yesterday's reflection into today's probe.
         foreach(var p in probes)p.enabled=false;

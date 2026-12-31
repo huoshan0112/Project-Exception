@@ -6,3 +6,5 @@ ICE-04,木饰面,wood_table_worn,Dimitrios Savva 与 Rico Cilliers,https://polyh
 ICE-05,冰室地面,TerrazzoGrain,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,碎石与抛光参数,是,是,按项目约定,素色地面,Codex,样板
 ICE-06,局部旧漆,PaintGrain,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,灰泥水印与光滑度,是,是,按项目约定,素色墙面,Codex,样板
 ICE-SURF-02,金属釉砖与台面,Chrome Glaze Spar,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,生成颜色光滑度与法线,是,是,按项目约定,单色材质,Codex,待美术验收
+ICE-STREET-03,骑楼街面与对街远景,Frontage Arcade Trees Cycle Waiting,未至之日团队,Tools/ice_room.py,2026-12-31,项目自制,生成脚本,项目团队,米制建模与UV,是,是,按项目约定,基础体块,Codex,建筑验收布景
+ICE-SURF-03,路面树皮和卷闸,Road Bark Shutter,未至之日团队,Game/Assets/Editor/IceRoomSurfaces.cs,2026-12-31,项目自制,生成脚本,项目团队,周期颜色光滑度及法线,是,是,按项目约定,单色材质,Codex,待美术验收

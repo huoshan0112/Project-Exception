@@ -96,7 +96,7 @@ public static class IceRoomSurfaces
     // material seam are the same as those inside a tile.
     static void WorkSurface(string key)
     {
-        bool metal=key=="Chrome", glaze=key=="Glaze";
+        bool metal=key=="Chrome", glaze=key=="Glaze", road=key=="Road";
         var mat=AssetDatabase.LoadAssetAtPath<Material>(Dir+key+".mat");
         if(!mat)throw new System.Exception("Missing "+key);
         var pixels=new Color32[Size*Size];
@@ -109,7 +109,23 @@ public static class IceRoomSurfaces
                 float u=(i+.5f)/Size,v=(j+.5f)/Size;
                 float grain=(float)random.NextDouble()-.5f;
                 float cloud=Cloud(u,v,5)-.5f, detail=Cloud(u,v,37)-.5f;
-                if(metal){
+                if(key=="Bark"){
+                    float ridges=Cloud(Mathf.Repeat(9*u+.161f*cloud,1),v,5)-.5f;
+                    float c=.379f+.19f*ridges+.191f*cloud+.131f*grain+.093f*detail;
+                    pixels[k]=new Color(c,c*.894f,c*.743f,.118f);
+                    height[k]=ridges*.576f+.156f*detail+.118f*grain;
+                }else if(key=="Shutter"){
+                    float t=Mathf.Repeat(v*12,1);
+                    float seam=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.026f,.126f,Mathf.Min(t,1-t)));
+                    float c=.258f+seam*(.267f+.054f*t)+.071f*cloud+.042f*grain;
+                    pixels[k]=new Color(c*.889f,c*.981f,c,.359f+.145f*cloud);
+                    height[k]=seam*(.665f+.62f*t)+.013f*grain;
+                }else if(road){
+                    float c=.282f+.121f*cloud+.11f*detail+.146f*grain;
+                    if(grain>.438f)c+=.104f;
+                    pixels[k]=new Color(c*.926f,c*.963f,c,.13f+.17f*grain+.058f*detail);
+                    height[k]=.217f*grain+.189f*detail;
+                }else if(metal){
                     float streak=striation*(.84f+.38f*cloud)+.48f*grain;
                     float tone=.745f+.11f*cloud+.074f*streak;
                     pixels[k]=new Color(tone*.96f,tone,tone*1.018f,
@@ -150,13 +166,13 @@ public static class IceRoomSurfaces
         }
         SetMap(mat,"_BaseMap",key+"Finish",pixels,false);
         SetMap(mat,"_BumpMap",key+"Normal",normals,true);
-        mat.SetFloat("_Metallic",metal?.91f:0);
+        mat.SetFloat("_Metallic",metal?.91f:key=="Shutter"?.43f:0);
         mat.SetFloat("_SmoothnessTextureChannel",1);
         mat.SetFloat("_Smoothness",1);
         mat.SetFloat("_BumpScale",1);
         mat.EnableKeyword("_NORMALMAP");
         mat.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-        mat.SetTextureScale("_BaseMap",Vector2.one*(metal?2:glaze?1:.64f));
+        mat.SetTextureScale("_BaseMap",Vector2.one*(metal?2:glaze || key=="Shutter"?1:road?.438f:.64f));
         mat.color=Color.white;
         EditorUtility.SetDirty(mat);
     }
@@ -185,7 +201,7 @@ public static class IceRoomSurfaces
     }
 
     public static void Bake(){
-        foreach(var key in new[]{"Glaze","Spar","Chrome"}) WorkSurface(key);
+        foreach(var key in new[]{"Glaze","Spar","Chrome","Road","Shutter","Bark"}) WorkSurface(key);
         Apply("Terrazzo",true);
         Apply("Paint",false);
         AssetDatabase.SaveAssets();

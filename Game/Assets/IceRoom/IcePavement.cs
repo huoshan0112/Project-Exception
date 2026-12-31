@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Only the exterior strip is wet. The shop's terrazzo remains a separate dry surface.
+// Only the street and two sidewalks receive rain. The shop's terrazzo remains a separate dry surface.
 public sealed class IcePavement : MonoBehaviour
 {
     const float SurfaceY = -.009f;
@@ -21,7 +21,7 @@ public sealed class IcePavement : MonoBehaviour
     float lastAspect,lastFov;
     internal int ReflectionCount { get; private set; }
     readonly Plane[] planes=new Plane[6];
-    static readonly Bounds Exposed=new Bounds(new Vector3(0,-.009f,-4.75f),new Vector3(19,.02f,6.5f));
+    static readonly Bounds Exposed=new Bounds(new Vector3(0,-.056f,-8.8f),new Vector3(34,.15f,14.4f));
 
     public void Toggle(){ raining=false; soak=!soak; }
     public void ToggleShower(){ raining=!raining; soak=raining; }
@@ -65,25 +65,36 @@ public sealed class IcePavement : MonoBehaviour
 
     void Prepare(){
         source=GetComponent<Camera>();
-        film=GameObject.CreatePrimitive(PrimitiveType.Quad);
-        film.name="Water below the arcade";
+        film=new GameObject("Wet surfaces");
         film.layer=4;
-        var collider=film.GetComponent<Collider>();
-        collider.enabled=false;
-        Destroy(collider);
-        film.transform.position=new Vector3(0,SurfaceY,-4);
-        film.transform.rotation=Quaternion.Euler(90,0,0);
-        film.transform.localScale=new Vector3(19,8,1);
         finish=new Material(Resources.Load<Shader>("IceRain"));
-        var r=film.GetComponent<Renderer>();
-        r.sharedMaterial=finish;
-        r.shadowCastingMode=ShadowCastingMode.Off;
+        Strip("Water below the arcade",-4,SurfaceY,8);
+        Strip("Water along the street",-11,-.111f,5.78f);
+        Strip("Water across the street",-15,SurfaceY,2);
         reflection=new GameObject("IceRoom pavement reflection").AddComponent<Camera>();
         reflection.enabled=false;
         target=new RenderTexture(640,360,24){
             useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear
         };
         finish.SetTexture("_ReflectedShop",target);
+    }
+
+    // Use a single projected reflection at pavement height for all three
+    // levels, accepting ~10 cm of parallax on the recessed road.
+    void Strip(string name,float z,float height,float depth){
+        var strip=GameObject.CreatePrimitive(PrimitiveType.Quad);
+        strip.transform.SetParent(film.transform,false);
+        strip.name=name;
+        strip.layer=4;
+        var collider=strip.GetComponent<Collider>();
+        collider.enabled=false;
+        Destroy(collider);
+        strip.transform.position=new Vector3(0,height,z);
+        strip.transform.rotation=Quaternion.Euler(90,0,0);
+        strip.transform.localScale=new Vector3(34,depth,1);
+        var r=strip.GetComponent<Renderer>();
+        r.sharedMaterial=finish;
+        r.shadowCastingMode=ShadowCastingMode.Off;
     }
 
     void Refresh(bool forceReflection=false){

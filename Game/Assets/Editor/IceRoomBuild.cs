@@ -78,6 +78,17 @@ public static class IceRoomBuild
             string key=renderer.name.Split('_')[1];
             renderer.sharedMaterial=Finish(key,renderer.sharedMaterial.color);
             if(key=="Glass" || key=="Contact") renderer.shadowCastingMode=ShadowCastingMode.Off;
+            if(key=="Leaf" || key=="Shoot" || renderer.name.StartsWith("Laundry_")){
+                renderer.sharedMaterial.SetFloat("_Cull",0);
+                EditorUtility.SetDirty(renderer.sharedMaterial);
+            }
+            if(key=="WarmPane"){
+                var pane=renderer.sharedMaterial;
+                pane.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;
+                pane.SetColor("_EmissionColor",new Color(.76f,.372f,.119f));
+                pane.EnableKeyword("_EMISSION");
+                EditorUtility.SetDirty(pane);
+            }
             if(key=="Lamp"){
                 var bulb=renderer.sharedMaterial;
                 bulb.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;
@@ -109,12 +120,30 @@ public static class IceRoomBuild
             Block(collision,s*3.9f,4,.24f,8,4);
             Block(collision,s*2.36f,0,3.06f,.37f,2.8f);
             Block(collision,s*3.6f,-1.86f,.69f,.69f,4);
-            Block(collision,s*3.91f,-3.9f,.2f,7.8f,3);
+            Block(collision,s*3.91f,-1,.2f,2,4);
+            Block(collision,s*6.01f,-1.47f,4.2f,1.92f,4);
+            Block(collision,s*8,-8.65f,.15f,13.7f,3);
         }
-        Block(collision,0,-7.6f,8,.1f,3);
+        foreach(float x in new[]{-6.76f,6.196f})Block(collision,x,-13.78f,.828f,.161f,3.786f);
+        Block(collision,0,-15.33f,16,.16f,5);
+        Block(collision,2.59f,-2.967f,1.78f,.559f,1.07f);
+        Block(collision,-6.049f,-5.813f,1.217f,1.217f,3);
+        Block(collision,6.386f,-5.827f,1.217f,1.217f,3);
+        Block(collision,-8.48f,-2.693f,3.04f,.703f,1.74f);
+        Block(collision,-1.56f,-1.32f,.715f,.46f,1.2f);
+        Block(collision,-2.646f,-.889f,1.01f,1.083f,.72f);
+        Block(collision,2.607f,-1.4f,1.12f,.68f,.92f);
+        foreach(float x in new[]{-5.34f,7.12f})Block(collision,x,-7.311f,.32f,.32f,6);
+        foreach(float x in new[]{-7.13f,-4.263f,4.561f,6.289f})Block(collision,x,-7.589f,.16f,.16f,.79f);
+        var street=collision.gameObject.AddComponent<BoxCollider>();
+        street.center=new Vector3(0,-.215f,-11);
+        street.size=new Vector3(16,.2f,6);
+        var opposite=collision.gameObject.AddComponent<BoxCollider>();
+        opposite.center=new Vector3(0,-.11f,-15);
+        opposite.size=new Vector3(16,.2f,2);
         var floor=collision.gameObject.AddComponent<BoxCollider>();
         floor.center=new Vector3(0,-.1f,1.22f);
-        floor.size=new Vector3(8,.2f,18.44f);
+        floor.size=new Vector3(16,.2f,18.44f);
         for(int i=0;i<4;i++){
             float x=i%2==0?-1.85f:1.85f,z=i<2?1.94f:4.42f;
             for(int j=-1;j<3;j++){
@@ -176,11 +205,13 @@ public static class IceRoomBuild
         prep.range=3.4f;
         prep.color=new Color(.91f,.94f,1);
         PrefabUtility.SaveAsPrefabAssetAndConnect(root,Dir+"Lingnan.prefab",InteractionMode.AutomatedAction);
+        RenderSettings.fog=true;
+        RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.ambientMode=AmbientMode.Flat;
         RenderSettings.ambientLight=new Color(.52f,.57f,.61f);
         var sun=new GameObject("Afternoon").AddComponent<Light>();
         sun.type=LightType.Directional;
-        sun.transform.rotation=Quaternion.Euler(32,26,0);
+        sun.transform.rotation=Quaternion.Euler(46,19,0);
         sun.color=new Color(1,.88f,.72f);
         sun.intensity=1.65f; sun.shadows=LightShadows.Soft;
         RenderSettings.sun=sun;
