@@ -10,6 +10,7 @@ public sealed class IceRoomWalk : MonoBehaviour
     CharacterController body;
     Font font;
     Material lettering;
+    IceEnamel enamel;
     float yaw,pitch=-9;
     bool review;
     Transform rotor;
@@ -184,7 +185,7 @@ public sealed class IceRoomWalk : MonoBehaviour
             for(int i=0;i<3;i++)
                 Sign(new[]{"07  渡 口","12  南 涌","25  江 湾"}[i],x,2.622f-i*.5f,-13.647f,.107f).transform.rotation=Quaternion.Euler(0,180,0);
         }
-        Sign("岭 南 冰 室",0,4.2f,-2.29f,.54f);
+        enamel=new IceEnamel(GameObject.Find("Lingnan").transform);
         Sign("手 冲 奶 茶",-2.84f,4.2f,-2.29f,.172f);
         Sign("每日鲜制",2.84f,4.2f,-2.29f,.194f);
         Sign("南  洄    ·    江  湾",0,3.36f,-.16f,.23f);
@@ -255,6 +256,7 @@ public sealed class IceRoomWalk : MonoBehaviour
         }
     }
     void OnDestroy(){
+        enamel?.Dispose();
         glass?.Dispose();
         optics?.Dispose();
         if(lettering) Destroy(lettering);

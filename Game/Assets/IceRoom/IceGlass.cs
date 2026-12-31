@@ -126,6 +126,16 @@ sealed class IceGlass
         return Mathf.Max(u,v)+radius>=low && Mathf.Min(u,v)-radius<=high;
     }
 
+    // A blade can be reflected by a wall mirror and still be completely
+    // outside the part being looked at. Recheck as the player turns, keeping
+    // the pose stored at capture until the disc comes back into frame.
+    bool FanChanged(Surface s,Bounds pane,Vector3 axis){
+        if(!s.reflectsFan || !fan || s.rotor.Equals(fan.rotation))return false;
+        var center=new Vector3(0,3.135f,3.25f);
+        center-=2*Vector3.Dot(center-pane.center,axis)*axis;
+        return GeometryUtility.TestPlanesAABB(planes,new Bounds(center,new Vector3(2.12f,.18f,2.12f)));
+    }
+
     // Off-axis pinhole projection from the virtual eye through a vertical
     // rectangle. Its near plane clips the back of the cabinet. A turn in
     // place can expose a different portion of this image without a redraw.
@@ -192,7 +202,7 @@ sealed class IceGlass
             if(s.valid && s.texture.IsCreated() &&
                (position-s.origin).sqrMagnitude<tolerance*tolerance &&
                (!s.frontage || Quaternion.Angle(s.heading,eye.transform.rotation)<2.45f) &&
-               (!s.reflectsFan || (fan && s.rotor.Equals(fan.rotation))))continue;
+               !FanChanged(s,bounds,axis))continue;
             s.origin=position;
             s.heading=eye.transform.rotation;
             var normal=axis*Mathf.Sign(distance);
