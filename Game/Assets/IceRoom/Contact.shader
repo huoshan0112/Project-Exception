@@ -26,8 +26,11 @@ Shader "Nanhui/IceRoomContact"
             half4 frag(Interpolators i):SV_Target {
                 if(i.uv.x>1.5){
                     float2 uv=i.uv-float2(2,0);
-                    half loss=SAMPLE_TEXTURE2D(_Occlusion,sampler_Occlusion,uv).r;
-                    return half4(1-loss*_BakedStrength*half3(.83,.88,.92),1);
+                    half2 loss=SAMPLE_TEXTURE2D(_Occlusion,sampler_Occlusion,uv).rg*_BakedStrength;
+                    half3 ambient=1-loss.r*half3(.83,.88,.92);
+                    // Occlusion of warm fixtures leaves the cooler sky fill.
+                    half3 lamps=1-loss.g*half3(1,.94,.82);
+                    return half4(ambient*lamps,1);
                 }
                 float2 pos=i.uv*2-1;
                 float fade = saturate(1 - dot(pos,pos));

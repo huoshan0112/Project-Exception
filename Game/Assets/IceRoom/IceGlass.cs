@@ -9,7 +9,7 @@ sealed class IceGlass
     sealed class Surface
     {
         public Renderer pane;
-        public RenderTexture texture;
+        public RenderTexture texture,full,far;
         public Material material;
         public bool frontage, silvered, cooler, valid, reflectsFan;
         public Quaternion rotor,heading;
@@ -77,7 +77,19 @@ sealed class IceGlass
             // Omit glazing and wet film from secondary views to prevent recursion.
             part.gameObject.layer=4;
             part.sharedMaterial=m;
-            surfaces.Add(new Surface{pane=part,texture=target,material=m,frontage=front,silvered=wall,cooler=cold});
+            // Keep the close-up target for near inspection. Outside the
+            // shop the wall mirror occupies only a fraction of that area.
+            RenderTexture far=null;
+            if(wall){
+                far=new RenderTexture(w/2,h/2,24,RenderTextureFormat.ARGBHalf){
+                    name="Wall mirror distance",useMipMap=true,autoGenerateMips=false,
+                    filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp
+                };
+                far.Create();
+                target.Create();
+            }
+            surfaces.Add(new Surface{pane=part,texture=target,full=target,far=far,
+                material=m,frontage=front,silvered=wall,cooler=cold});
         }
         if(surfaces.Count!=4)Debug.LogError("Incomplete glazing planes "+surfaces.Count);
         if(drinks.Count!=9)Debug.LogError("Incomplete iced tea layers "+drinks.Count);
@@ -196,6 +208,20 @@ sealed class IceGlass
             s.material.SetFloat("_PlanarWeight",weight);
             if(changed || weight<=0)s.valid=false;
             if(weight<=0)continue;
+            if(s.silvered){
+                // Vertical focal length times width bounds the projected
+                // detail. Use the nearest point and a hysteresis band.
+                float focal=.5f*eye.pixelHeight/Mathf.Tan(.5f*eye.fieldOfView*Mathf.Deg2Rad);
+                float extent=focal*bounds.size.z;
+                float limit=s.texture==s.far?s.far.width:s.far.width*.88f;
+                bool distant=bounds.SqrDistance(position)*limit*limit>extent*extent;
+                var next=distant?s.far:s.full;
+                if(next!=s.texture){
+                    s.texture=next;
+                    s.material.SetTexture("_PaneReflection",next);
+                    s.valid=false;
+                }
+            }
             // Project the saved texture in world space. Rotation does not
             // change the virtual eye. Leave a margin around the visible frame.
             float tolerance=s.silvered?.014f:Mathf.Min(.108f,Mathf.Abs(distance)*(s.frontage?.035f:.059f));
@@ -262,7 +288,8 @@ sealed class IceGlass
         Object.Destroy(side);
         foreach(var d in drinks)Object.Destroy(d);
         foreach(var s in surfaces){
-            if(s.texture){s.texture.Release();Object.Destroy(s.texture);}
+            if(s.full){s.full.Release();Object.Destroy(s.full);}
+            if(s.far){s.far.Release();Object.Destroy(s.far);}
             Object.Destroy(s.material);
         }
     }

@@ -22,6 +22,41 @@ def bake(parts,dest):
     scene=BVHTree.FromPolygons(points,faces)
     size=512
     mask=[0.]*(size*size)
+    # Fixed ceiling lights in IceRoomBuild.Create. Keep the original ambient
+    # mask in red. Green is the weighted visibility loss to small area
+    # emitters. It is independent of the clock, sun and moving fan.
+    cast=[0.]*(size*size)
+    pendants=[Vector((x,y,2.48)) for x in (-1.85,1.85) for y in (1.94,4.42)]
+    service=[Vector((x,7.17,1.92)) for x in (-1.18,1.25)]
+    def area(n,radius):
+        result=[]
+        for k in range(n):
+            angle=k*2.39996323
+            r=radius*sqrt((k+.5)/n)
+            result.append(Vector((r*cos(angle),r*sin(angle),0)))
+        return result
+    cone=area(9,.155)
+    shade=area(24,.175)
+    bar=area(16,.088)
+    def lamp_loss(p,lights,aperture,strength):
+        # Area samples end short of the diffuser. Use cosine over squared
+        # distance plus a soft cutoff, so adjacent tables blend continuously.
+        lost=weight=0.
+        for light in lights:
+            delta=light-p
+            d=delta.length
+            if d>=4.6 or delta.z<=0:continue
+            w=delta.z*(1-(d/4.6)**4)**2/(d*d*d)
+            if w<.002:continue
+            blocked=0
+            for offset in aperture:
+                ray=delta+offset
+                if scene.ray_cast(p,ray,ray.length-.09)[3] is not None:
+                    blocked+=1
+            lost+=w*blocked/len(aperture)
+            weight+=w
+        return strength*lost/(weight+.032)
+
     mesh=parts[('Floor','Contact')]
     uv=mesh.loops.layers.uv.verify()
     samples=48
@@ -50,13 +85,22 @@ def bake(parts,dest):
                     dist=scene.ray_cast(p,d,reach)[3]
                     if dist is not None:
                         hits+=(1-dist/reach)**2
-                mask[(y0+j)*size+x0+i]=gain*hits/samples
+                index=(y0+j)*size+x0+i
+                mask[index]=gain*hits/samples
+                if disc:
+                    cast[index]=lamp_loss(p,pendants,shade,.43)
+                elif name=='floor':
+                    cast[index]=lamp_loss(p,pendants,cone,.19)
+                elif name in ('counter','pass'):
+                    cast[index]=lamp_loss(p,service,bar,.19)
 
         # Keep a small guard band for bilinear filtering near island edges.
         for j in range(-3,h+3):
             for i in range(-3,w+3):
                 if not (0<=j<h and 0<=i<w):
-                    mask[(y0+j)*size+x0+i]=mask[(y0+max(0,min(j,h-1)))*size+x0+max(0,min(i,w-1))]
+                    dst=(y0+j)*size+x0+i
+                    src=(y0+max(0,min(j,h-1)))*size+x0+max(0,min(i,w-1))
+                    mask[dst],cast[dst]=mask[src],cast[src]
         corners=[(0,0),(1,0),(1,1),(0,1)]
         if disc:
             corners=[(.5+.5*cos(i*pi/40),.5+.5*sin(i*pi/40)) for i in range(80)]
@@ -75,12 +119,13 @@ def bake(parts,dest):
     for i,s in enumerate((-1,1)):
         receiver('wall'+str(i),(s*3.765,4+s*3.94,.045),(0,-s*7.88,0),(0,0,3.83),
                  5+257*i,370,245,121,1.7,.68)
-    # A linear, non-colour data texture. No direct lighting, colour grading,
-    # furniture under animation, or time-of-day tint enters this map.
+    # Linear visibility data only. No radiance or grading is stored here.
+    if not (.18<max(cast)<.44 and min(cast)==0):
+        raise ValueError('Check shop light visibility and receiver positions')
     tex=bpy.data.images.new('Interior visibility',width=size,height=size,alpha=False)
     tex.colorspace_settings.name='Non-Color'
-    tex.pixels.foreach_set([x for occlusion in mask for x in (occlusion,occlusion,occlusion,1)])
+    tex.pixels.foreach_set([x for ambient,lamp in zip(mask,cast) for x in (ambient,lamp,0,1)])
     tex.filepath_raw=str(dest/'IceOcclusion.png')
     tex.file_format='PNG'
     tex.save()
-    print('ICE_BAKE_DONE',len(faces),max(mask),flush=True)
+    print('ICE_BAKE_DONE',len(faces),max(mask),max(cast),flush=True)
