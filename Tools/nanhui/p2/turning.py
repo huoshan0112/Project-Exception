@@ -1,8 +1,8 @@
 """05B. A bookbinder, private rooms in a brick shell, and the rebuilt landing corner."""
 from street import *
 
-def shop_shell(data):
-    # Keep the bearing wall on the passage side. The service door faces the bench.
+def shop_structure():
+    # The grey walk and production walkthrough need the exact same openings.
     zone("Bindery")
     box(brick,1.05,1.568,8.5,12.465,0,4.34,True)
     box(brick,3.16,3.31,8.5,12.465,0,4.34,True)
@@ -10,6 +10,10 @@ def shop_shell(data):
     box(brick,1.568,3.16,10.995,12.465,0,M+.011,True)
     box(wood,1.569,3.159,8.406,12.465,M-.011,M+.025,True)
     box(plaster,1.562,3.167,8.509,12.466,4.22,4.335)
+    box(teak,1.633,2.914,9.984,10.495,M,M+.816,True)
+
+def shop_shell(data):
+    shop_structure()
     end=Front(1.57,12.463)
     end.B("8a714e",0,1.58,.003,.113,M,4.18)
     end.B(wood,-.044,1.632,.013,.272,M+.18,M+.956)
@@ -30,12 +34,32 @@ def shop_shell(data):
                         f.B("dbc9ae",a+dx+.014,a+dx+.306,d+.249,d+.258,b+.004,b+t-.003)
                         b+=t+.002
                 else:
-                    for i in range(7):
-                        x=a+.047+i*.055
-                        top=h+rng.uniform(.24,.345)
-                        e=d+rng.uniform(.21,.268)
-                        f.B(rng.choice(paper),x,x+.052,d+.031,e,h+.039,top)
-                        f.B("d6c08a",x+.006,x+.046,e,e+.004,top-.073,top-.035)
+                    # Cloth-bound ledgers with rounded backs, worn ribs and visible fore-edges.
+                    x=a+.044
+                    while x<a+.398:
+                        w=min(a+.441-x,rng.uniform(.031,.073))
+                        top=h+rng.uniform(.246,.34)
+                        e=d+rng.uniform(.187,.249)
+                        cloth=finish(rng.choice(paper),0,.279,.484)
+                        f.B("ccb88b",x+.002,x+w-.002,d+.044,e,h+.041,top-.003)
+                        for v in (x,x+w-.003):
+                            f.B(cloth,v,v+.003,d+.038,e+.002,h+.038,top)
+                        # Three faces on the outward arc. Horizontal bands use the same curvature.
+                        def spine(t,offset=0):
+                            return f.xy(x+w*t,e+.007*sin(t*pi)+offset)
+                        def stripe(m,z,Z,off):
+                            for t in (0,1/3,2/3):
+                                p,q=spine(t,off),spine(t+1/3,off)
+                                face(m,[(*p,z),(*q,z),(*q,Z),(*p,Z)])
+                        stripe(cloth,h+.039,top,.001)
+                        if rng.random()>.4:
+                            stripe("b59461",top-.035,top-.031,.0025)
+                            stripe("bc995b",h+.062,h+.066,.0025)
+                        else:
+                            stripe("dbc591",top-.096,top-.047,.002)
+                            for n in range(2):
+                                f.B("82634e",x+w*.24,x+w*.748,e+.009,e+.0105,top-.081+n*.014,top-.077+n*.014)
+                        x+=w+.003
     shelves(end,.041,.129,3,M+.976,3)
     side=Front(3.16,12.1,-pi/2)
     side.B("65503e",0,3.541,.003,.07,M+.151,M+2.274)
@@ -43,7 +67,6 @@ def shop_shell(data):
     side.B(wood,.02,3.38,.02,.366,M,M+.552,True)
     # Fitted counter, paper, tools and screw press. Leave a full metre in front.
     edge(wood,1.578,2.939,9.911,10.544,M+.815,M+.899)
-    box(teak,1.633,2.914,9.984,10.495,M,M+.816,True)
     for z in (M+.198,M+.46,M+.713):
         for x in (1.704,2.096,2.486):
             edge(wood,x,x+.346,9.95,10,z-.16,z+.041)
@@ -52,14 +75,46 @@ def shop_shell(data):
     for x in (1.755,2.045):tube(ink,(x,10.211,M+.936),(x,10.211,M+1.458),.022)
     tube(zinc,(1.907,10.211,M+1.171),(1.907,10.211,M+1.599),.021)
     tube(wood,(1.754,10.211,M+1.574),(2.058,10.211,M+1.574),.018)
+    # Cast corner bosses, a visible lead screw, carriage and handle ferrules.
+    for x in (1.755,2.045):
+        for z in (.943,1.123,1.418):
+            tube(steel,(x,10.211,M+z),(x,10.211,M+z+.055),.034,12)
+        for y in (10.068,10.287):
+            tube(brass,(x,y,M+.953),(x,y,M+.961),.012,6)
+    for i in range(12):
+        z=M+1.184+i*.0171
+        tube("757467",(1.907,10.211,z),(1.907,10.211,z+.006),.024,12)
+    tube(steel,(1.907,10.211,M+1.45),(1.907,10.211,M+1.534),.041,16,.031)
+    tube(brass,(1.907,10.211,M+1.522),(1.907,10.211,M+1.597),.033,14)
+    for x in (1.746,2.046):
+        tube(brass,(x,10.211,M+1.574),(x+.026,10.211,M+1.574),.023,12)
+    for j in range(7):
+        x=1.793+.0027*sin(j*3)
+        z=M+.954+j*.0239
+        box("decc9b",x,x+.218,10.064,10.314,z,z+.02)
+        box(teak,x-.01,x+.223,10.057,10.315,z+.019,z+.024)
+    # A wall-mounted swatch rail behind the press.
+    wall=Front(1.568,9.747,pi/2)
+    wall.B(wood,-.23,1.382,.01,.042,3.585,3.644)
+    for j in range(6):
+        u=-.144+j*.239
+        wall.pipe(brass,u,.044,3.615,u,.139,3.615,.011)
+        wall.B("baa884",u-.028,u+.028,.062,.092,3.518,3.629)
+        for k in range(3):
+            wall.B(finish(paper[(3*j+k)%9],0,.241,.573),u-.092,u+.096,.027*k+.035,.027*k+.051,3.153+.084*k+.025*cos(j),3.553)
     for j in range(6):
         t=M+.899+j*.031
         dx=.014*cos(j)
         box(rng.choice(paper),2.191+dx,2.519+dx,9.99,10.284,t,t+.031)
         box(cream,2.201+dx,2.509+dx,9.986,10.007,t+.004,t+.028)
+    for u in (2.236,2.461):
+        tube("c8ac74",(u,9.977,M+.908),(u,9.977,M+1.091),.004,5)
+        tube("c8ac74",(u,9.977,M+1.091),(u,10.286,M+1.091),.004,5)
     for j in range(3):
         x=2.625+.094*j
         tube(rng.choice(paper),(x,10.117,M+.9),(x,10.117,M+1.01),.039,12)
+        tube("dfc385",(x,10.117,M+.933),(x,10.117,M+.988),.0395,12)
+        tube("655633",(x,10.117,M+1.009),(x,10.117,M+1.023),.029,12)
     for y in (8.96,11.74):
         tube(ink,(2.334,y,3.772),(2.334,y,4.231),.014)
         tube(steel,(2.334,y,3.69),(2.334,y,3.813),.18,20,.064)

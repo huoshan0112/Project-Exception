@@ -37,7 +37,7 @@ def lamp(x,y,h):
     for j in range(7):
         a=pi*j/7
         tube(shine,(x,y,h-.156*cos(a)),(x,y,h-.156*cos(a+pi/7)),.162*max(.004,sin(a)),12,.162*max(.004,sin(a+pi/7)),False)
-def kitchen(data):
+def restaurant_structure():
     zone("Breakfast")
     box(cream,-16,-11.51,-20.2,-2.1,H,H+3.58,True)
     for y in (-20.2,-15.981,-6.93,-2.25):
@@ -45,6 +45,10 @@ def kitchen(data):
     for x in (-10.87,-9.99):
         for y in (-13.33,-11.87,-10.41,-8.95,-7.49):
             clip(x,x+.657,y-.71,y+.316,H,H+.811)
+    box(finish("24564e",-9),-8.14,-7.068,-14.67,-8.29,H,H+.91,True)
+
+def kitchen(data):
+    restaurant_structure()
     for j,y in enumerate((-13.33,-11.87,-10.41,-8.95,-7.49)):
         lamp(-10.104,y,H+2.63)
         for i,x in enumerate((-10.87,-9.99)):
@@ -113,7 +117,6 @@ def kitchen(data):
         for j in range(6):
             x=-11.24+j*.573
             box(wood,x,x+.061,y,y+.109,H,H+2.448)
-    box(finish("24564e",-9),-8.14,-7.068,-14.67,-8.29,H,H+.91,True)
     edge(finish("655d53",-9),-8.184,-6.94,-14.81,-8.14,H+.901,H+1.009)
     box(zinc,-6.949,-6.929,-14.806,-8.165,H+.934,H+.987)
     box(brass,-7.079,-7.054,-14.67,-8.294,H+.089,H+.157)

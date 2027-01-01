@@ -38,8 +38,8 @@ def turn(a):return xyz(cos(a),sin(a),0)
 # Tangled buttress roots below a fork that carries most weight onto the high side.
 A=xyz(0,0,-.18)
 B=xyz(.08,.16,1.24)
-C=xyz(.48,-.17,2.72)
-D=xyz(.19,-.21,4.29)
+C=xyz(.32,-.146,2.87)
+D=xyz(.831,-.42,4.51)
 branch([A,B,C,D,xyz(.5,.1,5.3),xyz(1,.3,6.45)],[.78,.5,.53,.38,.24,.12],18)
 for k in range(19):
     a=k*2.398
@@ -55,10 +55,11 @@ for k in range(19):
 for j in range(16):
     a=j*2.4
     ray=turn(a)
-    reach=rng.uniform(2.85,4.8)
+    reach=rng.uniform(2.64,4.32)
     base=C.lerp(D,rng.uniform(.03,.98))
     tip=ray*reach+up*rng.uniform(4.8,7.5)
     tip.y=min(tip.y,1.16)
+    if tip.x< -2.58:tip.x+=.73
     if tip.x>1.5:tip.z+=.54
     elbow=base.lerp(tip,.47)+turn(a+1.15)*.51-up*.39
     branch([base,base.lerp(elbow,.36)+up*.18,elbow,tip],[.19,.131,.09,.032],9)
@@ -73,7 +74,7 @@ for j in range(16):
                 t=p.lerp(mid,.2+.116*l)
                 drop=rng.uniform(.62,1.65)
                 branch([t,t+xyz(.02,.04,-.47*drop),t+xyz(.04,.01,-drop)],[.011,.008,.003],4)
-        for i in range(7):
+        for i in range(6):
             d=b+i*2.4
             r=q+turn(d)*rng.uniform(.16,.55)+up*rng.uniform(-.3,.29)
             branch([q,r],[.013,.006],4)
@@ -100,6 +101,68 @@ for j in range(8):
         branch([bud,end],[.021,.007],5)
         spray(end,a+.5*k,8,low=True,compact=False)
 
+# The low branches sweep back over the root flare. Use rounded, curved blades
+# for these nearer sprays. The compact crown still uses the earlier folded leaves.
+def pendant(start,ang):
+    axis=turn(ang)
+    end=start+axis*.437-up*.19
+    branch([start,end],[.008,.003],4)
+    for j in range(7):
+        bud=start.lerp(end,.147*j+.04)
+        heading=ang+(-1 if j%2 else 1)*rng.uniform(.48,1.49)
+        forward=turn(heading)
+        across=turn(heading+pi/2)+up*rng.uniform(-.45,.45)
+        length=rng.uniform(.144,.26)
+        width=rng.uniform(.18,.264)
+        dip=rng.uniform(.21,1.27)
+        value=rng.uniform(.75,1.33)
+        tint=(.21,.306,.033) if j>=5 else (.049,.132,.021)
+        v=old.parts["Fig_Leaf"][0]
+        f=old.parts["Fig_Leaf"][1]
+        first=len(v)
+        for k in range(5):
+            t=k/4
+            c=bud+length*(forward*t+up*(.145*sin(t*pi)-dip*t*t))
+            w=width*length*(.007+sin(pi*t**.81)**.73)
+            for l in (-1,0,1):
+                v.append(tuple(c+across*l*w-up*abs(l)*w*.37))
+                old.fig_uv['Fig_Leaf'].append((.5+.5*l,t))
+                old.fig_tint['Fig_Leaf'].append(tuple(a*value*(.71+.39*t) for a in tint)+(1,))
+            if k:
+                for l in range(2):
+                    i=first+(k-1)*3+l
+                    f.extend([(i,i+3,i+4),(i,i+4,i+1)])
+for j in range(6):
+    a=-2.34+j*.492
+    shoulder=C.lerp(D,.14+j*.118)
+    bend=shoulder+turn(a)*1.07+up*.64
+    tip=bend+turn(a-.26)*rng.uniform(.74,1.37)+up*rng.uniform(-.2,.6)
+    branch([shoulder,bend,tip],[.09,.057,.013],8)
+    for i in range(4):
+        bud=tip+turn(a+i*2.28)*rng.uniform(.386,.622)-up*rng.uniform(.073,.36)
+        branch([tip,bud],[.019,.005],4)
+        pendant(bud,a+i*2.28)
+        pendant(bud,a+i*2.28+1.92)
+
+# One weight-bearing bough crosses the first flight instead of a third tree.
+# Cull it from the smaller, separately placed river tree when exporting below.
+crown_mark={name:len(old.parts[name][1]) for name in ("Fig_Bark","Fig_Leaf")}
+outward=xyz(5.48,-3.99,5.86)
+p=xyz(2.34,-1.016,4.783)
+q=xyz(3.67,-2.566,5.216)
+branch([C.lerp(D,.12),p,q,outward],[.245,.18,.114,.028],12)
+for i in range(8):
+    stem=p.lerp(q,i/4) if i<4 else q.lerp(outward,(i-4)/3)
+    a=-.9+(-1 if i%2 else 1)*rng.uniform(.63,1.21)
+    mid=stem+turn(a)*.832+up*rng.uniform(-.28,.51)
+    tip=mid+turn(a+.41)*.716+up*rng.uniform(-.31,.53)
+    branch([stem,mid,tip],[.061,.038,.009],6)
+    for j in range(6):
+        b=j*2.4+a
+        r=tip+turn(b)*rng.uniform(.29,.77)+up*rng.uniform(-.48,.47)
+        branch([tip,r],[.013,.006],4)
+        spray(r,b,8,low=True,compact=(j%2==0))
+        if j%3==1:pendant(r,b+.77)
 pieces={}
 for tag in ["Fig_Bark","Fig_Leaf"]:
     v,polys=old.parts[tag]
@@ -137,7 +200,7 @@ for key,obj in pieces.items():
         u,w=mesh.uv_layers.active.data[loop.index].uv
         if key=="Fig_Bark":
             u,w=u*1.4,w*.39
-            rgb=(154,133,109);layer=8
+            rgb=(167,154,131);layer=8
         elif key=="Fig_Leaf":
             rgb=tuple(min(255,int(238*(c**.52))) for c in old.fig_tint[key][vi][:3]);layer=-4
         else:
@@ -145,6 +208,10 @@ for key,obj in pieces.items():
         verts.append((*v,*n,u,w,layer,1,*rgb))
     for t in mesh.loop_triangles:
         tr.append(tuple(t.loops))
+    if key in crown_mark:
+        # Each polygon is triangulated independently; the old tree stays a prefix.
+        cutoff=crown_mark[key]
+        arrays[key+"Short"]=np.asarray([tuple(t.loops) for t in mesh.loop_triangles if t.polygon_index<cutoff],"i")
     a=np.asarray(verts,'f')
     print("Workshop",key,len(tr),a[:,:3].min(0),a[:,:3].max(0))
     arrays[key]=a;arrays[key+'Indices']=np.asarray(tr,'i')

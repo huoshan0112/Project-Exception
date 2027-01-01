@@ -4,7 +4,9 @@ from math import ceil
 H,M,U=3.36,1.68,6.72
 def inject(data,key,where,size=1,spin=0,delta=(0,0,0)):
     a=data[key].copy()
-    faces=data[key+"Indices"]
+    faces=data[key+("Short" if key.startswith("Fig_") and size<.9 else "Indices")]
+    if key.startswith("Fig_") and size<.9:
+        a=a[:faces.max()+1]
     if key.startswith("Fig_") and size>.9:
         a[:,2]*=.764
         a[:,5]/=.764
@@ -294,6 +296,39 @@ def apartment(f,width,bottom,count,span,balcony=True):
     f.stack(width-.16,bottom-.36,count*3+.42)
     f.B(limestone,-.11,width+.11,.005,.344,bottom+count*3.04-.082,bottom+count*3.04+.1)
 
+def condenser(f,x,z):
+    case=finish("c4c4af",0,.182,1.42)
+    for u in (x-.292,x+.291):
+        f.B(steel,u,u+.044,.01,.542,z-.069,z)
+        f.pipe(steel,u,.031,z-.36,u,.467,z-.025,.022)
+    f.B(case,x-.437,x+.431,.074,.442,z,z+.563)
+    f.B("b1b29f",x+.14,x+.416,.431,.459,z+.018,z+.54)
+    f.B(teak,x+.204,x+.367,.457,.468,z+.342,z+.405)
+    f.B("767e77",x+.233,x+.347,.452,.464,z+.111,z+.284)
+    for t in (.06,.505):
+        f.pipe("777c72",x+.166,.456,z+t,x+.166,.471,z+t,.011)
+    f.pipe("c6c5ad",x+.427,.159,z+.16,x+.68,.114,z+.042,.044)
+    f.pipe("c6c5ad",x+.68,.114,z+.042,x+.696,.097,z-.441,.045)
+    f.pipe("a98560",x+.696,.097,z-.431,x+.869,.012,z-.448,.037)
+    def disc(m,r,d,D):
+        tube(m,(*f.xy(x-.135,d),z+.28),(*f.xy(x-.135,D),z+.28),r,32)
+    disc("a7ac9e",.252,.439,.466)
+    disc("465551",.231,.46,.488)
+    disc("838c7d",.057,.486,.501)
+    def radial(r,a,d):
+        return (*f.xy(x-.135+r*cos(a),d),z+.28+r*sin(a))
+    for j in range(5):
+        a=j*2*pi/5
+        p=[radial(.052,a,.489),radial(.194,a+.042,.491),
+           radial(.213,a+.625,.491),radial(.12,a+.655,.491),radial(.052,a+.34,.491)]
+        face("67756c",p);face("67756c",p[::-1])
+    for j in range(8):
+        a=j*pi/4
+        tube("92998a",radial(.045,a,.503),radial(.236,a,.503),.006,5)
+    for i in (.095,.154,.207):
+        for j in range(24):
+            tube("889487",radial(i,j*pi/12,.508),radial(i,(j+1)*pi/12,.508),.006,5,caps=False)
+
 def turnhouse():
     zone("Court-home")
     f=Front(0,8.5)
@@ -302,7 +337,10 @@ def turnhouse():
     f.B(limestone,-6.45,3.52,.009,.31,12.54,12.88)
     for i in [-5.11,-2.72,.04,2.24]:
         f.window(i,1.74,10.01,2,3,steel,limestone,i==.04)
-    f.air(-2.74,5.06);f.stack(-5.96,3.43,9.17)
+    # The condenser is visible across the square and at arm's length from the
+    # upper window. Use a recessed fan guard instead of 12 distant slits.
+    condenser(f,-2.74,5.06)
+    f.stack(-5.96,3.43,9.17)
     # Habitable rooms in front of the passage. Only its last bay crosses the river gap.
     f.B(brick,-6.33,-1.91,.143,.42,6.66,9.55)
     f.B(brick,1.392,3.32,.143,.42,6.66,9.55)

@@ -59,6 +59,23 @@ SubShader {
         float3 other=SAMPLE_TEXTURE2D_LOD(_Sky,sampler_Sky,st+float2(0,p.z>6?.5:.25),.62).rgb;
         return lerp(home,other,max(1-smoothstep(-4.,-.5,p.z),smoothstep(10.,14.,p.z)));
     }
+    // Keep the reflected sill, arcade roof and branches at finite depth as the eye moves.
+    // Intersect a local room around each capture, then look back from its own origin.
+    float3 pane(float3 r,float3 p,float3 origin,float3 extent,float row,float level){
+        float3 offset=clamp(p-origin,-extent*.92,extent*.92);
+        float3 reach=(extent-sign(r)*offset)/max(abs(r),.0001);
+        float3 q=normalize(offset+min(reach.x,min(reach.y,reach.z))*r);
+        float2 st=float2(.5+.07957747*atan2(q.x,q.z),row+.125+.07957747*asin(clamp(q.y,-.996,.996)));
+        return SAMPLE_TEXTURE2D_LOD(_Sky,sampler_Sky,st,level).rgb;
+    }
+    float3 glassLight(float3 r,float3 p,float distanceToEye){
+        float level=clamp(.15+distanceToEye*.067,.45,2.26);
+        float3 court=pane(r,p,float3(-.3,3.22,3.43),float3(9.65,8.11,9.37),0,level);
+        float3 second=p.z>6?
+             pane(r,p,float3(13.2,2.52,19.72),float3(13.54,10.07,10.18),.5,level):
+             pane(r,p,float3(-5.83,4.82,-9.4),float3(11.63,5.91,10.2),.25,level);
+        return lerp(court,second,max(1-smoothstep(-5.,-.5,p.z),smoothstep(10.,15.,p.z)));
+    }
     // Four walkable heights share the unused alpha of the reflection atlas.
     float groundAO(float3 p){
         float2 tile=float2((p.y>1 && p.y<2.6) || p.y>5?1:0,p.y>2.6?1:0);
@@ -88,7 +105,15 @@ SubShader {
             float s=rsqrt(max(max(dot(t,t),dot(b,b)),1.e-14));
             float2 slope=(tex.xy*2-1);
             N=normalize(N+(.82*strength*s)*(slope.x*t+slope.y*b));
-            albedo*=lerp(1,col*(id>=9?1:2.35),strength);
+            // The scans already contain their pigment. Use the tint as a finish, not a
+            // second multiplication by dark wood or dark asphalt.
+            float3 gain=(id>=9?1:2.35);
+            if(id==1)gain=float3(3.36,4.33,4.68);
+            if(id==2)gain=float3(3.19,3.55,4.14);
+            if(id==3)gain=float3(5.8,9.14,14.99);
+            if(id==6)gain=float3(9.14,12.32,15.7);
+            if(id==8)gain=float3(4.99,6.4,8.32);
+            albedo*=lerp(1,min(col*gain,2.21),strength);
             rough=lerp(.54,tex.a,.8);
         }
         if(pavement){
@@ -97,12 +122,15 @@ SubShader {
             coord.x+=floor(coord.y)*.5;
             float2 seam=abs(frac(coord+.5)-.5);
             float2 joint=1-smoothstep(.001,.009+width*.45,seam);
-            float gap=max(joint.x,joint.y)*saturate(1.12-max(width.x,width.y)*3);
-            albedo*=(.9+.17*hash(floor(coord)))*(1-gap*.48);
+            float gap=max(joint.x,joint.y)*saturate(1.16-max(width.x,width.y)*2.2);
+            float2 bevel=(1-smoothstep(.004,.018+width*.52,seam))*sign(frac(coord+.5)-.5);
+            N=normalize(N+float3(-bevel.x,0,-bevel.y)*.33*saturate(1-max(width.x,width.y)*5));
+            float3 pores=SAMPLE_TEXTURE2D_ARRAY_GRAD(_Coat,sampler_Coat,uv*3.76,0,du*3.76,dv*3.76).rgb;
+            albedo*=(.866+.26*hash(floor(coord)))*(1-gap*.66)*(.788+.89*pores.g);
             ao=groundAO(p);
         }
-        if(id==6)albedo=max(albedo,float3(.071,.076,.078)*.65+albedo*.625);
-        if(id==8)albedo*=2.17;
+        if(id==6)albedo+=float3(.023,.029,.041);
+        if(id==8)albedo*=1.4;
         if(id==-2)rough=.26;
         if(id==-3)rough=.34;
         Light sun=GetMainLight(TransformWorldToShadowCoord(p));
@@ -115,14 +143,15 @@ SubShader {
         float attenuation=sun.shadowAttenuation;
         if(i.day.x>.00001){
             half4 daylight=SAMPLE_TEXTURE2D_LOD(_Daylight,sampler_Daylight,i.day,0);
-            indirect=lerp(indirect,daylight.rgb*1.55,.89);
+            indirect=lerp(indirect,daylight.rgb*1.55,.89)*(.72+.37*ao);
             attenuation=lerp(attenuation,daylight.a,.55);
         }
         float3 irradiance=indirect+sun.color*(attenuation*saturate(ndl)*.84);
         float3 c=albedo*irradiance;
         if(pavement){
-            c*=.71+.31*ao;
-            c+=probe(R,p)*float3(.097,.088,.079)*(.18+.82*fresnel)*ao;
+            // Honed granite stays grey under direct light. Suppress wide, flat highlights.
+            c*=float3(.397,.425,.481)*(.89+.28*ao);
+            c+=probe(R,p)*float3(.055,.059,.063)*(.16+.84*fresnel)*ao;
         }
         // Shop spill is bounded to the service alcoves. No per-object lights.
         if(p.x< -6.74 && p.x> -11.52 && p.z< -2.11 && p.z> -20 && p.y<6.92){
@@ -142,11 +171,11 @@ SubShader {
             float edge=saturate(abs(uv.x-.5)*2);
             float rib=1-smoothstep(.01,.045+min(.1,fwidth(uv.x)),edge);
             float veins=.5+.5*sin(59*(uv.y-.24*edge))*saturate(1.-14*fwidth(uv.y));
-            float tint=.846+.24*edge+.33*uv.y+.143*veins+.433*rib;
+            float tint=.72+.31*edge+.42*uv.y+.143*veins+.433*rib;
             float glaze=pow(saturate(dot(N,H)),31.);
-            c=albedo*tint*(irradiance+float3(.207,.227,.078)+
-                 .94*sun.color*attenuation*saturate(-ndl)*float3(1.21,1,.48));
-            c+=float3(.089,.113,.129)*(.18+.82*ao)*(glaze+.61*fresnel)*saturate(.5+.5*N.y);
+            c=albedo*tint*(irradiance+float3(.198,.209,.08)+
+                 sun.color*(.08+.92*attenuation)*saturate(-ndl)*float3(1.53,1.18,.39));
+            c+=float3(.054,.076,.084)*(.18+.82*ao)*(glaze+.61*fresnel)*saturate(.5+.5*N.y);
             c+=sun.color*(.122*glaze*attenuation);
         }
         if(id==11 || id==13 || id==14){
@@ -189,8 +218,10 @@ SubShader {
         if(id==-3)c+=probe(R,p)*(.075+.24*fresnel)*ao;
         float alpha=1;
         if(_Class==1){
-            c=probe(R,p)*(.4+.46*ao)+sun.color*.22*spec*attenuation;
-            alpha=.185+.46*fresnel;
+            float3 reflection=glassLight(R,p,dist);
+            c=reflection*float3(.81,.935,1.02)*(.58+.69*ao)+sun.color*.22*spec*attenuation;
+            // Clear display glass keeps the object behind the pane legible head-on.
+            alpha=.115+.488*fresnel;
         }
         if(_Class==2){
             float2 a=p.xz*.085;
@@ -202,7 +233,8 @@ SubShader {
             c=lerp(float3(.024,.193,.193),sky(r)*float3(.57,.84,.95),saturate(.13+.66*fresnel+wave.x*.22));
             c+=pow(saturate(dot(r,L)),130)*sun.color*1.6;
         }
-        float haze=1-exp(-max(dist-6,0)*.00215);
+        // Keep a dry, warm morning atmosphere without blanking distant silhouettes.
+        float haze=1-exp(-max(dist-8,0)*.00113);
         return half4(lerp(c,float3(.88,1,1.17),haze),alpha);
     }
     ENDHLSL

@@ -38,9 +38,24 @@ def opposite_bank():
         if i%5==1:tube("718190",(x+w*.5,y+1,h),(x+w*.5,y+1,h+6),.087,5)
     for x in [-263,237]:
         box("66818b",x,x+24,-66,238,-2,8)
-        for j in range(20):
-            y=11*j
-            box("91a1a5",x,x+13,y,y+9,8,rng.uniform(12,55))
+        # A narrow tree belt, hillside and window bands keep the side view of the
+        # river continuous. Only the bank-facing surface needs those distant bands.
+        facing=x+24 if x<0 else x
+        s=1 if x<0 else -1
+        for j in range(26):
+            y=11*j-58
+            h=rng.uniform(17,44)+6*sin(j*.54)
+            box(("809297","abb39f","8298a6","92958f")[j%4],x,x+24,y,y+9,8,h)
+            if j%3==1:box("909c9d",x+2,x+17,y+2,y+7,h,h+1.9)
+            for z in np.arange(10,h-1,2.55):
+                p=[(facing+s*.032,v,w) for v,w in [(y+.16,z),(y+8.75,z),(y+8.75,z+.92),(y+.16,z+.92)]]
+                face("556e7b",p if s==1 else p[::-1])
+            for k in range(3):
+                a=facing+s*rng.uniform(4,7)
+                pad(("3b5d4e","5a7257","486450")[k],a-4.1,a+4.1,y+k*3.87,y+k*3.87+6,.017,rng.uniform(6.8,11.4),1.27)
+            a=x-13*s
+            f=[(a,v,h) for v,h in ((y,-1),(y+11,-1),(y+11,29+19*sin((j+1)*.49)),(y,29+19*sin(j*.49)))]
+            face("577673",f if s==1 else f[::-1])
     # Raised roadway follows rather than blocks the waterline.
     box("858b89",-175,176,136,142,6.9,7.65)
     for x in range(-174,175,18):box("808784",x,x+1.47,138,139.34,-1.18,7.01)
@@ -103,18 +118,8 @@ def shore(data):
             tube(zinc,(x,y,1.02-i*.016),(x,y+.577,.1-i*.016),.027)
 
     # The left edge of the ferry slips out of the frame behind the porters' rooms.
-    zone("Porters")
-    box(finish("cab89e",0,.44,2),23.14,31.76,-2.8,21.368,-.37,8.41,True)
-    g=Front(23.14,21.368,-pi/2)
-    apartment(g,23.9,3.707,1,6,False)
-    for j in range(4):
-        g.window(1.68+j*3.46,2.9,.825,2.346,4)
-    g.B(limestone,-.16,23.93,.033,.62,3.29,3.72)
-    h=Front(31.76,21.368,pi)
-    apartment(h,8.62,3.707,1,3,False)
-    for u in (1.36,4.13,6.98):h.window(u,2.422,.79,2.12,3)
-    h.B(limestone,-.05,8.78,.002,.821,3.29,3.72)
-    h.B(orange,-.04,8.72,.616,.841,3.324,3.41)
+    import waterside
+    waterside.wing()
     # Newspaper kiosk and folded sunshade narrow the view from above the stairs.
     # The quay opens past the kiosk, never by toggling visibility.
     zone("QuayPaper")

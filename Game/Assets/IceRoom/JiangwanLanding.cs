@@ -122,11 +122,11 @@ public sealed class JiangwanLanding : MonoBehaviour
         extra.taaSettings.jitterScale=.48f;
         extra.taaSettings.varianceClampScale=1.45f;
         extra.taaSettings.mipBias=0;
-        extra.taaSettings.contrastAdaptiveSharpening=.075f;
+        extra.taaSettings.contrastAdaptiveSharpening=.071f;
         var sun=new GameObject("July morning").AddComponent<Light>();
         sun.type=LightType.Directional;
-        sun.transform.rotation=Quaternion.LookRotation(new Vector3(.552f,-1f,.256f));
-        sun.intensity=2.64f;sun.color=new Color(1,.925f,.813f);
+        sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.417f,-1f,.752f));
+        sun.intensity=3.23f;sun.color=new Color(1,.927f,.802f);
         sun.shadows=LightShadows.Soft;sun.shadowBias=.19f;sun.shadowNormalBias=.45f;
         RenderSettings.sun=sun;
         var sky=new Material(Resources.Load<Shader>("LandingSky"));
@@ -142,7 +142,7 @@ public sealed class JiangwanLanding : MonoBehaviour
         var fx=volume.profile;
         fx.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
         var grade=fx.Add<ColorAdjustments>();
-        grade.postExposure.Override(.49f);grade.saturation.Override(0);grade.contrast.Override(4);
+        grade.postExposure.Override(.56f);grade.saturation.Override(-6);grade.contrast.Override(5);
         var lens=fx.Add<Vignette>();
         lens.intensity.Override(.16f);lens.smoothness.Override(.56f);
         var glow=fx.Add<Bloom>();

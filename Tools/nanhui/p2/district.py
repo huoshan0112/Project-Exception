@@ -81,7 +81,7 @@ def section():
     floor(1.081,7.8,8,11,M)
     floor(1.05,1.081,8,8.495,M)
     stair(-1.85,1.05,8,10,M)
-    stair(3.31,7.8,11,10,M)
+    stair(3.31,7.173,11,10,M)
     floor(-1.85,1.05,11,14.4,0)
     floor(1.05,3.31,11,14.4,0)
     floor(3.31,7.8,14,14.4,0)
@@ -91,7 +91,7 @@ def section():
     # 2.4 m low tunnel, walls carry the brick dwelling independently of the bridge.
     for left,right,base in [(-6.33,-1.85,0),(1.05,3.31,0),(-1.85,1.05,4.32)]:
         if geometry.clay:
-            box(brick,left,right,8.5,14.4,base,U-.07,True)
+            box(brick,left,right,8.5,14.4,4.34 if left>0 else base,U-.07,True)
         elif left<0:
             box(brick,left,right,8.5,14.4,base,4.333,True)
     box(brick,-6.33,3.31,10.81,14.4,U-.07,12.67,True)
@@ -150,7 +150,8 @@ def section():
     floor(7.8,23,0,20,0)
     floor(7.8,23,0,10.85,H,limestone,3.025)
     floor(5.08,7.8,3,10.85,H,limestone,3.023)
-    stair(7.8,10.45,10.85,20,H)
+    import waterside
+    waterside.slip_stair()
     rail((5.13,3),(5.13,10.77),H)
     rail((5.13,10.76),(7.74,10.76),H)
     rail((2.84,0),(2.84,3),H)
@@ -160,7 +161,7 @@ def section():
     box(limestone,12.03,22.81,-3.55,11.06,6.36,U,True)
     box(limestone,9.45,12.03,2.96,11.06,6.36,U,True)
     box(limestone,9.45,12.03,-3.55,-3.04,6.36,U,True)
-    box(plaster,7.63,7.99,-2,9.96,H,6.36,True)
+    if geometry.clay:box(plaster,7.63,9.1,-2.571,9.404,H,6.36,True)
     if geometry.clay:box(limestone,10.52,21.72,11.13,17.21,3.015,H,True)
     box(limestone,10.52,21.72,10.82,11.13,3.015,H)
     if geometry.clay:box(plaster,10.52,21.72,11,17.21,H,9.85,True)
@@ -205,7 +206,11 @@ def section():
     rail((22.763,-3.46),(22.763,10.9),U)
     # Ice cafe frontage and station
     zone("Arcade")
-    box(plaster,-16,-7.32,-20.2,-2.1,H if geometry.clay else H+3.58,14.01,True)
+    box(plaster,-16,-7.32,-20.2,-2.1,H+3.58,14.01,True)
+    if geometry.clay:
+        import arcade,turning
+        arcade.restaurant_structure()
+        turning.shop_structure()
     box(plaster,-7.32,-4.54,-20.2,-2.1,H+3.58,14.01,True)
     for j in range(6):
         y=-20+j*3.45
@@ -236,9 +241,12 @@ if __name__=="__main__":
         import turning
         turning.shop_shell(data)
         turning.flats(data)
+        import living
+        living.home()
         ferry.terminal(data)
         import river
         river.shore(data)
+        living.paper_rack()
         import arcade
         arcade.arcade(data)
         import quayside
