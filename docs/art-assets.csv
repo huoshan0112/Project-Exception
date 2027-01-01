@@ -57,3 +57,4 @@ JW-16-HOMES,江湾旧城,三户楼上住家和嘉和饼家,未至之日团队,To
 JW-16-WATCH-V,江湾旧城,北站沿街住家与两铺实机对照,未至之日团队,Game/Assets/IceRoom/IceStudioWalk.cs,2027-01-01,项目自制,Unity 独立程序实机截图,项目团队,下车点和柜台及冰室两层回看,是,是,按项目约定,北站,开发自查,设计参考
 JW-16-FIGBED,江湾旧城,榕树埕上下街树根与铺地,未至之日团队,Tools/jiangwan_ferry.py,2027-01-01,项目自制,Blender 程序建模与顶点遮蔽烘焙,项目团队,沿用原地坪与碰撞及 Tools/jiangwan_paving.py,是,是,按项目约定,上街及下街,开发自查,精制中
 JW-16-FIGBED-V,江湾旧城,榕树埕落地实机对照,未至之日团队,Game/Assets/IceRoom/IceFerryWalk.cs,2027-01-01,项目自制,Unity 独立程序实机截图,项目团队,同机位前后与整体复查,是,是,按项目约定,榕树埕,开发自查,设计参考
+JW-17-CURB,江湾旧城,榕树埕临坡挡墙与泄水口,未至之日团队,Tools/jiangwan_ferry.py,2027-01-01,项目自制,Blender 程序建模与地面环境遮蔽,项目团队,抹灰层和泄水口外移8毫米并重烘 JiangwanPaving,是,是,按项目约定,JW-16-FIGBED,开发自查,精制中

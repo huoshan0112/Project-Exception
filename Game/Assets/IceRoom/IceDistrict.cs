@@ -59,18 +59,43 @@ sealed partial class IceDistrict : IDisposable
         Debug.Log($"ICE_FIXED_MOTION {fixedCount} {movingCount} {pockets.Count}");
     }
 
+    // These lights were authored at fixed power. Keep the near side fully
+    // lit, then taper just beyond the former boundary. Cache once at startup.
+    sealed class RoomLamps
+    {
+        readonly GameObject parent;
+        readonly Light[] lamps;
+        readonly float[] level;
+        float last=1;
+
+        public RoomLamps(GameObject group){
+            parent=group;
+            lamps=group.GetComponentsInChildren<Light>(true);
+            level=new float[lamps.Length];
+            for(int i=0;i<lamps.Length;i++)level[i]=lamps[i].intensity;
+        }
+        public void Apply(float edge,bool stepped){
+            float weight=stepped?(edge>0?1:0):Mathf.SmoothStep(0,1,Mathf.InverseLerp(-2.4f,0,edge));
+            if(weight==last)return;
+            last=weight;
+            if(weight>0){
+                for(int i=0;i<lamps.Length;i++)lamps[i].intensity=weight*level[i];
+            }
+            if(parent.activeSelf!=(weight>0))parent.SetActive(weight>0);
+        }
+    }
+    readonly RoomLamps teaLightGroup,studioLightGroup;
+    public void SelectRoomLights(Vector3 eye,bool stepped=false){
+        teaLightGroup?.Apply(Mathf.Min(5-eye.x,Mathf.Min(eye.z+6,18-eye.z)),stepped);
+        studioLightGroup?.Apply(Mathf.Min(Mathf.Min(eye.x-4.2f,13-eye.x),
+            Mathf.Min(eye.z+7.4f,14-eye.z)),stepped);
+    }
+
     public bool Select(Vector3 eye){
         if(ferry)SelectPier(eye);
+        SelectRoomLights(eye);
         // The bank mesh spans the valley. Its large bounds would otherwise
         // intersect the shop frustum even behind both rows of houses.
-        if(teaLamps){
-            bool near=eye.x<5 && eye.z> -6 && eye.z<18;
-            if(teaLamps.activeSelf!=near)teaLamps.SetActive(near);
-        }
-        if(studioLamps){
-            bool near=eye.x>4.2f && eye.x<13 && eye.z> -7.4f && eye.z<14;
-            if(studioLamps.activeSelf!=near)studioLamps.SetActive(near);
-        }
         bool open=eye.x>10.85f && eye.z>-4;
         if(river.activeSelf!=open)river.SetActive(open);
         float distance=(eye-new Vector3(13.247f,.84f,3.762f)).sqrMagnitude;
@@ -115,6 +140,8 @@ sealed partial class IceDistrict : IDisposable
         ContactSheets();
         if(ferry)Ferry(shop);
         else Quay();
+        if(teaLamps)teaLightGroup=new RoomLamps(teaLamps);
+        if(studioLamps)studioLightGroup=new RoomLamps(studioLamps);
         Flush();
     }
     public void Dispose(){

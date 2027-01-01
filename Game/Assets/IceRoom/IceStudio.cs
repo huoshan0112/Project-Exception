@@ -51,14 +51,14 @@ sealed partial class IceDistrict
         studioLamps=new GameObject("Portrait studio lighting");
         var lights=studioLamps.transform;
         lights.SetParent(root,false);
-        // These small engraved titles are legible only within the shop.
-        // Retire them with the existing local lights outside its block.
+        // Engraved captions belong to the prints. Retiring them with the
+        // light group made a few high-contrast pixels pop at the front.
         string[] subjects={"木座机","旧宅天井","渡口钟","候船厅","西街"};
         for(int i=0;i<subjects.Length;i++){
             var tag=sign(subjects[i],6.569f,1.617f+.103f*Mathf.Sin(i*2),-1.272f+i*.691f,.027f);
             tag.color=new Color(.114f,.074f,.04f);
             tag.transform.rotation=Quaternion.Euler(0,-90,0);
-            tag.transform.SetParent(lights,true);
+            tag.transform.SetParent(root,true);
         }
         RoomLight(lights,new Vector3(9.671f,2.519f,-1.742f),new Color(1,.865f,.623f),2.94f,3.8f,true);
         RoomLight(lights,new Vector3(8.191f,2.859f,.894f),new Color(1,.804f,.582f),2.64f,4.2f,false);

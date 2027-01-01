@@ -20,6 +20,25 @@ def pixel_map(pitch,angle):
 def sample(a,m):
     k,x,y=m
     return (a[k]*(1-x)+a[k+1]*x)*(1-y)+(a[k+1280]*(1-x)+a[k+1281]*x)*y
+def retaining_wall(frames):
+    # Image/fork from IceMotionStudy: back-project the aligned, bottom-up
+    # luma samples onto the exposed terrace below the top of the street.
+    # Counts refer to pixel pairs, not distinct surface points.
+    hits=np.zeros(2,dtype=np.int64)
+    f=360/np.tan(np.deg2rad(59/2))
+    p=np.deg2rad(views['fork'])
+    c,s=np.cos(p),np.sin(p)
+    for i,d in enumerate(frames):
+        y,x=np.where(d>16)
+        a=np.deg2rad(46+(i+.5)*.14)
+        u,v=(x+8-639.5)/f,(y+8-359.5)/f
+        depth=(13.32-11.08)/((c+v*s)*np.cos(a)-u*np.sin(a))
+        east=16.47+depth*((c+v*s)*np.sin(a)+u*np.cos(a))
+        height=1.63+depth*(v*c-s)
+        on_wall=(east>18.6)&(east<28.71)&(height<0)&(height>-.084*(east-18.6))
+        hits[0]+=np.count_nonzero(on_wall)
+        hits[1]+=np.count_nonzero(on_wall&(d[y,x]>40))
+    return hits
 def assess(root,name,plus,minus):
     raw=np.memmap(root/(name+'.rgb'),'u1','r',shape=(24,720,1280,3))
     l=raw[:,:,:,1].astype('f')*.7152+raw[:,:,:,0]*np.float32(.2126)+raw[:,:,:,2]*np.float32(.0722)
@@ -27,6 +46,8 @@ def assess(root,name,plus,minus):
     static=np.ptp(l[:12,8:-8,8:-8],axis=0)
     flat=l.reshape((24,-1))
     motion=np.stack([np.abs(sample(flat[i],plus)-sample(flat[i+1],minus)) for i in range(11,23)])
+    if name=='fork':
+        print('fork retaining wall',root.name,'yaw counts >16 / >40',*retaining_wall(motion))
     edges=np.abs(np.diff(l[11],axis=0)).mean()+np.abs(np.diff(l[11],axis=1)).mean()
     strength=np.sqrt(np.diff(l[11],axis=1).var()+np.diff(l[11],axis=0).var())
     stats=np.array([static.mean(),(static>24).mean()*100,(static>60).mean()*100,motion.mean(),(motion>16).mean()*100,(motion>40).mean()*100,edges,strength])

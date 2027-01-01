@@ -2,7 +2,7 @@
 # are separate launches. Run on a private standalone build, outside Assets.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [ValidateSet('Image','Glass','Glide','Rooms','Turn','Stride')][string]$Mode='Image',
+    [ValidateSet('Image','Glass','Glide','Rooms','Lamps','Turn','Stride')][string]$Mode='Image',
     [switch]$Baseline,
     [switch]$FullTurn,
     [switch]$Even,
@@ -31,9 +31,9 @@ if($Even){
     if($Mode -notin @('Turn','Stride','Glide') -or $Baseline -or $FullTurn){throw 'Compare Even with adaptive turns only.'}
     $flags+=' -iceEven'
 }
-if($Mode -eq 'Rooms'){
-    if($Baseline -or $FullTurn -or $Cold){throw 'Rooms compares both modes in one process.'}
-    $flags+=' -iceRoomStudy'
+if($Mode -in @('Rooms','Lamps')){
+    if($Baseline -or $FullTurn -or $Cold){throw 'This probe compares both modes in one process.'}
+    if($Mode -eq 'Rooms'){$flags+=' -iceRoomStudy'}else{$flags+=' -iceLampStudy'}
     $style='Hidden'
 }elseif($images){
     if($Cold -or ($Mode -eq 'Image' -and $FullTurn)){throw 'Use Cold with window runs and FullTurn with glass or window runs.'}
@@ -57,6 +57,12 @@ $rows | Where-Object {$_ -match '^ICE_(COVERAGE|FIXED_MOTION|STATIC_VELOCITY|MOT
 if($game.ExitCode -or ($rows -match 'Exception:|ERROR: Shader|TAA is disabled') -or
    !($rows -match '^ICE_COVERAGE 1 TemporalAntiAliasing') -or
    (!$Baseline -and !($rows -match '^ICE_FIXED_MOTION [1-9][0-9]* 4 3$'))){throw "Invalid player $log"}
+if($Mode -eq 'Lamps'){
+    $samples=@($rows -match '^ICE_LAMP ')
+    $samples
+    if($samples.Count -ne 14 -or !($rows -match '^ICE_LAMPS_OK 14 [1-9][0-9]*$')){throw "Incomplete lamp run $log"}
+    return
+}
 if($Mode -eq 'Rooms'){
     $samples=@($rows -match '^ICE_ROOM_SCREEN ')
     $samples

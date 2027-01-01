@@ -119,6 +119,81 @@ public sealed partial class IceRoomWalk
             Destroy(buf);
         }
     }
+    // Hold the actual camera and all probes fixed. Only the position used
+    // for choosing room lights moves by one walking step across an edge.
+    IEnumerator LampStudy(Camera cam){
+        var data=cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        var frame=new RenderTexture(1280,720,24,RenderTextureFormat.ARGBHalf);
+        var rgb=new Texture2D(1280,720,TextureFormat.RGB24,false);
+        cam.enabled=false;
+        cam.targetTexture=frame;
+        data.SetRenderer(1);
+        data.renderPostProcessing=false;
+        data.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.None;
+        var edges=new[]{
+            new Crossing(5,-4.23f,0,"tea-east",-41,-19),
+            new Crossing(2,-6,0,"tea-upper",0,-26),
+            new Crossing(-9,18,0,"tea-rear",180,-2),
+            new Crossing(4.2f,-4.23f,0,"photo-west",51,-3),
+            new Crossing(13,-4.23f,0,"photo-east",-57,-2),
+            new Crossing(7.521f,-7.4f,0,"photo-door",2,-3),
+            new Crossing(9.81f,14,0,"photo-rear",180,-1)
+        };
+        var outwards=new[]{Vector3.right,Vector3.back,Vector3.forward,Vector3.left,
+            Vector3.right,Vector3.back,Vector3.forward};
+        byte[] Read(Vector3 at,bool stepped){
+            district.SelectRoomLights(at,stepped);
+            cam.Render();
+            ReadDisplay(frame,rgb);
+            return rgb.GetRawTextureData();
+        }
+        int Count(byte[] a,byte[] b,out int max){
+            max=0;
+            int count=0;
+            for(int k=0;k<a.Length;k+=3){
+                int v=0;
+                for(int j=0;j<3;j++)v=Mathf.Max(v,Mathf.Abs(a[k+j]-b[k+j]));
+                if(v>max)max=v;
+                if(v>8)count++;
+            }
+            return count;
+        }
+        int failed=0,baselines=0;
+        for(int look=0;look<2;look++){
+            SetNight(look==1);
+            for(int i=0;i<edges.Length;i++){
+                var point=edges[i];
+                var at=point.floor+Vector3.up*1.63f;
+                var axis=outwards[i];
+                transform.SetPositionAndRotation(at,Quaternion.Euler(point.tilt,point.heading,0));
+                glass.Render();
+                int Compare(float offset,bool stepped,out int max){
+                    var a=Read(at+axis*(offset-.02f),stepped);
+                    var b=Read(at+axis*(offset+.02f),stepped);
+                    return Count(a,b,out max);
+                }
+                int old=Compare(0,true,out int om);
+                int edge=Compare(0,false,out int em);
+                int mid=Compare(1.2f,false,out int mm);
+                int far=Compare(2.4f,false,out int fm);
+                var close=at-axis*.06f;
+                var restored=Read(close,false);
+                int back=Count(restored,Read(close,false),out int drift);
+                Debug.Log($"ICE_LAMP {look} {point.frame} {old} {om} {edge} {em} {mid} {mm} {far} {fm} {back} {drift}");
+                if(old>0)baselines++;
+                if(edge+mid+far+back>0 || drift>1)failed++;
+                yield return null;
+            }
+        }
+        cam.targetTexture=null;
+        Destroy(frame);Destroy(rgb);
+        if(failed>0 || baselines==0){
+            Debug.LogError($"Lamp comparison failed {failed} {baselines}");Application.Quit(87);yield break;
+        }
+        Debug.Log($"ICE_LAMPS_OK {edges.Length*2} {baselines}");
+        Application.Quit();
+    }
+
     // Separate probes for temporal noise and actual window pacing. No
     // readback, screenshot encoding or log I/O in the timed frame loop.
     IEnumerator MotionStudy(string[] args){
@@ -128,6 +203,10 @@ public sealed partial class IceRoomWalk
             Debug.LogError("Motion study needs 1280x720 TAA");Application.Quit(80);yield break;
         }
         SetNight(false);
+        if(args.Contains("-iceLampStudy")){
+            yield return LampStudy(cam);
+            yield break;
+        }
         if(args.Contains("-iceRoomStudy")){
             yield return RoomStudy(cam);
             yield break;

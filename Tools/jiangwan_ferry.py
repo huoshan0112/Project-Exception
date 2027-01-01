@@ -137,7 +137,11 @@ def approaches():
         box('Stone',p[0]-.143,p[0]+.143,p[1]-.143,p[1]+.143,1.103,1.189)
     # A cast curb with a drip below the coping and weep holes on the
     # falling side. The top rail follows the level of the terrace.
-    box('Plaster',18.6,28.71,13.32,13.5,-1.02,.135,True)
+    # The exposed terrace face below grade used to share the exact
+    # y=13.32 plane with the render. Keep the original concrete collision,
+    # apply 8 mm of plaster and leave the drip proud of the new face.
+    box(None,18.6,28.71,13.32,13.5,-1.02,.135,True)
+    box('Plaster',18.6,28.71,13.312,13.5,-1.02,.135)
     box('Plaster',18.59,28.72,13.276,13.532,.097,.163)
     box('Jade',18.618,28.698,13.298,13.328,.048,.081)
     for j in range(1,10):
@@ -145,7 +149,7 @@ def approaches():
         box('Plaster',x-.025,x+.025,13.282,13.327,-.081*j,.1)
         box('Plaster',x-.089,x+.089,13.254,13.544,.163,.205)
         if j%2==0:
-            box('Dark',x-.306,x-.132,13.307,13.337,-.081,-.016)
+            box('Dark',x-.306,x-.132,13.299,13.337,-.081,-.016)
     balustrade((18.68,13.45),(28.67,13.45),.13,.13)
     # Old slatted seat facing the wharf. The second, lower seat has no
     # back, so the shop is visible over it. Retain a simple solid for
