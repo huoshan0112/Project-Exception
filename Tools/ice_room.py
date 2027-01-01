@@ -1623,6 +1623,21 @@ for j,m in enumerate(('Cotton','Linen','Canvas','Ceiling')):
 # Roadside shade trees: uneven limbs, hanging aerial roots and small leaf sprays.
 import random
 def planter_rim(x,y):
+    if studio and y<0:
+        # The original outline and height are also the collision limit.
+        # West curb has a reset segment, east a gap for drainage.
+        for s in (-1,1):
+            for along in (False,True):
+                cut=.061 if x<0 else -.177
+                gap=.061 if x>0 and s<0 and along else .005
+                half=.511 if along else .608
+                for a,b in ((-half,cut-gap),(cut+gap,half)):
+                    h=.156 if x>0 or s>0 or b<0 else .139
+                    c=(a+b)*.5
+                    if along:box(x+c,y+.562*s,h*.5-.018,b-a,.093,h+.036,'Lime')
+                    else:box(x+.562*s,y+c,h*.5-.018,.093,b-a,h+.036,'Lime')
+        box(x,y,.032,1.047,1.047,.087,'Tea')
+        return
     for s in (-1,1):
         box(x+.562*s,y,.073,.093,1.217,.166,'Lime')
         box(x,y+.562*s,.073,1.055,.093,.166,'Lime')
@@ -1917,7 +1932,14 @@ for x in (-6.76,6.196):
 # intersecting blocks and a cross street. The original control path is unchanged.
 group='FarBlocks'
 if studio:
-    from jiangwan_returns import river_backs,north_lights
+    from jiangwan_returns import river_backs,north_lights,street_approach
+    def section(x0,x1,outline,m):
+        bm=parts.setdefault(('FarBlocks',m),bmesh.new())
+        rings=[[bm.verts.new((x,y,z)) for y,z in outline] for x in (x0,x1)]
+        bm.faces.new(rings[0][::-1])
+        bm.faces.new(rings[1])
+        for j in range(len(outline)):
+            bm.faces.new([rings[0][j-1],rings[0][j],rings[1][j],rings[1][j-1]])
     def north_plane(x,y,z,w,h,mat):
         # Only the north-facing side of these opaque backed windows is seen.
         bm=parts.setdefault(('FarBlocks',mat),bmesh.new())
@@ -1973,7 +1995,14 @@ for side in (-1,1):
         h=12+((5*j+side)%7)*2.81
         y=-30+j*5.894
         if studio and side>0 and y>4:continue
+        if studio:
+            if j==3:
+                street_approach(side,box,roundel,section)
+                continue
+            # Set the lower wing completely behind the original kerb.
+            if j==4:y=-4.323 if side<0 else -4.838
         x=side*(39.211+3*sin(j))
+        if studio and j==4:x=side*(43.369 if side<0 else 42.637)
         box(x,y,h*.5,8,6,h,['Tile','Lime','Paint'][j%3])
         if studio and side>0 and j==5:
             north_lights(x,y,h,box,north_plane,roundel)
@@ -2010,6 +2039,16 @@ for side in (-1,1):
                 return (side*(14.35+t*19),-13.57,h-.571*abs(sin(t*2*pi)))
             bar(line(j/26),line((j+1)/26),.014,'Ink',8)
 if studio:
+    # Allow the full width of a bus at the two distant approaches.
+    # The existing road and street boundaries are unchanged.
+    for (g,m),bm in parts.items():
+        if g!='FarBlocks':continue
+        for face in bm.faces:
+            if any(all(t(v.co) for v in face.verts) for t in (
+                lambda p:p.z>4.18,lambda p:p.z<0,lambda p:p.y> -8.39,
+                lambda p:p.y< -13.41,lambda p:p.x< -48,lambda p:p.x>48)):continue
+            assert False,(g,m,face.verts[0].co)
+    print('Bus approach clear to 48 m each side, 5.02 wide by 4.18 high',flush=True)
     # CharacterController tests alone cannot see a renderer without a
     # collider. Sweep both arm spans across the real return corner on
     # both street LODs. These three prisms include the eye and head.
@@ -2029,6 +2068,11 @@ if studio:
     assert tested>0
     print('West lane clear',tested,'candidate faces, 3 corridors, distant',distance)
 
+if studio and not distance:
+    from jiangwan_walkway import bake
+    from jiangwan_avenue import planting_beds
+    planting_beds(parts)
+    bake(parts,dest)
 if not distance and not tea_wall and not studio:
     import runpy
     runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)

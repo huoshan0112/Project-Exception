@@ -32,6 +32,21 @@ sealed partial class IceDistrict
         int changed=0,trim=0;
         foreach(var target in shop.GetComponentsInChildren<MeshFilter>()){
             switch(target.name){
+            case "Shell_Stone":
+                var map=Resources.Load<Texture2D>("JiangwanFootway");
+                if(!map || map.width!=4096 || map.height!=1024 || map.mipmapCount!=13 || footway ||
+                   !target.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0))
+                    throw new InvalidOperationException("Check tea house footway");
+                // Original stone UVs are metres, x = -18..18, z = -8..0.
+                // Keep the same Lit shader, sun cookie and per-light response.
+                var ground=target.GetComponent<MeshRenderer>();
+                footway=new Material(ground.sharedMaterial);
+                footway.SetTexture("_BaseMap",map);
+                footway.SetTextureScale("_BaseMap",new Vector2(1f/36,1f/8));
+                footway.SetTextureOffset("_BaseMap",new Vector2(.5f,1));
+                ground.sharedMaterial=footway;
+                Debug.Log($"ICE_FOOTWAY {map.width} {map.height} {map.mipmapCount} {map.format}");
+                break;
             case "Arch_Lime":case "Shell_Lime":
                 target.GetComponent<MeshRenderer>().sharedMaterial=aggregate;
                 trim++;
@@ -52,7 +67,7 @@ sealed partial class IceDistrict
                 wall.enabled=false;
                 opened++;
             }
-        if(changed!=5 || opened!=1 || trim!=2)throw new InvalidOperationException("Tea door or wall mismatch");
+        if(changed!=5 || opened!=1 || trim!=2 || !footway)throw new InvalidOperationException("Tea door or wall mismatch");
         Cell("New entrance to the old dining room");
         Block(new Vector3(-3.9f,2,2.475f),new Vector3(.24f,4,4.95f),Quaternion.identity);
         Block(new Vector3(-3.9f,2,7.165f),new Vector3(.24f,4,1.67f),Quaternion.identity);

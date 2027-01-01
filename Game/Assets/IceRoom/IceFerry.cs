@@ -86,7 +86,8 @@ sealed partial class IceDistrict
         int treeParts=0, fronts=0;
         foreach(var r in shop.GetComponentsInChildren<MeshRenderer>()){
             if(r.name.StartsWith("Frontage_",StringComparison.Ordinal) ||
-               r.name.StartsWith("FarBlocks_",StringComparison.Ordinal)){
+               r.name.StartsWith("FarBlocks_",StringComparison.Ordinal) ||
+               r.name=="Trees_Lime" || r.name=="Trees_Tea"){
                 var front=r.GetComponent<MeshFilter>().sharedMesh;
                 if(r.enabled && front.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color)){
                     r.sharedMaterial=house;

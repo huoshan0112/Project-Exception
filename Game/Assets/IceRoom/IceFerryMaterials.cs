@@ -2,7 +2,7 @@ using UnityEngine;
 
 sealed partial class IceDistrict
 {
-    Material aggregate, oldGlass, dial, counter, house, bark, leaves, steel, paving;
+    Material aggregate, oldGlass, dial, counter, house, bark, leaves, steel, paving, footway;
     readonly Material[] court=new Material[4];
     Texture2D grain;
 
@@ -78,6 +78,7 @@ sealed partial class IceDistrict
         if(prints)Object.Destroy(prints);
         if(grain)Object.Destroy(grain);
         if(paving)Object.Destroy(paving);
+        if(footway)Object.Destroy(footway);
         if(aggregate)Object.Destroy(aggregate);
         if(oldGlass)Object.Destroy(oldGlass);
         if(dial)Object.Destroy(dial);

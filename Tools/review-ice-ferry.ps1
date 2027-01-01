@@ -13,11 +13,12 @@ $time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PROOFS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|CANVAS_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PROOFS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|CANVAS_|COUNTER |TEA_|PAIR |PAVING |FOOTWAY |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData|Check IceDistance bounds') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_QUAY [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_PAVING 2048 12 DXT1$').Count -ne 1 -or
+   @($rows -match '^ICE_FOOTWAY 4096 1024 13 DXT1$').Count -ne 1 -or
    @($rows -match '^ICE_FREIGHT [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_LOFT [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_PRINTROOM 17 [0-9]+ ').Count -ne 1 -or
@@ -37,10 +38,10 @@ if($Studio){
        @($rows -match '^ICE_STUDIO_PATH [01] 19 ').Count -ne 2 -or
        !($rows -match '^ICE_STUDIO_TIMELINE 40 3813 ') -or
        @($rows -match '^ICE_PLATE (station|house|soffit|west) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 4 -or
-       !($rows -match '^ICE_STUDIO_OK 23$')){
+       !($rows -match '^ICE_STUDIO_OK 27$')){
         throw "Check the portrait studio in $log"
     }
-    $views='station','station-clay','house','house-clay','soffit','soffit-clay','west','west-clay',
+    $views='station','station-clay','house','house-clay','soffit','soffit-clay','west','west-clay','roots','kerb','street-west','street-east',
            'front','row','shop','window','lobby','album','inside','bellows','roof','lens','set','store','reverse','strip','file'
 }elseif($Tea){
     if(!($rows -match '^ICE_PAIR tea 88$') -or

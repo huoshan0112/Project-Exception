@@ -25,9 +25,22 @@ def tree(x,y,seed,arms,base,wide):
     for k in range(7):
         a=k*2.39
         d=Vector((cos(a),sin(a),0))
-        foot=.426 if not yard else .643
-        branch([origin+d*foot,origin+d*r+Vector((0,0,.339)),
-                elbow+d*r*.762,fork+d*r*.57],[.071,.079,.042,.016],6)
+        if yard:
+            branch([origin+d*.643,origin+d*r+Vector((0,0,.339)),
+                    elbow+d*r*.762,fork+d*r*.57],[.071,.079,.042,.016],6)
+            continue
+        # Buttresses split close to grade. Veer along the inside of the
+        # curb, leaving a recess between adjacent roots instead of a cone.
+        side=Vector((-d.y,d.x,0))
+        sign=-1 if k%2 else 1
+        toe=origin+d*(.436+.041*sin(a*3))+side*.044*sign
+        knee=origin+d*.337+side*.086*sign+Vector((0,0,.042+.024*sin(a)))
+        trunk=origin+d*r+side*.041*sign+Vector((0,0,.323+.111*cos(a)))
+        branch([toe-Vector((0,0,.035)),knee,trunk,elbow+d*r*.762,fork+d*r*.57],
+               [.019,.083,.064,.042,.016],7)
+        for j in (-1,1):
+            tip=origin+d*.427+side*.206*j-Vector((0,0,.039))
+            branch([knee,knee.lerp(tip,.47)+Vector((0,0,.011)),tip],[.042,.031,.008],6)
     for i in range(arms):
         a=2.39996*i+seed*.27
         d=Vector((cos(a),sin(a),0))
@@ -39,6 +52,15 @@ def tree(x,y,seed,arms,base,wide):
         if right and d.x>.25:
             reach*=.48
             rise+=.57
+        if not yard:
+            # Street pruning: one broad and low, one swept into an upper
+            # fan. Keep the photo shop's high glazing clear below.
+            if right:
+                rise+=.96 if i in (0,3,7) else .28*d.y
+                reach*=.78 if i%3 else 1.03
+            else:
+                reach*=1.34 if d.x<0 else .87
+                rise+=.21+.42*cos(a*2)
         bend=fork.lerp(elbow,rng.uniform(.031,.34))
         mid=fork+d*reach*.47+Vector((.09*cos(i),.113*sin(i),rise*.836))
         end=fork+d*reach+Vector((.076*cos(a),.062*sin(a),rise))
@@ -61,7 +83,10 @@ def tree(x,y,seed,arms,base,wide):
                 u=2.4*j+t
                 bud=end2+Vector((.288*cos(u),.28*sin(u),rng.uniform(-.269,.31)))
                 branch([end2,bud],[.012,.004],4)
-                spray(bud,u,9,i%4==0)
+                if yard:
+                    spray(bud,u,9,i%4==0)
+                else:
+                    spray(bud,u,13,i%4==0,True)
     # A continuous bend rather than clipping off all vertices on one
     # plane. Apply it equally to the twig, stem, leaf and rib.
     for n,start in offset.items():
@@ -83,6 +108,7 @@ def tree(x,y,seed,arms,base,wide):
             if n=='Fig_Leaf':
                 col=g.fig_tint[n][i]
                 light=.54+.546*max(0,min(1,(h-base-.597)/2.44))
+                if right:col=(col[0]*1.143,col[1]*1.093,col[2]*.942)
                 g.fig_tint[n][i]=tuple(v*light for v in col[:3])+(1,)
                 assert h>2.219,h
 
@@ -261,6 +287,73 @@ def neighbour(b,x,box,bar):
     height=(9.714,9.212,13.113)[b]
     box(x+2.041,-3.089 if b==0 else -2.266,(height+3.931)/2,.089,.093,height-3.931,'Chrome')
 
+def planting_beds(parts):
+    """Mounded earth and grit inside the old square curb. Reuse Trees_Tea."""
+    import bmesh
+    bm=parts[('Trees','Tea')]
+    rng=random.Random(389)
+    for cx,cy in ((-6.049,-5.813),(6.386,-5.827)):
+        last=None
+        for i in range(17):
+            row=[]
+            for j in range(17):
+                u,v=(i-8)*.0326*2,(j-8)*.0326*2
+                d=max(abs(u),abs(v))
+                h=.083+.025*(1-d/.523)+rng.uniform(-.009,.009)
+                p=bm.verts.new((cx+u,cy+v,h))
+                if last and j:
+                    bm.faces.new((last[j-1],row[-1],p))
+                    bm.faces.new((last[j-1],p,last[j]))
+                row.append(p)
+            last=row
+        for j in range(85):
+            a=rng.random()*pi*2
+            p=Vector((cx,cy,.089))+Vector((cos(a),sin(a),0))*rng.uniform(.326,.479)
+            r=rng.uniform(.008,.043)
+            ring=[bm.verts.new(p+Vector((cos(k*1.57+a)*r,sin(k*1.57+a)*r*.72,0))) for k in range(4)]
+            tip=bm.verts.new(p+Vector((r*.24,0,r*.638)))
+            for k in range(4):
+                bm.faces.new((ring[k-1],ring[k],tip))
+
+
+def low_growth():
+    # Folded leaf geometry in the existing double-sided tree mesh. The
+    # west pit is colonised by broad shoots, the newer east curb by sedge.
+    rng=random.Random(525)
+    uv=((.5,0),(0,.43),(.5,.43),(1,.43),(.5,1))
+    def blade(p,a,r,w,rise,bow,col):
+        across=Vector((-sin(a),cos(a),0))*w
+        delta=Vector((cos(a)*r,sin(a)*r,rise))
+        b=p+delta*.46+Vector((0,0,bow))
+        g.put('Fig_Leaf',list(map(tuple,[p,b-across,b+Vector((0,0,.37*w)),b+across,p+delta])),
+              [(0,1,2),(0,2,3),(1,4,2),(2,4,3)])
+        scale=rng.uniform(.65,1.235)
+        for u,v in uv:
+            g.fig_uv['Fig_Leaf'].append((u,v))
+            g.fig_tint['Fig_Leaf'].append(tuple(c*scale*(.48+.54*v) for c in col)+(1,))
+    for cx,cy in ((-6.049,-5.813),(6.386,-5.827)):
+        west=cx<0
+        for j in range(12 if west else 7):
+            a=.9*j+1.11*cx
+            r=rng.uniform(.379,.465)/max(abs(cos(a)),abs(sin(a)))
+            p=Vector((cx+r*cos(a),cy+r*sin(a),.082))
+            for i in range(8):
+                angle=a+i*2.4
+                size=rng.uniform(.085,.29)
+                w=size*(.128 if west else .047)
+                base=(.135,.206,.036) if i%3 else (.201,.259,.04)
+                blade(p,angle,size*.76,w,rng.uniform(.081,.211),size*.272,base)
+        # Wind carries a few dry leaves to the lee of each tree and
+        # to the road, outside the raised stone perimeter.
+        for k in range(46):
+            a=rng.gauss(2.17 if west else -.46,.83)
+            d=(.648+.63*rng.random()**3)/max(abs(cos(a)),abs(sin(a)))
+            p=Vector((cx+d*cos(a),cy+d*sin(a),-.0075))
+            if p.y<-7.22:continue
+            size=rng.uniform(.051,.154)
+            colour=rng.choice([(.261,.123,.025),(.175,.161,.049),(.406,.224,.043)])
+            blade(p,a+rng.uniform(-1.35,1.35),size,size*.183,.002,size*.068,colour)
+
 def bake_fronts():
     """Share the house shader. Bake the window reveals against adjoining
     walls and the shade beneath ledges for each mesh resolution separately.
@@ -270,10 +363,10 @@ def bake_fronts():
         'Paint':('dcc5a4',.802),'Ceiling':('e9dfc6',.735),'Lime':('c5b596',.806),
         'Ink':('2e3d41',.222),'WarmPane':('9d8b6f',.229),'Dark':('2b3435',.52),
         'Chrome':('777b71',.41),'Jade':('30504b',.51),'Rose':('803b31',.556),
-        'Shutter':('93998e',.641),'Tile':('8aa89f',.655),
+        'Tea':('564431',.81),'Shutter':('93998e',.641),'Tile':('8aa89f',.655),
         'Cotton':('956451',.722),'Canvas':('d4ad6e',.725)}
     meshes=[o.data for o in bpy.context.scene.objects if o.type=='MESH' and
-            o.name.startswith(('Frontage_','FarBlocks_'))]
+            o.name.startswith(('Frontage_','FarBlocks_','Trees_Tea','Trees_Lime'))]
     verts=[]
     faces=[]
     for mesh in meshes:
@@ -295,8 +388,14 @@ def bake_fronts():
         for face in mesh.polygons:
             centre=face.center
             name,rough=default
+            if mesh.name=='Trees_Lime':
+                name='958574' if centre.x<0 else 'ab9f88'
+            if mesh.name=='Trees_Tea':
+                name=('594a37','6b583e','725b43','4d4231')[int(abs(centre.x*253+centre.y*93))%4]
             # An earlier brick landing, the faded ochre shop and the blue
             # mosaic wing were repaired on different budgets.
+            if key=='Rose' and -41<centre.x<-34 and -16.9<centre.y<-5.18:
+                name,rough='9e6047',.896
             if key=='Lime' and -22.5<centre.x<-19.85 and centre.z>3.96:
                 name,rough='926451',.895
             if key=='Paint' and -19.86<centre.x<-15.36 and centre.z>4:
@@ -348,6 +447,7 @@ def grow(materials):
         print('Street sight',name,hidden,'of',31*15,flush=True)
         if name in ('tea','camera'):assert hidden==0
         if name=='studio':assert hidden<93
+    low_growth()
     total=0
     for material in ('Leaf','Bark'):
         name='Fig_'+material
@@ -361,5 +461,6 @@ def grow(materials):
         obj=bpy.data.objects.new('Trees_'+material,mesh)
         bpy.context.scene.collection.objects.link(obj)
         total+=len(mesh.loop_triangles)
-    print('Street figs',len(g.parts['Fig_Leaf'][0])//8,'leaves',total,'triangles',flush=True)
+    count=sum(1 for u,v in g.fig_uv['Fig_Leaf'] if v==0)
+    print('Street figs',count,'leaves',total,'triangles',flush=True)
     assert total<71000

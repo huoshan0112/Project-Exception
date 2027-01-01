@@ -261,9 +261,23 @@ public sealed partial class IceRoomWalk
                     if(view!=null){
                         if(!StreetPlate(cam,rt,view,yaw,pitch)){Application.Quit(76);yield break;}
                         count+=2;
+                        if(view=="soffit"){
+                            // Same foot position as the upward view, now
+                            // checking the west pit and the arcaded walk.
+                            transform.rotation=Quaternion.Euler(23,-119,0);
+                            if(!Capture(cam,rt,"studio-roots")){Application.Quit(63);yield break;}
+                            count++;
+                        }
                         if(view=="house"){
                             if(!StreetPlate(cam,rt,"west",-41,-21)){Application.Quit(76);yield break;}
                             count+=2;
+                            // Look along both approaches from the zebra crossing.
+                            foreach(int sign in new[]{-1,1}){
+                                transform.rotation=Quaternion.Euler(-4,sign*81,0);
+                                var end=sign<0?"street-west":"street-east";
+                                if(!Capture(cam,rt,"studio-"+end)){Application.Quit(63);yield break;}
+                                count++;
+                            }
                         }
                         yield return null;
                     }
@@ -273,6 +287,11 @@ public sealed partial class IceRoomWalk
                 transform.rotation=Quaternion.Euler(p.tilt,p.heading,0);
                 pavement.Preview(false);
                 if(!Capture(cam,rt,"studio-"+p.frame)){Application.Quit(63);yield break;}
+                if(p.frame=="row"){
+                    transform.rotation=Quaternion.Euler(26,126,0);
+                    if(!Capture(cam,rt,"studio-kerb")){Application.Quit(63);yield break;}
+                    count++;
+                }
                 if(p.frame=="shop" || p.frame=="lobby"){
                     bool street=p.frame=="shop";
                     transform.rotation=street?Quaternion.Euler(2,42,0):Quaternion.Euler(-9,-41,0);

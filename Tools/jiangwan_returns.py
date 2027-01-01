@@ -131,6 +131,90 @@ def river_backs(j, x, h, box, plane):
     box(x,1.098,h,4.877,6.336,.22,'Paint' if style!=1 else 'Lime')
 
 
+def street_approach(side,box,roundel,section):
+    """Recess the two existing apartment ends above/beyond the bus road.
+    All dimensions are from the original six-metre carriageway. This is
+    the distant street shell only. There is no new playable interior.
+    """
+    from math import sin,cos,pi
+    if side<0:
+        # A brick transfer arch, a cream archivolt and a shallow upper
+        # gallery. The soffit spans the street instead of a painted void.
+        for s in (-1,1):
+            y=-11+4.733*s
+            box(-37.74,y,3.672,5.802,1.74,7.97,'Rose')
+            box(-37.62,y,2.05,6.26,1.916,4.544,'Lime')
+            box(-37.66,y,4.309,6.517,2.022,.324,'Paint')
+            box(-34.692,y,2.157,.386,.898,3.982,'Tile')
+            box(-34.483,y,2.435,.084,.413,2.153,'Dark')
+        def line(i,dr,top=False):
+            a=i*pi/18
+            return (-11-(3.89+dr)*cos(a),7.618 if top else 4.34+(2.39+dr)*sin(a))
+        for i in range(18):
+            section(-40.629,-34.86,[line(i,0),line(i+1,0),line(i+1,0,True),line(i,0,True)],'Rose')
+            for r,w,x,m in ((0,.306,-34.63,'Paint'),(.306,.085,-34.587,'Lime')):
+                section(-34.89,x,[line(i,r),line(i+1,r),line(i+1,r+w),line(i,r+w)],m)
+        box(-34.546,-11,6.974,.461,.703,.893,'Lime')
+        box(-37.86,-11,9.623,5.976,11.31,4.16,'Rose')
+        box(-37.67,-11,7.639,6.766,11.637,.374,'Paint')
+        for i in range(7):
+            y=-11+(i-3)*1.445
+            box(-34.806,y,9.531,.225,1.227,2.561,'Ink' if i not in (0,5) else 'WarmPane')
+            box(-34.65,y,10.172,.152,1.229,.136,'Dark')
+            box(-34.664,y,9.524,.23,.082,2.623,'Dark')
+            box(-34.41,y,8.581,.107,1.41,.537,'Jade')
+        for i in range(8):
+            box(-34.571,-11+(i-3.5)*1.445,9.545,.539,.172,3.675,'Paint')
+        for z,w in ((11.416,11.628),(11.856,11.409),(12.112,7.982),(12.496,4.511)):
+            box(-37.617,-11,z,6.599,w,.45,'Paint' if z<12 else 'Rose')
+        for s in (-1,1):
+            box(-37.51,-11+s*3.862,3.916,4.86,.197,.181,'Tile')
+        # Through the portal the eye meets a sunlit cross-street.
+        box(-54,-11,4.56,1.875,14.207,9.889,'Tile')
+        for z in (1.548,4.681,7.616):
+            for j in range(5):
+                box(-52.911,-11+(j-2)*2.565,z,.376,1.79,1.929 if z>3 else 2.95,'Ink' if z>3 else 'Shutter')
+            box(-52.86,-11,z+1.354,1.06,14.253,.285,'Paint')
+        return
+    # Rounded eastern corner. The narrow apartment wing turns its back
+    # wall out of the road and carries a deep, striped concrete sunshade.
+    box(50.799,-11,6.476,3.963,15.289,13.611,'Tile')
+    for k in range(4):
+        z=1.609+3.027*k
+        for j in range(6):
+            y=-11+(j-2.5)*2.267
+            box(48.697,y,z,.31,2.089,2.966 if not k else 1.717,'Shutter' if not k else 'Ink')
+            if k:box(48.538,y,z,.092,.103,1.816,'Paint')
+        box(48.609,-11,z+1.384,.968,14.516,.307,'Lime')
+    # Keep the view open towards the river side of the bend. No low
+    # soffit, opaque extension, or billboard may close the right lane.
+    cx,cy=36.094,-4.764
+    roundel(cx,cy,4.302,2.936,9.066,'Tile',n=24)
+    for k in range(3):
+        z=1.657+2.926*k
+        roundel(cx,cy,z,2.984,2.51 if not k else 1.871,'Ink',n=24)
+        for i in range(17):
+            a=pi*.5+i*pi/12
+            box(cx+2.998*cos(a),cy+2.998*sin(a),z,.169,.144,2.547,'Paint',a)
+        roundel(cx,cy,z+1.326,3.481,.292,'Paint',n=24)
+        roundel(cx,cy,z+1.172,3.461,.121,'Jade',n=24)
+    for j in range(3):
+        box(cx-2.839,cy,9.132+j*.358,.291,4.153-j*.743,.418,'Paint')
+    # Link the drum to the stair tower at its rear. The old painted
+    # concrete lattice shades the upper landing, visible over the tea shop.
+    box(cx,cy,8.974,5.938,1.211,.494,'Jade')
+    box(35.162,-3.958,13.369,4.238,1.386,8.676,'Lime')
+    box(35.082,-4.681,13.418,3.703,.344,8.042,'Ink')
+    for j in range(6):
+        box(33.392+j*.68,-4.957,13.492,.164,.409,8.287,'Paint')
+    for k in range(10):
+        box(35.092,-4.924,9.36+k*.902,3.561,.385,.097,'Rose')
+    box(35.063,-4.298,17.621,4.86,2.511,.391,'Paint')
+    box(43.526,-5.967,1.342,5.97,.379,3.272,'Jade')
+    box(43.526,-6.26,3.016,6.18,1.144,.291,'Paint')
+    box(48.103,-16.3,1.419,1.917,1.937,3.192,'Shutter')
+    box(47.823,-16.236,3.047,2.871,2.369,.321,'Paint')
+
 def north_lights(x, y, h, box, plane, roundel):
     """The tall office wing behind the row has its own high light bands."""
     for k in range(5):
