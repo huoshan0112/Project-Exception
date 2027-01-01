@@ -13,7 +13,7 @@ $time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|CANVAS_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData|Check IceDistance bounds') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_QUAY [1-9][0-9]+$').Count -ne 1 -or
@@ -59,7 +59,7 @@ if($Studio){
 }else{
     if(!($rows -match '^ICE_PAIR upper 105$') -or
        !($rows -match '^ICE_PAIR canopy 214$') -or
-       @($rows -match '^ICE_PLATE (terrace|crown|square) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 3 -or
+       @($rows -match '^ICE_PLATE (terrace|crown|square|fork|loft) [1-9][0-9]+ [1-9][0-9]*$').Count -ne 5 -or
        !($rows -match '^ICE_PAIR lower 109$') -or
        !($rows -match '^ICE_PAIR flight 114$') -or
        !($rows -match '^ICE_PAIR square 96$') -or
@@ -78,12 +78,14 @@ if($Studio){
        !($rows -match '^ICE_COUNTER [1-9][0-9]+$') -or
        !($rows -match '^ICE_QUAY_WALK 11 2$') -or !($rows -match '^ICE_PAIR quay 40[45]$') -or
        !($rows -match '^ICE_PAIR freight 28[01]$') -or
-       !($rows -match '^ICE_FERRY_OK 35 [1-9][0-9]+$')){
+       !($rows -match '^ICE_CANVAS_TIMELINE 24 4418 ') -or
+       !($rows -match '^ICE_CANVAS_WALK 5 5$') -or
+       !($rows -match '^ICE_FERRY_OK 40 [1-9][0-9]+$')){
         throw "Check the high and low entrances in $log"
     }
     $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
            'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street','square','verandah',
-           'clerk','packing','delivery','depot','bend','homes','returns','breakfast','fruit','watch','service','terrace-clay','crown-clay','square-clay'
+           'clerk','packing','delivery','depot','loft','eyelet','balcony','loft-clay','fork-clay','bend','homes','returns','breakfast','fruit','watch','service','terrace-clay','crown-clay','square-clay'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}

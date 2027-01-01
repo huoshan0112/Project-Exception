@@ -63,10 +63,15 @@ public sealed partial class IceRoomWalk
 
     // Record one continuous lap in the same camera loop as J3. The short
     // walk tests both directions separately, without timing image encoding.
-    float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false,bool quay=false){
+    float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false,bool quay=false,bool canvas=false){
         var args=System.Environment.GetCommandLineArgs();
         bool studio=System.Array.IndexOf(args,"-iceStudio")>=0;
         quay|=System.Array.IndexOf(args,"-iceQuay")>=0;
+        canvas|=System.Array.IndexOf(args,"-iceCanvas")>=0;
+        if(canvas){
+            if(studio || tea || quay)throw new System.InvalidOperationException("Choose one timed route");
+            return PlanWalk(CanvasTrip(),out path,out frames);
+        }
         if(quay){
             if(studio || tea)throw new System.InvalidOperationException("Choose one timed route");
             return PlanWalk(QuayTrip(),out path,out frames);
@@ -108,8 +113,8 @@ public sealed partial class IceRoomWalk
         return floor;
     }
 
-    bool CheckFerryTour(bool tea=false,bool quay=false){
-        var levels=FerryTour(out var path,out var frames,tea,quay);
+    bool CheckFerryTour(bool tea=false,bool quay=false,bool canvas=false){
+        var levels=FerryTour(out var path,out var frames,tea,quay,canvas);
         int total=0,elapsed=0;
         Vector2 last=new Vector2(ExitX,LandingZ);
         for(int i=0;i<path.Length;i++){
@@ -129,7 +134,7 @@ public sealed partial class IceRoomWalk
             last=next;
             total+=count;
         }
-        string kind=quay?"QUAY":levels==studioLevels?"STUDIO":tea?"TEA":"FERRY";
+        string kind=canvas?"CANVAS":quay?"QUAY":levels==studioLevels?"STUDIO":tea?"TEA":"FERRY";
         Debug.Log($"ICE_{kind}_TIMELINE {path.Length} {total} {transform.position}");
         return true;
     }
@@ -531,6 +536,53 @@ public sealed partial class IceRoomWalk
         return true;
     }
 
+    // The two reviews share the public route, including the look back
+    // over the low street. Do not extend the existing ferry timing lap.
+    static Crossing[] CanvasWay(){
+        return new[]{
+            new Crossing(22.236f,14.78f,0,"loft",76,-14),
+            new Crossing(26.36f,14.78f,0),
+            new Crossing(27.8f,14.78f,0,"door",90,-2),
+            new Crossing(27.8f,16.479f,0,"eyelet",101,19),
+            new Crossing(27.86f,17.952f,0,"balcony",-16,1)
+        };
+    }
+
+    static List<Crossing> CanvasTrip(){
+        var path=FerryPath();
+        int i=path.FindIndex(c=>c.frame=="terrace");
+        path.RemoveRange(i+1,path.Count-i-1);
+        path.AddRange(CanvasWay());
+        for(int j=path.Count-2;j>=0;j--){
+            var p=path[j].floor;
+            path.Add(new Crossing(p.x,p.z,p.y));
+        }
+        return path;
+    }
+
+    bool VisitCanvasShop(Camera cam,RenderTexture rt,ref int pics){
+        var start=transform.position;
+        var facing=transform.rotation;
+        var path=CanvasWay();
+        foreach(var node in path){
+            if(!ApproachLevel(node.floor+Vector3.up*start.y) || Mathf.Abs(transform.position.y-start.y)>.09f)return false;
+            if(node.frame==null || node.frame=="door")continue;
+            transform.rotation=Quaternion.Euler(node.tilt,node.heading,0);
+            pavement.Preview(false);
+            if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame))return false;
+            pics++;
+            if(node.frame=="loft"){
+                if(!StreetPlate(cam,rt,node.frame,node.heading,node.tilt,true))return false;
+                pics++;
+            }
+        }
+        for(int i=path.Length-2;i>=0;i--)if(!ApproachLevel(path[i].floor+Vector3.up*start.y))return false;
+        if(!ApproachLevel(start))return false;
+        transform.rotation=facing;
+        Debug.Log("ICE_CANVAS_WALK 5 5");
+        return true;
+    }
+
     IEnumerator FerryReview(){
         yield return null;
         var cam=GetComponent<Camera>();
@@ -579,11 +631,15 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(node.frame=="terrace" && !VisitCanvasShop(cam,rt,ref pics)){
+                    Debug.LogError($"Blocked workshop at {transform.position}");
+                    Application.Quit(80);yield break;
+                }
                 if(node.frame=="market" && !VisitFreight(cam,rt,ref pics)){
                     Debug.LogError($"Blocked freight inspection at {transform.position}");
                     Application.Quit(79);yield break;
                 }
-                if(node.frame=="terrace" || node.frame=="crown"){
+                if(node.frame=="terrace" || node.frame=="crown" || node.frame=="fork"){
                     if(!StreetPlate(cam,rt,node.frame,node.heading,node.tilt,true)){Application.Quit(77);yield break;}
                     pics++;
                 }
@@ -627,7 +683,7 @@ public sealed partial class IceRoomWalk
            !PassPair("flight",new Vector3(27.82f,0,37),new Vector3(27.82f,-1.68f,40.6f),.86f) ||
            !PassPair("square",new Vector3(24.6f,-3.36f,24.091f),new Vector3(24.6f,-1.68f,26.971f),.728f) ||
            !Handcart(false) || !Handcart(true)){Application.Quit(60);yield break;}
-        if(!CheckFerryTour() || !CheckFerryTour(quay:true)){Application.Quit(53);yield break;}
+        if(!CheckFerryTour() || !CheckFerryTour(canvas:true) || !CheckFerryTour(quay:true)){Application.Quit(53);yield break;}
         Debug.Log($"ICE_FERRY_OK {pics} {steps}");
         Application.Quit();
     }

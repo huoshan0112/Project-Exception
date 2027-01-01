@@ -130,16 +130,45 @@ def approaches():
         edge('Stone',p,q,.237,-.179,.021,True)
         edge('Lime',p,q,.19,LOW,LOW+.418)
         edge('Jade',p,q,.182,-.489,-.394)
-        balustrade(p,q,0,0)
+        # Leave the workshop end open to its new gallery. The low
+        # retaining wall carries the full landing below the guard.
+        balustrade(p,(27.04,15.26) if q==(28.71,15.26) else q,0,0)
         box('Plaster',p[0]-.115,p[0]+.115,p[1]-.115,p[1]+.115,0,1.127)
         box('Stone',p[0]-.143,p[0]+.143,p[1]-.143,p[1]+.143,1.103,1.189)
-    box('Tile',18.6,28.71,13.32,13.5,-1.02,.16,True)
+    # A cast curb with a drip below the coping and weep holes on the
+    # falling side. The top rail follows the level of the terrace.
+    box('Plaster',18.6,28.71,13.32,13.5,-1.02,.135,True)
+    box('Plaster',18.59,28.72,13.276,13.532,.097,.163)
+    box('Jade',18.618,28.698,13.298,13.328,.048,.081)
+    for j in range(1,10):
+        x=18.68+.999*j
+        box('Plaster',x-.025,x+.025,13.282,13.327,-.081*j,.1)
+        box('Plaster',x-.089,x+.089,13.254,13.544,.163,.205)
+        if j%2==0:
+            box('Dark',x-.306,x-.132,13.307,13.337,-.081,-.016)
     balustrade((18.68,13.45),(28.67,13.45),.13,.13)
-    # Benches sit flush with the rail, leaving the central path clear.
-    for x in (18.22,24.6):
-        box('Wood',x,x+2.34,13.83,14.26,.384,.451,True)
-        for k in (x+.19,x+2.11):
-            box('Jade',k,k+.075,13.86,14.21,0,.4)
+    # Old slatted seat facing the wharf. The second, lower seat has no
+    # back, so the shop is visible over it. Retain a simple solid for
+    # each seat and leave the path between the stone post and the boards.
+    for x in (18.22,23.52):
+        box(None,x,x+2.34,13.83,14.26,.384,.451,True)
+        for j in range(4):
+            y=13.83+j*.111
+            box('Wood',x,x+2.34,y,y+.097,.392,.451)
+        for k in (x+.212,x+2.128):
+            box('Plaster',k-.123,k+.123,13.857,14.228,0,.075)
+            box('Plaster',k-.079,k+.079,13.898,14.191,.067,.339)
+            box('Jade',k-.096,k+.096,13.847,14.249,.326,.393)
+            for y in (13.879,14.211):
+                bar('Brass',(k,y,.449),(k,y,.456),.015,6)
+        if x<20:
+            for k in (x+.212,x+2.128):
+                bar('Jade',(k,13.912,.258),(k,13.727,.872),.041,6)
+            for j in range(3):
+                y=13.849-.037*j
+                h=.556+.117*j
+                box('Wood',x,x+2.34,y,y+.049,h,h+.092)
+            box(None,x,x+2.34,13.704,13.89,.36,.886,True)
     ZONE='LowerMarket'
     # Forty metres of falling street, with a flat turning square halfway.
     loft('Stone',[(18.6,8.82),(38.6,8.82),(38.6,13.32),(18.6,13.32)],
@@ -152,7 +181,8 @@ def approaches():
     box('Plaster',43.1,46,8.82,21.252,LOW-.4,3.74,True)
     box('Plaster',43.1,46,21.252,38,LOW-.4,.435,True)
     # The freight shed occupies the first 83 cm of this warehouse.
-    box('Plaster',28.71,38.6,14.15,21,LOW-.4,4.12,True)
+    from jiangwan_sailmaker import BACK
+    box('Plaster',BACK,38.6,14.15,21,LOW-.4,4.12,True)
     box('Tile',34.4,38.6,21,33.32,LOW-.4,5.477,True)
     box('Stone',17.6,34.4,21,34,LOW-.27,LOW,True)
     box('Stone',34.4,43.1,33.32,34,LOW-.27,LOW,True)
@@ -288,7 +318,6 @@ def approaches():
         x=30.358+j*3.296
         frontage(x,21,LOW,1,0,1.64,j+3,True)
     for j in range(2):
-        frontage(28.71,15.24+3.84*j,0,0,1,1.917,j+1,True)
         frontage(15.35,14.14+j*4.9,0,0,-1,2.424,2-j,True)
         frontage(38.6,15.24+j*3.84,-1.68-(1.92+j*3.84)*.084,0,-1,1.914,j+3,True)
     # The party wall drops to the old quay, underneath the raised shop.
@@ -356,12 +385,12 @@ def fig_growth(rng):
                 for k,y in ((j,along),(j+1,along),(j+1,end),(j,end)):
                     fig_uv['Fig_Bark'].append((k/sides,y))
             along=end
-    def spray(start,azimuth,count,low=False):
+    def spray(start,azimuth,count,low=False,compact=False):
         # One terminal extension with two alternating ranks of folded,
         # pointed leaves. Store the midrib coordinate for the game shader.
         shoot=Vector((cos(azimuth),sin(azimuth),rng.uniform(-.75,.25)))*.27
         bud=start+shoot
-        branch([start,bud],[.007,.003],4)
+        branch([start,bud],[.007,.003],3 if compact else 4)
         tone=rng.uniform(.66,1.13)
         for j in range(count):
             t=(j+.5)/count
@@ -376,14 +405,23 @@ def fig_growth(rng):
             shoulder=p+.34*axis+.77*bow
             waist=p+.702*axis+.63*bow
             tip=p+axis-.43*bow
-            points=[p,shoulder-w,shoulder+bow*.43,shoulder+w,
-                    waist-.79*w,waist+bow*.36,waist+.79*w,tip]
-            put('Fig_Leaf',[tuple(q) for q in points],
-                [(0,1,2),(0,2,3),(1,4,5),(1,5,2),(2,5,6),(2,6,3),(4,7,5),(5,7,6)])
+            if compact:
+                # High foliage uses one folded midrib. Retain the second
+                # pair of curved shoulders for sprays above the lower lane.
+                centre=p+.483*axis+.86*bow
+                points=[p,centre-w,centre+bow*.41,centre+w,tip]
+                coords=[(.5,0),(0,.48),(.5,.48),(1,.48),(.5,1)]
+                faces=[(0,1,2),(0,2,3),(1,4,2),(2,4,3)]
+            else:
+                points=[p,shoulder-w,shoulder+bow*.43,shoulder+w,
+                        waist-.79*w,waist+bow*.36,waist+.79*w,tip]
+                coords=[(.5,0),(0,.34),(.5,.34),(1,.34),(.105,.7),(.5,.7),(.895,.7),(.5,1)]
+                faces=[(0,1,2),(0,2,3),(1,4,5),(1,5,2),(2,5,6),(2,6,3),(4,7,5),(5,7,6)]
+            put('Fig_Leaf',[tuple(q) for q in points],faces)
             young=rng.random()<.17
             base=(.208,.287,.047) if young else (.081,.169,.037)
             value=tone*rng.uniform(.75,1.26)
-            for u,v in [(.5,0),(0,.34),(.5,.34),(1,.34),(.105,.7),(.5,.7),(.895,.7),(.5,1)]:
+            for u,v in coords:
                 fig_uv['Fig_Leaf'].append((u,v))
                 fig_tint['Fig_Leaf'].append(tuple(c*value*(.64+.42*v) for c in base)+(1,))
     return branch,spray
@@ -398,53 +436,65 @@ def forecourt_fig():
     rng=random.Random(604)
     origin=Vector((19.58,20.117,0))
     branch,spray=fig_growth(rng)
-    bend=origin+Vector((.314,.192,2.716))
-    branch([origin,origin+Vector((-.047,.026,.466)),origin+Vector((.163,.087,1.526)),bend,
-            bend+Vector((-.486,.42,1.314)),bend+Vector((-.765,.08,2.32))],
-           [.57,.433,.334,.361,.239,.044],14)
+    # The old trunk leans into the upper square. A second rooted limb
+    # carries the riverward crown. Keep both existing footprints fixed.
+    bend=origin+Vector((-.626,.315,3.684))
+    branch([origin,origin+Vector((-.047,.026,.466)),origin+Vector((.065,.084,1.155)),
+            origin+Vector((-.137,.184,2.208)),bend,
+            bend+Vector((-.286,.42,1.314)),bend+Vector((-.765,.08,2.32))],
+           [.57,.433,.367,.337,.361,.239,.044],14)
     for j in range(11):
         a=j*2.4
         ray=Vector((cos(a),sin(a),0))
         branch([origin+.853*ray,origin+.454*ray+Vector((0,0,.378)),
-                origin+.314*ray+Vector((.13,.015,1.347)),bend+ray*.304],
-               [.077,.146,.117,.032],6)
+                origin+.314*ray+Vector((.06,.086,1.225)),
+                origin+Vector((-.142,.184,2.212))+ray*.288,bend+ray*.304],
+               [.077,.146,.117,.054,.032],6)
     box(None,18.965,20.187,19.54,20.701,0,3.91,True)
-    for j in range(12):
+    # Broadest growth follows the open sky along the lane. On the west,
+    # leave a clear gap from the occupied upper storeys of the shops.
+    for j in range(14):
         ang=j*2.39+.21
         ray=Vector((cos(ang),sin(ang),0))
-        length=rng.uniform(1.57,2.99)
-        v=rng.uniform(.39,1.57)
-        elbow=bend+ray*(length*.47)+Vector((0,0,v*.644))
+        length=rng.uniform(1.43,2.78)
+        v=rng.uniform(.65,2.029)+max(0,ray.x)*1.146
         tip=bend+ray*length+Vector((0,0,v))
-        if j==8:
-            tip+=Vector((-.86,-.32,.48))
-        branch([bend,elbow,tip],[.205,.103,.031],9)
+        tip.x=max(16.988,tip.x)
+        elbow=bend.lerp(tip,.46)+Vector((-.261,.186,v*.276))
+        collar=(bend+Vector((-.286,.42,1.314))*((j%4)*.187)
+                if j%3 else bend+Vector((.375,.147,.737))*.792)
+        branch([collar,elbow,tip],[.131+.012*(j%4),.089,.031],8)
         for k in range(5):
             t=ang+1.79*k
-            end=tip+Vector((.771*cos(t),.743*sin(t),rng.uniform(-.134,1.07)))
+            end=tip+Vector((.793*cos(t),.915*sin(t),rng.uniform(-.134,1.07)))
+            end.x=max(16.861,end.x)
             mid=elbow.lerp(end,.734)+Vector((0,0,.203))
-            branch([elbow.lerp(tip,.52),mid,end],[.063,.044,.01],6)
+            fork=elbow.lerp(tip,.52)
+            branch([fork,mid,end],[.063,.044,.01],6)
             if k==2:
                 for m in range(3):
-                    v=mid+Vector((.057*m,0,0))
+                    p=mid+Vector((.057*m,0,0))
                     drop=rng.uniform(.524,1.65)
-                    branch([v,v+Vector((.021,.053,-drop*.55)),v+Vector((.05,.026,-drop))],
+                    if p.x>19.42:drop=min(drop,max(.25,p.z-4.99))
+                    branch([p,p+Vector((.021,.053,-drop*.55)),p+Vector((.05,.026,-drop))],
                            [.018,.011,.004],4)
-            for group in range(6):
+            for group in range(7):
                 a=group*2.4+ang
-                twig=end+Vector((.264*cos(a),.263*sin(a),rng.uniform(-.14,.243)))
-                branch([end,twig],[.011,.006],4)
-                spray(twig,a,6)
-    # Rooted runner on the cut stone quay. The outer fork is supported
-    # by its own fused props, leaving the upper pavement under the limb.
-    join=Vector((23.764,20.942,3.482))
-    branch([bend,Vector((20.85,20.56,3.171)),Vector((21.56,20.862,3.427)),
-            Vector((22.44,21.18,3.49)),join,Vector((24.227,21.67,3.436)),
-            Vector((24.706,21.963,3.263)),Vector((25.355,22.328,3.554)),
-            Vector((26.628,22.702,3.87)),Vector((27.18,22.86,4.062))],
-           [.303,.277,.207,.238,.304,.219,.154,.112,.085,.028],13)
-    branch([join,Vector((23.51,21.978,3.662)),Vector((22.941,22.483,3.914)),
-            Vector((22.611,22.803,3.666))],[.197,.161,.103,.025],10)
+                twig=end+Vector((.308*cos(a),.324*sin(a),rng.uniform(-.21,.315)))
+                branch([end,twig],[.011,.006],3)
+                spray(twig,a,7,compact=True)
+    # Forks grow up out of the main trunk before spanning the old wall.
+    # The chord above the forecourt is bowed, with a second crown over
+    # the root rather than a straight limb running across the transom.
+    join=Vector((23.764,20.942,4.514))
+    branch([bend,Vector((19.329,20.579,4.421)),Vector((19.91,20.613,5.046)),
+            Vector((20.891,20.93,5.359)),Vector((21.866,21.334,5.298)),
+            Vector((22.724,21.168,4.928)),join,Vector((24.227,21.67,4.389)),
+            Vector((24.706,21.963,4.206)),Vector((25.355,22.328,4.419)),
+            Vector((26.628,22.702,4.735)),Vector((27.18,22.86,4.942))],
+           [.287,.246,.216,.19,.211,.225,.304,.219,.154,.112,.085,.028],13)
+    branch([join,Vector((23.51,21.978,4.711)),Vector((22.941,22.483,5.214)),
+            Vector((22.611,22.803,5.436))],[.197,.161,.103,.025],10)
     # A thick centre with independent winding flutes, never a solid wall
     # of identical vertical hanging roots.
     def core(t):
@@ -452,7 +502,7 @@ def forecourt_fig():
         # the flower ledge. It turns back into the parent fork above eye level.
         reach=.53+.291*t-.821*max(0,(t-.754)/.246)**1.36
         return Vector((24.025+.174*sin(6.1*t)-.218*t+reach,
-                       20.31+.093*sin(8*t)+.522*t,LOW-.032+t*(3.517-LOW)))
+                       20.31+.093*sin(8*t)+.522*t,LOW-.032+t*(4.545-LOW)))
     branch([core(i/12) for i in range(13)],
            [.271,.198,.169,.165,.161,.142,.146,.133,.154,.146,.18,.219,.243],11)
     for j in range(13):
@@ -491,7 +541,7 @@ def forecourt_fig():
                        [.027,.024,.021,.017,.016,.016,.014,.011,.019,.023],5)
     for j in range(19):
         a=j*2.399
-        anchor=join.lerp(Vector((24.227,21.67,3.436)),rng.uniform(.42,.88))
+        anchor=join.lerp(Vector((24.227,21.67,4.389)),rng.uniform(.42,.88))
         anchor+=Vector((rng.uniform(-.03,.03),0,-.069))
         last=rng.uniform(.489,2.557)
         for count in range(rng.randint(2,4)):
@@ -503,15 +553,17 @@ def forecourt_fig():
     # Spur, tip of the spur, reach and number of sprays. Keep a gap above
     # the curved transom, between two distinct lobes of the crown.
     for start,tip,reach,count in [
-        ((22.44,21.18,3.49),(21.587,22.594,2.907),.86,10),
-        ((23.51,21.978,3.662),(21.161,22.731,2.945),.78,11),
-        ((22.941,22.483,3.914),(21.886,22.803,3.895),.72,9),
-        ((24.227,21.67,3.436),(24.881,22.194,3.015),.71,10),
-        ((24.706,21.963,3.263),(24.962,21.826,3.486),.67,9),
-        ((25.355,22.328,3.554),(25.769,22.084,3.834),.69,8),
-        ((26.628,22.702,3.87),(27.18,22.86,4.062),.77,11),
-        ((26.628,22.702,3.87),(28.216,22.776,3.15),.84,12),
-        ((27.18,22.86,4.062),(27.672,23.192,3.114),.762,11)]:
+        ((20.891,20.93,5.359),(20.746,21.304,6.661),1.16,13),
+        ((21.866,21.334,5.298),(21.206,22.731,6.323),.97,13),
+        ((22.941,22.483,5.214),(21.886,22.803,5.991),.88,12),
+        ((22.724,21.168,4.928),(22.596,20.516,5.837),.94,12),
+        ((23.51,21.978,4.711),(23.774,22.396,6.172),1.03,13),
+        ((24.227,21.67,4.389),(24.881,22.194,3.685),.77,11),
+        ((24.706,21.963,4.206),(24.962,21.826,4.921),1.11,13),
+        ((25.355,22.328,4.419),(25.769,22.084,5.074),1.2,11),
+        ((26.628,22.702,4.735),(27.18,22.86,5.082),1.053,12),
+        ((26.628,22.702,4.735),(28.216,22.776,3.885),1.034,12),
+        ((27.18,22.86,4.942),(27.672,23.192,3.994),.912,12)]:
         start=Vector(start)
         tip=Vector(tip)
         branch([start,start.lerp(tip,.55)+Vector((0,.081,.127)),tip],[.073,.048,.023],6)
@@ -523,14 +575,34 @@ def forecourt_fig():
             branch([tip,elbow,end],[.026,.014,.006],4)
             for m in (-1,1):
                 base=elbow.lerp(end,.44+.31*m)
-                spray(base,a+.94*m,7,True)
+                spray(base,a+.94*m,7,True,compact=tip.z>4.72)
+    # Old prop roots carry their own upright leaders. Spread their weight
+    # across the outside of the fork. The low air below the runner stays open.
+    for start,knee,fan in [
+        ((21.866,21.334,5.298),(22.115,20.941,6.234),(22.774,20.537,6.924)),
+        ((23.764,20.942,4.514),(24.13,20.66,5.877),(24.203,20.856,7.132)),
+        ((24.706,21.963,4.206),(25.281,21.811,5.187),(25.461,21.907,6.159)),
+        ((25.355,22.328,4.419),(26.454,21.492,5.549),(27.144,21.181,5.814))]:
+        knee,fan=Vector(knee),Vector(fan)
+        branch([Vector(start),knee,fan],[.162,.093,.031],8)
+        for j in range(6):
+            a=2.4*j+rng.uniform(-.32,.32)
+            p=knee.lerp(fan,.14+.157*j)
+            q=p+Vector((cos(a)*1.082,sin(a)*1.23,rng.uniform(-.12,.743)))
+            branch([p,p.lerp(q,.558)+Vector((0,0,.176)),q],[.051,.038,.009],5)
+            for k in range(5):
+                t=2.4*k+a
+                bud=q+Vector((.263*cos(t),.247*sin(t),rng.uniform(-.194,.264)))
+                branch([q,bud],[.014,.006],3)
+                spray(bud,t,7,compact=True)
 
 def clock_clearance():
     """Keep the dial legible from both street levels, at walking eye height."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     trees=[BVHTree.FromPolygons(*parts[name]) for name in ('Fig_Bark','Fig_Leaf')]
-    for zone,x,y,z in [('terrace',22.65,18.94,1.62),('square',27.277,17.142,LOW+1.62),
+    for zone,x,y,z in [('approach',16.44,7.95,1.62),('fork',16.47,11.08,1.62),
+                       ('terrace',22.65,18.94,1.62),('square',27.277,17.142,LOW+1.62),
                        ('street',27.412,21.587,LOW+1.62)]:
         hidden=0
         total=0
@@ -1726,6 +1798,7 @@ def export(folder,stem='JiangwanFerry',court=None,surfaces=None):
 
 
 if __name__=='__main__':
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
     approaches()
     stair_and_bow()
     square_steps()
@@ -1739,12 +1812,13 @@ if __name__=='__main__':
     if '--headhouse' not in sys.argv:landing_portico()
     hall()
     ticket_hall()
-    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from jiangwan_sailmaker import verify
     from jiangwan_quay import street
     from jiangwan_paving import bake
     from jiangwan_freight import shed
     target = Path(sys.argv[sys.argv.index('--')+1])
     model = sys.modules[__name__]
     surfaces = {'Quay_Wood':street(model), 'Freight_Wood':shed(model)}
+    verify(model)
     surfaces.update(bake(model, target))
     export(target, surfaces=surfaces)

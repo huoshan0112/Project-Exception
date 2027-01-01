@@ -6,9 +6,13 @@ does not invade the pushcart lane. All additions use one coloured mesh.
 from math import cos, sin, pi
 from mathutils.bvhtree import BVHTree
 from jiangwan_daylight import contact_colours
+from jiangwan_sailmaker import workshop
 
 
 PAINT = {
+    'Enamel': ('32605b', .361), 'Foot': ('393633', .44),
+    'Seam': ('514130', .719), 'Linen': ('c3ad89', .81), 'Selvedge': ('ae8f62', .74),
+    'Indigo': ('485b70', .71), 'Slate': ('454947', .68),
     'Brick': ('a66444', .89), 'Sill': ('cdc6ac', .78), 'Lintel': ('82786a', .74),
     'Salt': ('c6b898', .76), 'Dark': ('202625', .57), 'Sea': ('426159', .50),
     'Red': ('90442e', .59), 'Rust': ('874937', .61), 'Slat': ('778179', .641),
@@ -311,6 +315,8 @@ def shed(g):
     bar('Rust',(-.09,1.32,1.559),(9.962,1.32,1.559),.074,8)
     bar('Rust',(9.739,1.32,1.536),(9.739,.219,1.161),.061)
     bar('Rust',(9.739,.219,1.17),(9.739,.219,f+.084),.061)
+    # Both faces of the same shed share the baked vertex material.
+    workshop(g,worktop)
     g.ZONE = previous
 
     vertices, polys, keys = [], [], []

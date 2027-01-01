@@ -8,14 +8,15 @@ param(
     [switch]$Tea,
     [switch]$Studio,
     [switch]$Quay,
-    [switch]$WarmOnly
+    [switch]$WarmOnly,
+    [switch]$Canvas
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
-if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
-$frames=if($Quay){5673}elseif($Studio){3813}elseif($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
+if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay,$Canvas | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
+$frames=if($Canvas){4418}elseif($Quay){5673}elseif($Studio){3813}elseif($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
 $timeout=if($Ferry){340}else{240}
 # An interrupted warm pass can be repeated on the same build. Never
 # promote a warm-only log to a cold/first-launch measurement.
@@ -25,8 +26,9 @@ for($i=$first;$i -le $Repeats;$i++){
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
     if($Arrival){$flags+=' -iceArrival'}
     if($Quarter){$flags+=' -iceQuarter'}
-    if($Ferry -or $Tea -or $Studio -or $Quay){$flags+=' -iceFerry'}
+    if($Ferry -or $Tea -or $Studio -or $Quay -or $Canvas){$flags+=' -iceFerry'}
     if($Quay){$flags+=' -iceQuay'}
+    if($Canvas){$flags+=' -iceCanvas'}
     if($Studio){$flags+=' -iceStudio'}
     if($Tea){$flags+=' -iceTea'}
     if($i -eq 0){$flags+=' -iceCold'}

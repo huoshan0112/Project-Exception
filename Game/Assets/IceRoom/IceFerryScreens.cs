@@ -35,7 +35,8 @@ sealed partial class IceDistrict
         new WallSection(0,13.88f,11.52f,31.92f,-.18f,6.28f),
         new WallSection(2,12.47f,11.36f,15.27f,-.18f,6.28f),
         new WallSection(2,8.25f,17.68f,43.01f,-3.65f,3.88f),
-        new WallSection(2,14.34f,28.81f,38.5f,-3.65f,4.01f),
+        // Only the wall behind the recessed workshop door is solid.
+        new WallSection(2,14.34f,30.25f,38.5f,-3.65f,4.01f),
         new WallSection(0,36.2f,13.43f,33.14f,-3.65f,4.01f),
         new WallSection(2,22.8f,34.51f,38.49f,-3.65f,5.34f),
         new WallSection(2,14.09f,17.72f,28.59f,-3.65f,-.107f)
