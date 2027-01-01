@@ -13,7 +13,7 @@ $time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData|Check IceDistance bounds') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_QUAY [1-9][0-9]+$').Count -ne 1 -or
@@ -69,6 +69,8 @@ if($Studio){
        @($rows -match '^ICE_FERRY_SIGHT [01] (gallery|chairs) True$').Count -ne 4 -or
        !($rows -match '^ICE_FERRY_SUPPORT [1-9][0-9]{4,} 63$') -or
        !($rows -match '^ICE_FERRY_TIMELINE 102 12953 ') -or
+       !($rows -match '^ICE_QUAY_RANGE 7 18 23 45$') -or
+       !($rows -match '^ICE_QUAY_TIMELINE 45 5673 ') -or
        !($rows -match '^ICE_SQUARE_PATH 85$') -or
        @($rows -match '^ICE_PIER_COMPARE approach[0-3] [1-9][0-9]+ [01] 0 0 [1-9][0-9]{3,}$').Count -ne 4 -or
        !($rows -match '^ICE_PIER_COMPARE verandah 0 [01] 0 0 [1-9][0-9]{3,}$') -or

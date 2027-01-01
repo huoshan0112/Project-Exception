@@ -63,8 +63,15 @@ public sealed partial class IceRoomWalk
 
     // Record one continuous lap in the same camera loop as J3. The short
     // walk tests both directions separately, without timing image encoding.
-    float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false){
-        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-iceStudio")>=0){
+    float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false,bool quay=false){
+        var args=System.Environment.GetCommandLineArgs();
+        bool studio=System.Array.IndexOf(args,"-iceStudio")>=0;
+        quay|=System.Array.IndexOf(args,"-iceQuay")>=0;
+        if(quay){
+            if(studio || tea)throw new System.InvalidOperationException("Choose one timed route");
+            return PlanWalk(QuayTrip(),out path,out frames);
+        }
+        if(studio){
             if(tea)throw new System.InvalidOperationException("Choose one timed route");
             return StudioTrip(out path,out frames);
         }
@@ -101,8 +108,8 @@ public sealed partial class IceRoomWalk
         return floor;
     }
 
-    bool CheckFerryTour(bool tea=false){
-        var levels=FerryTour(out var path,out var frames,tea);
+    bool CheckFerryTour(bool tea=false,bool quay=false){
+        var levels=FerryTour(out var path,out var frames,tea,quay);
         int total=0,elapsed=0;
         Vector2 last=new Vector2(ExitX,LandingZ);
         for(int i=0;i<path.Length;i++){
@@ -122,7 +129,7 @@ public sealed partial class IceRoomWalk
             last=next;
             total+=count;
         }
-        string kind=levels==studioLevels?"STUDIO":tea?"TEA":"FERRY";
+        string kind=quay?"QUAY":levels==studioLevels?"STUDIO":tea?"TEA":"FERRY";
         Debug.Log($"ICE_{kind}_TIMELINE {path.Length} {total} {transform.position}");
         return true;
     }
@@ -416,17 +423,52 @@ public sealed partial class IceRoomWalk
         return PassPair("freight",Floor(28.74f,11.08f),Floor(38.54f,11.08f),1.24f);
     }
 
+    static Crossing[] RiversideStops(){
+        return new[]{
+            new Crossing(32.77f,38.57f,-3.36f,"bend",37,-16),
+            new Crossing(35.08f,38.57f,-3.36f),new Crossing(35.08f,41.81f,-3.36f),
+            new Crossing(36.22f,41.81f,-3.36f),new Crossing(36.22f,45.02f,-3.36f),
+            new Crossing(37.34f,45.02f,-3.36f),new Crossing(37.34f,48.95f,-3.36f),
+            new Crossing(38.44f,48.95f,-3.36f),new Crossing(38.44f,52.98f,-3.36f),
+            new Crossing(35.17f,54.08f,-3.36f,"returns",153,-17),
+            new Crossing(32.77f,47.46f,-3.36f,"homes",92,-20)
+        };
+    }
+
+    // Exercise the optional loading lane and the four household thresholds
+    // without changing the reference 102-leg ferry run. No camera teleports.
+    static List<Crossing> QuayTrip(){
+        var path=FerryPath().GetRange(0,6);
+        path.Add(new Crossing(18.6f,11.08f,0));
+        path.Add(new Crossing(28.6f,11.08f,-.84f,"market",90,5));
+        int freight=path.Count-1;
+        for(int i=0;i<3;i++){
+            float x=30.358f+3.296f*i;
+            float h=-.084f*(x-18.6f);
+            path.Add(new Crossing(x,10.04f,h,"look",0,i==1?3:i==0?-9:3));
+            path.Add(new Crossing(x,12.41f,h,"near",0,i==0?10:17));
+            path.Add(new Crossing(x,10.04f,h,"step back",i==2?90:47,-4));
+        }
+        path.Add(new Crossing(38.6f,10.267f,-1.68f));
+        path.Add(new Crossing(39.26f,10.267f,-1.68f,"depot",-56,-16));
+        int ramp=path.Count-1;
+        path.Add(new Crossing(40.6f,11.08f,-1.68f));
+        path.Add(new Crossing(40.6f,13.32f,-1.68f));
+        path.Add(new Crossing(40.6f,33.32f,-3.36f));
+        path.Add(new Crossing(40.6f,35.11f,-3.36f));
+        path.Add(new Crossing(32.77f,35.11f,-3.36f));
+        int homes=path.Count-1;
+        var shore=RiversideStops();
+        path.AddRange(shore);
+        for(int j=shore.Length-2;j>=0;j--)path.Add(shore[j]);
+        path.Add(new Crossing(32.77f,47.46f,-3.36f,"wharf",263,-9));
+        Debug.Log($"ICE_QUAY_RANGE {freight} {ramp} {homes} {path.Count-1}");
+        return path;
+    }
+
     bool WalkQuayHomes(Camera cam,RenderTexture rt,ref int pics){
         var start=transform.position;
-        var path=new[]{
-            new Crossing(32.77f,38.57f,0,"bend",37,-16),
-            new Crossing(35.08f,38.57f,0),new Crossing(35.08f,41.81f,0),
-            new Crossing(36.22f,41.81f,0),new Crossing(36.22f,45.02f,0),
-            new Crossing(37.34f,45.02f,0),new Crossing(37.34f,48.95f,0),
-            new Crossing(38.44f,48.95f,0),new Crossing(38.44f,52.98f,0),
-            new Crossing(35.17f,54.08f,0,"returns",153,-17),
-            new Crossing(32.77f,47.46f,0,"homes",92,-20)
-        };
+        var path=RiversideStops();
         bool Visit(Vector3 target){
             var from=transform.position;
             target.y=start.y;
@@ -585,7 +627,7 @@ public sealed partial class IceRoomWalk
            !PassPair("flight",new Vector3(27.82f,0,37),new Vector3(27.82f,-1.68f,40.6f),.86f) ||
            !PassPair("square",new Vector3(24.6f,-3.36f,24.091f),new Vector3(24.6f,-1.68f,26.971f),.728f) ||
            !Handcart(false) || !Handcart(true)){Application.Quit(60);yield break;}
-        if(!CheckFerryTour()){Application.Quit(53);yield break;}
+        if(!CheckFerryTour() || !CheckFerryTour(quay:true)){Application.Quit(53);yield break;}
         Debug.Log($"ICE_FERRY_OK {pics} {steps}");
         Application.Quit();
     }
