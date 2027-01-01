@@ -1,6 +1,12 @@
 # 《未至之日》美术项目书 V1.0 · 南洄
 [构造书](plan.md) · [开发路线](audit/roadmap.md) · [双人练习](art-guide.md) · [资产登记](art-assets.csv) · [冰室复现](ice-room.md)
 
+## CITY-22 · 同一段街在日照里和在阴影里
+
+保留 [05B](ice-review/jiangwan-p1/jiangwan-05b-interlock.png) 里树影从叶隙落到踏步、住家挑窗和江面依次露出的关系。站前看得出三个方向。走近后稍低头，应见扶手弯回、石材收边和树影所在的台阶。压书台上布样、压书机、扎绳与收据按工作顺序摆放，台灯照到纸上，柜底和书缝仍有暗部。
+
+反向走，从下街先见临江住家的灰白瓷砖和半封阳台，楼下有救生圈和绳盘。能从旁边石阶回上街。此处与高处的裁缝铺用途不同，保留同一地区常见的挑檐、晾晒、锈红铁件和蓝绿色窗框。窗后实有陈列深度，仍按橱窗计。[实机与限制](audit/jiangwan-p2d.md)。
+
 ## CITY-21 · 从同一段坡路读出三种建筑
 
 [05B](ice-review/jiangwan-p1/jiangwan-05b-interlock.png)定高差和遮挡，[04](ice-review/jiangwan-p1/jiangwan-04-banyan.png)定轮渡剪影，[06](ice-review/jiangwan-p1/jiangwan-06-ferry.png)定近人尺度。沿[同一条步行路线](audit/jiangwan-p2c.md)检查，保持玩家眼高和视野。

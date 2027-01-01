@@ -213,6 +213,122 @@ def home():
             face(paint,[c,pt(k),pt(k+1)])
             face(paint,[c,pt(k+1),pt(k)])
 
+def waterfront_bay():
+    # The lower store faces the quay, directly across from the newspaper kiosk.
+    # Both reveals are cut into the old footprint. Keep the walk boundary.
+    f=Front(-2.19,18.04,pi)
+    b=f.B
+    tile=finish("d7d6c8",-8)
+    rust=finish("894537",4,.34,1.42)
+    sash=finish("407577",4,.31,1.74)
+    rope=finish("bc965e",3,.38,.32)
+    clip(-5.86,-2.19,14.416,18.04,-.19,8.37)
+    b(tile,0,3.67,-3.624,-1.386,-.19,8.37)
+    for l,r in ((0,.293),(3.351,3.67)):
+        b(tile,l,r,-1.39,.0,-.19,8.37)
+    for z,Z in ((-.19,.57),(2.71,3.68),(6.479,8.37)):
+        b(tile,.293,3.351,-1.386,0,z,Z)
+    b(limestone,-.051,3.742,-.02,.091,.031,.194)
+    b(limestone,-.118,3.79,-.041,.278,7.837,8.031)
+    b(sash,-.09,3.761,.001,.167,8.311,8.398)
+    b(wood,.274,3.378,-1.386,.176,.557,.665)
+    b(teak,.246,3.394,-.095,.18,2.602,2.741)
+    b("726452",.293,3.351,-1.381,-1.338,.665,2.615)
+    for i in range(14):
+        x=.324+.216*i
+        b(teak,x,x+.022,-1.337,-1.307,.672,2.611)
+    # Brass and painted sheaves, a hung lifebuoy with four canvas bands,
+    # and smaller coils of hawser. Share radial rings between segments.
+    def coil(x,d,h,radius,thick,coat,sectors=28,bands=False):
+        for i in range(sectors+1):
+            a=2*pi*i/sectors
+            center=(*f.xy(x+radius*cos(a),d),h+radius*sin(a))
+            normals=[(-cos(a)*cos(t*pi/4),sin(t*pi/4),sin(a)*cos(t*pi/4)) for t in range(8)]
+            ring=[add(center,mul(n,thick)) for n in normals]
+            if i:
+                m=cream if bands and (i+1)%(sectors//4)<3 else coat
+                for j in range(8):
+                    poly=[last[j-1],last[j],ring[j],ring[j-1]]
+                    ns=[prev[j-1],prev[j],normals[j],normals[j-1]]
+                    if sum(a*b for a,b in zip(cross(sub(poly[1],poly[0]),sub(poly[3],poly[0])),ns[0]))<0:
+                        poly.reverse();ns.reverse()
+                    face(m,poly,normals=ns)
+            last,prev=ring,normals
+    for x in (.36,1.403,2.393,3.289):
+        b(sash,x-.042,x+.041,-.09,.104,.653,2.622)
+    for h in (.65,2.21,2.563):
+        b(sash,.299,3.35,-.056,.121,h,h+.06)
+    for l,r in ((.39,1.362),(1.44,2.35),(2.425,3.256)):
+        b(glass,l,r,.028,.049,.689,2.574)
+    for x in (.827,1.856):
+        f.pipe(ink,x,-.761,2.61,x,-.761,2.296,.012)
+        tube(sash,(*f.xy(x,-.761),2.269),(*f.xy(x,-.761),2.388),.164,16,.042)
+        tube(shine,(*f.xy(x,-.761),2.24),(*f.xy(x,-.761),2.265),.069,12,.12)
+    f.pipe(rope,.876,-.908,2.612,.876,-.908,2.044,.013)
+    coil(.876,-.908,1.643,.362,.088,"cc4b1e",40,True)
+    for i in range(3):
+        coil(1.896,-.981+i*.061,1.512,.244+.009*i,.041,rope,22)
+    f.pipe(brass,1.895,-1.361,1.716,1.895,-.733,1.716,.029)
+    for h in (.93,1.537,2.053):
+        b(wood,2.286,3.323,-1.364,-.197,h,h+.046)
+        for j in range(4):
+            x=2.41+j*.227
+            for r,z,Z,m in ((.086,.047,.073,brass),(.061,.073,.244,steel),(.086,.244,.265,brass)):
+                tube(m,(*f.xy(x,-.423),h+z),(*f.xy(x,-.423),h+Z),r,12)
+    for x,w,h in ((.41,.657,.324),(1.114,.54,.232),(1.84,.413,.411)):
+        b(finish("b68255",3,.53,1.13),x,x+w,-.877,-.225,.666,.666+h)
+        b(wood,x-.012,x+w+.012,-.88,-.214,.664+h,.713+h)
+        for u in (x+.061,x+w-.076):b(steel,u,u+.026,-.88,-.201,.662,.716+h)
+        b("ceb894",x+.129,x+w-.124,-.224,-.217,.78,.87)
+        for i in range(3):
+            b("694d36",x+.143,x+w-.142-.026*i,-.217,-.213,.797+.024*i,.807+.024*i)
+        b(brass,x+.064,x+.113,-.201,-.185,.708,.757)
+    f.awning(.047,3.578,2.886,.746,"a85b46")
+    # Above the display a narrow veranda was partially glazed. Fold the
+    # glass around both returns. The corner nearest the ferry stays open.
+    b(stone,.109,3.549,-1.391,.949,3.506,3.694)
+    b(sash,.102,3.558,.939,.974,3.597,3.689)
+    b(tile,.201,3.497,-1.393,.916,6.457,6.638)
+    b(limestone,.113,3.575,.906,1.091,6.482,6.664)
+    # The light has an actual opal ceiling fixture and a switch cord.
+    for m,z,Z,r in ((sash,6.401,6.463,.221),(shine,6.349,6.402,.182)):
+        tube(m,(*f.xy(2.154,-.063),z),(*f.xy(2.154,-.063),Z),r,20)
+    f.pipe("675b47",2.343,-.064,6.41,2.343,-.064,5.88,.005)
+    b("8c7560",.301,3.35,-1.362,-1.318,3.692,6.468)
+    b(wood,.312,3.334,-1.319,-.878,3.695,4.518)
+    for i in range(5):
+        u=.32+i*.61
+        b("ba996e",u,u+.569,-1.311,-1.239,5.478,6.344)
+        b(brass,u+.452,u+.548,-1.243,-1.202,5.59,5.627)
+    for h in (4.642,5.942,6.379):
+        b(sash,1.247,3.465,.799,.886,h,h+.063)
+    for u in (.241,1.247,1.986,2.723,3.427):
+        b(sash,u-.027,u+.027,.807,.879,3.692,6.486)
+    for u,v in ((1.247,1.986),(1.986,2.723),(2.723,3.427)):
+        b(glass,u+.015,v-.015,.838,.851,4.697,6.422)
+    b(glass,3.413,3.428,.006,.828,4.679,6.435)
+    for h in (4.642,5.942,6.379):
+        b(sash,3.386,3.472,-.012,.87,h,h+.063)
+    b(tile,1.242,3.458,.676,.837,3.687,4.663)
+    b(tile,3.319,3.459,.011,.829,3.687,4.663)
+    b(stone,1.21,3.496,.611,.985,4.611,4.686)
+    for h in (3.817,4.565):
+        b(rust,.159,1.241,.771,.892,h,h+.052)
+        b(rust,.162,.239,-.018,.877,h,h+.052)
+    for i in range(7):
+        u=.233+i*.144
+        b(rust,u,u+.027,.791,.838,3.686,4.578)
+    f.pipe(rust,.186,.662,6.213,1.312,.662,6.213,.018)
+    drape(f,.303,.653,6.212,.593,.975,"d9b56d")
+    blind(f,2.78,.602,6.379,.945,.774)
+    vines(f,1.451,.904,4.718,.769,4,408)
+    f.plant(2.226,.836,4.689,.162)
+    for u in (1.451,1.874):
+        tube("a55f3b",(*f.xy(u,.812),4.688),(*f.xy(u,.812),4.885),.089,10,.135)
+    for u in (.268,3.319):
+        f.pipe(rust,u,.031,3.028,u,.812,3.498,.048)
+    f.stack(3.581,.231,7.525)
+
 def paper_rack():
     # The old kiosk had a blank back visible at eye height from the stair return.
     zone("QuayPaper")

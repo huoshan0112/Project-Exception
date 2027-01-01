@@ -53,11 +53,25 @@ def read_mesh(path):
     return np.vstack(vertices), np.vstack(faces), groups
 
 
-def trace(landing, check, limit):
+def check_stair(world):
+    """From outside the lane, a ray must hit a tread, rail or masonry within 21 cm."""
+    origins = np.array([(-6.18, 11 + i * .30 + .15, .025 + a * (4.2 - (i + .5) * .168 - .03))
+                        for i in range(24) for a in (.01, .25, .5, .75, .93)], "f")
+    directions = np.tile(np.float32([-1, 0, 0]), (len(origins), 1))
+    distances = world.run(origins, directions, query="DISTANCE")
+    misses = np.count_nonzero(~np.isfinite(distances) | (distances > .21) | (distances < 0))
+    print(f"open under stair: {misses} of {len(origins)}")
+    if misses:
+        raise ValueError("Exposed lane flight has an open side")
+
+
+def trace(landing, check, limit, stair=False):
     report = read_capture(check)
     verts, tris, names = read_mesh(landing / "landing.bin")
     world = EmbreeScene()
     mesh = TriangleMesh(world, verts[:, :3].copy(), tris)
+    if stair:
+        check_stair(world)
     for site in SITES:
         file = check / (site + "-rays.csv")
         if not file.stat().st_size:
@@ -86,5 +100,6 @@ if __name__ == "__main__":
     parser.add_argument("landing", type=Path)
     parser.add_argument("check", type=Path)
     parser.add_argument("--limit", type=int, default=4)
+    parser.add_argument("--stair", action="store_true", help="Test the exposed side of the 05B lane stairs")
     args = parser.parse_args()
-    trace(args.landing, args.check, args.limit)
+    trace(args.landing, args.check, args.limit, args.stair)

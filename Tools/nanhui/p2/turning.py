@@ -102,6 +102,17 @@ def shop_shell(data):
         wall.B("baa884",u-.028,u+.028,.062,.092,3.518,3.629)
         for k in range(3):
             wall.B(finish(paper[(3*j+k)%9],0,.241,.573),u-.092,u+.096,.027*k+.035,.027*k+.051,3.153+.084*k+.025*cos(j),3.553)
+        # Folded cloth swatches, brass eyelets and a maker's tab on the
+        # outer sheet. Give each group a coherent binding and lining colour.
+        z=3.321+.025*cos(j)
+        wall.B(finish(paper[(j+4)%9],0,.34,.22),u-.092,u-.066,.105,.109,z+.002,3.55)
+        wall.B("e4d5b4",u-.039,u+.084,.105,.111,z+.033,z+.103)
+        thread=("633e30","664c31","405257")[j%3]
+        for k,w in enumerate((.084,.065,.039)):
+            h=z+.084-k*.016
+            wall.B(thread,u-.029,u-.029+w,.111,.114,h,h+.006)
+        wall.pipe(brass,u,.103,3.523,u,.114,3.523,.014)
+        wall.pipe(ink,u,.115,3.523,u,.116,3.523,.006)
     for j in range(6):
         t=M+.899+j*.031
         dx=.014*cos(j)
@@ -115,6 +126,30 @@ def shop_shell(data):
         tube(rng.choice(paper),(x,10.117,M+.9),(x,10.117,M+1.01),.039,12)
         tube("dfc385",(x,10.117,M+.933),(x,10.117,M+.988),.0395,12)
         tube("655633",(x,10.117,M+1.009),(x,10.117,M+1.023),.029,12)
+    # A single articulated task lamp at the right of the press. Preserve
+    # access from the front. Route the cord behind the drawer cabinet.
+    y=10.429
+    tube(steel,(2.74,y,2.58),(2.74,y,2.617),.091,20,.073)
+    tube(brass,(2.74,y,2.617),(2.74,y,2.681),.031,12,.019)
+    elbow=(2.832,y,2.984)
+    head=(2.552,y-.108,3.242)
+    for a,b in [((2.74,y,2.648),elbow),(elbow,head)]:
+        tube(steel,a,b,.012,9)
+        tube(brass,add(a,(0,.021,0)),add(b,(0,.021,0)),.007,7)
+    for p in (elbow,head):
+        tube(brass,sub(p,(0,.024,0)),add(p,(0,.044,0)),.026,12)
+        tube(ink,sub(p,(0,.031,0)),sub(p,(0,.023,0)),.012,9)
+    lip=(2.503,y-.136,3.125)
+    tube(jade,lip,head,.111,24,.038)
+    tube(brass,sub(lip,(0,0,.006)),add(lip,(0,0,.005)),.113,24)
+    tube(finish("ffdc94",-5,1.58),sub(lip,(0,0,.015)),sub(lip,(0,0,.007)),.086,20,.104)
+    tube(ink,(2.74,y+.083,2.603),(2.735,10.578,2.598),.004,6)
+    tube(ink,(2.735,10.578,2.598),(2.692,10.547,2.141),.004,6)
+    # A folded receipt slipped under the twine.
+    box("dfca99",2.309,2.506,10.006,10.139,2.765,2.769)
+    for j in range(3):
+        box("73624f",2.329,2.39+.017*j,10.028+.024*j,10.032+.024*j,2.769,2.77)
+    tube("a4482e",(2.475,10.09,2.769),(2.475,10.09,2.771),.014,12)
     for y in (8.96,11.74):
         tube(ink,(2.334,y,3.772),(2.334,y,4.231),.014)
         tube(steel,(2.334,y,3.69),(2.334,y,3.813),.18,20,.064)
@@ -138,8 +173,11 @@ def shop_shell(data):
     front.light(1.322,.388,4.079)
     inject(data,"Aloe",(1.282,7.831,M+.008),2.04,1.41)
     front.B(stone,1.58,3.24,.016,.38,M-.022,M+.055)
-    for j in range(3):
-        tube(zinc,(1.773,8.193+j*.068,M+.06),(3.071,8.193+j*.068,M+.06),.008,5)
+    # The former 16 mm polished rods flashed at the fork. Use broad, brushed
+    # grip inlays set flush into the sill with no tubular reflection.
+    for j in range(2):
+        y=8.175+j*.095
+        box(finish("827e70",4,.52,.48),1.773,3.071,y,y+.046,M+.049,M+.058)
 
 def flats(data):
     zone("Lodging")

@@ -1,12 +1,19 @@
 param(
     [string]$Player,
-    [string]$Checks = 'D:/NanhuiArt/12_JiangwanP2/Checks'
+    [string]$Checks = 'D:/NanhuiArt/12_JiangwanP2/Checks',
+    [switch]$SingleRun
 )
 $ErrorActionPreference='Stop'
 if (!$Player) { $Player = "$PSScriptRoot/../../../Game/Builds/Jiangwan/Jiangwan.exe" }
 $Player = (Resolve-Path $Player).Path
 $work = Split-Path $Player
-foreach ($tag in 'release-routes','release-first','release-hot','release') {
+$tags = @('release-routes','release-first','release-hot','release')
+$options = @()
+if ($SingleRun) {
+    $tags = @('release-routes','release-first','release')
+    $options = @('--single-run')
+}
+foreach ($tag in $tags) {
     $mode = switch ($tag) { 'release-routes' { 'routes' } 'release' { 'frames' } default { 'measure' } }
     $d = Join-Path $Checks $tag
     New-Item -ItemType Directory -Path $d -Force | Out-Null
@@ -24,6 +31,6 @@ foreach ($tag in 'release-routes','release-first','release-hot','release') {
     Set-Content -Path "$d/peak-bytes.txt" -Value $peak -Encoding ascii
     Write-Host "$tag peak working set $peak bytes"
 }
-python "$PSScriptRoot/review.py" $Checks | Tee-Object -Variable report
+python "$PSScriptRoot/review.py" $Checks @options | Tee-Object -Variable report
 $report | Set-Content -LiteralPath "$Checks/summary.csv" -Encoding ascii
 if ($LASTEXITCODE) { throw "Check $Checks/summary.csv" }

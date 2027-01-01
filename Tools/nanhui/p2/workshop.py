@@ -11,7 +11,14 @@ root=Path(sys.argv[sys.argv.index("--")+1])
 out=root/"12_JiangwanP2/Data"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rng=random.Random(112)
-grow,spray=old.fig_growth(rng)
+grow,high_spray=old.fig_growth(rng)
+
+def spray(start,azimuth,count,low=False,compact=False):
+    # The two high rows can share the existing distant canopy. Below the eaves,
+    # keep a curved shoulder on each side instead of the four-triangle diamond.
+    close=(start.z<5.82 and start.y<.16) or (start.x>2.6 and start.y<-.42)
+    high_spray(start,azimuth,count,low,compact and not close)
+
 
 def branch(points,radii,sides):
     # Catmull-Rom on mature wood. Keep the small terminal stems cheap.
@@ -112,8 +119,8 @@ def pendant(start,ang):
         heading=ang+(-1 if j%2 else 1)*rng.uniform(.48,1.49)
         forward=turn(heading)
         across=turn(heading+pi/2)+up*rng.uniform(-.45,.45)
-        length=rng.uniform(.144,.26)
-        width=rng.uniform(.18,.264)
+        length=rng.uniform(.137,.218)
+        width=rng.uniform(.198,.282)
         dip=rng.uniform(.21,1.27)
         value=rng.uniform(.75,1.33)
         tint=(.21,.306,.033) if j>=5 else (.049,.132,.021)
@@ -213,6 +220,16 @@ for key,obj in pieces.items():
         cutoff=crown_mark[key]
         arrays[key+"Short"]=np.asarray([tuple(t.loops) for t in mesh.loop_triangles if t.polygon_index<cutoff],"i")
     a=np.asarray(verts,'f')
+    if key in crown_mark:
+        # Blender loops split every corner. Weld only completely identical
+        # position, normal, UV, colour and layer records. Keep the short tree
+        # as a prefix so its instances do not import the overhanging bough.
+        unique,first,inverse=np.unique(a,axis=0,return_index=True,return_inverse=True)
+        order=np.argsort(first)
+        remap=np.argsort(order)[inverse.ravel()].astype('i')
+        a=unique[order]
+        tr=remap[np.asarray(tr,'i')]
+        arrays[key+"Short"]=remap[arrays[key+"Short"]]
     print("Workshop",key,len(tr),a[:,:3].min(0),a[:,:3].max(0))
     arrays[key]=a;arrays[key+'Indices']=np.asarray(tr,'i')
 # Import only the named P2 props. Preserve UV seams. Bake scale into positions

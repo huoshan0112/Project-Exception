@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 SIZE=2048
-SUN=np.array([.417,-.752,1.0],"f")
+SUN=np.array([-.236,-.766,1.0],"f")
 SUN/=np.linalg.norm(SUN)
 charts=[]
 light_uv={}
@@ -25,6 +25,12 @@ def register(key,first,quad,n):
     if key[0] in ("Fork","Landing","Court-home","Breakfast","Ice","Watch","Lane","Bindery","Arc","Tea","Garden","Lodging"):
         d=1.69
     if max(w,h)>14 or p[2]>9:d=.72
+    # Resolve contact under the press, near the till and along the first flight.
+    # Keep large hidden undersides and distant walls at the previous density.
+    if n[2]>.94 and ((key[0]=="Bindery" and 2.35<p[2]<3.38) or
+                     (key[0]=="Fork" and min(w,h)<.34 and 0<p[1]<3.01) or
+                     (key[0]=="Breakfast" and 4.12<p[2]<4.68 and max(w,h)<2)):
+        d=4.31
     charts.append((key,first,quad,n,w*d,h*d))
 
 def pack():
@@ -57,7 +63,8 @@ def illuminate(world,basecol,pos,nrm,count):
     other=np.cross(nrm,tangent)
     col=np.zeros_like(nrm)
     direct=np.zeros(len(pos),'f')
-    origin=pos+.014*nrm
+    origin=pos+.008*nrm
+    contact=np.zeros(len(pos),'f')
     for j in range(count):
         t=(j+.5)/count
         a=2.399963*j+.31
@@ -66,6 +73,7 @@ def illuminate(world,basecol,pos,nrm,count):
         # The nearest surface contributes its own diffuse tint, with contact falloff.
         hits=world.run(origin,ray,output=1)
         dist=np.clip(hits["tfar"],0,60)
+        contact+=np.exp(-dist*8.3)
         surf=hits["primID"]
         free=(surf<0)|(surf>=len(basecol))|(dist>=58)
         sky=np.clip(.37+.67*ray[:,2:3],0,1)
@@ -81,8 +89,9 @@ def illuminate(world,basecol,pos,nrm,count):
                            *[(8.123,y,5.817,4.96) for y in (7.934,4.973,2.06,-.924)],
                            *[(x,12.763,1.96,1.39) for x in (21.16,18.85,15.8)],
                            *[(x,20.614,2.358,2.87) for x in (27.338,30.162,32.969)],
+                           (-3.017,17.279,2.181,2.092),(-4.046,17.279,2.181,1.584),(-4.344,17.977,6.235,1.586),
                            (-8.26,9.633,6.216,2.493),(-1.603,11.96,3.948,1.344),
-                           (-7.56,-11,5.49,1.35),(-7.51,-5.85,5.21,1.12),(2.61,8.75,3.82,1.72),
+                           (-7.56,-11,5.49,1.35),(-7.51,-5.85,5.21,1.12),(2.61,8.75,3.82,1.34),(2.496,10.285,3.085,1.38),
                            (-2.25,7.93,3.39,.59),(-9.012,1.212,5.452,2.14),(-8.717,2.188,5.1,1.413),(1.35,7.908,3.94,.55)]:
         vec=np.float32([px,py,pz])-pos
         d2=np.sum(vec*vec,axis=1)
@@ -93,6 +102,9 @@ def illuminate(world,basecol,pos,nrm,count):
         hit=world.run(origin[use],l,query="DISTANCE")
         light=(hit>r-.052)*np.sum(nrm[use]*l,axis=1)*power*(1-r/2.5)**2/(.48+d2[use])
         col[use]+=light[:,None]*np.float32([1.25,.739,.343])
+    # Keep this local darkening off directly sunlit patches. Only baked fill
+    # receives the extra contact term, including the light pools above.
+    col*=1-.68*(contact[:,None]/count)
     count=max(3,min(10,count//2))
     facing=np.sum(nrm*SUN,axis=1)>0
     start=origin[facing]

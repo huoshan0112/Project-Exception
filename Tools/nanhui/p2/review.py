@@ -58,7 +58,7 @@ def timing(folder,label):
             int(sum(a[7] for a in rows)),average(8),average(9),average(10),"pass" if good else "review"])))
     return ok
 
-def check(base):
+def check(base, single=False):
     routes=player(base/"release-routes","routes")
     require(routes==["PASS "+s[0] for s in names("routes")],routes)
     frames=player(base/"release","frames")
@@ -70,11 +70,18 @@ def check(base):
         require(header[:8]==bytes.fromhex("89504e470d0a1a0a") and
                 header[16:24]==bytes.fromhex("00000500000002d0"),file)
     print("run,section,frames,mean_ms,p50,p95,p99,max_ms,peak_index,over33,over50,streak,gc,cpu_ms,gpu_ms,present_wait_ms,state")
-    results=[timing(base/("release-"+k),k) for k in ("first","hot")]
+    # A focused art check has its own label. Never inherit an earlier second
+    # run from a reused output directory or silently downgrade the full gate.
+    if single:
+        results=[timing(base/"release-first","single")]
+    else:
+        results=[timing(base/("release-"+k),k) for k in ("first","hot")]
     print(len(routes),"routes and",len(frames),"cameras validated",file=sys.stderr)
     return all(results)
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("checks",type=Path)
-    sys.exit(0 if check(parser.parse_args().checks) else 1)
+    parser.add_argument("--single-run", action="store_true", help="One measured process for a local art revision")
+    args=parser.parse_args()
+    sys.exit(0 if check(args.checks, args.single_run) else 1)

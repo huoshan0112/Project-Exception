@@ -148,11 +148,8 @@ def shore(data):
     for j in range(2):
         g.shop(4.32*j+.34,3.87,.016,j*2)
     # An occupied corner screens the end of the lower alley without closing its return.
-    box(finish("b9bab0",5,.49,2.7),-5.86,-2.19,14.416,18.04,-.19,8.37,True)
-    front=Front(-2.19,18.04,pi)
-    front.shop(.26,3.08,.014,3)
-    front.window(1.74,2.41,4.18,1.93,4,steel,stone,True)
-    front.B(limestone,-.08,3.76,.004,.27,7.9,8.117)
+    from living import waterfront_bay
+    waterfront_bay()
     lane=Front(-2.19,14.42,pi/2)
     lane.window(2.15,1.91,1.15,1.64,3)
     lane.window(2.15,1.91,4.61,1.95,3)

@@ -20,7 +20,7 @@ def floor(x,X,y,Y,h,mat=paving,lo=-.6):
 
 def ramp(x,X,y,Y,z,Z,m=None,base=-.44):
     prism(m,[(x,y),(X,y),(X,Y),(x,Y)],base,[z,z,Z,Z],True)
-def return_bend(path,r):
+def return_bend(path,r,metal=zinc):
     # A welded pipe uses the same ring at adjacent segments, including the inside radius.
     axis=(1,0,0)
     for j,p in enumerate(path):
@@ -30,34 +30,55 @@ def return_bend(path,r):
         ring=[add(p,mul(n,r)) for n in normals]
         if j:
             for k in range(12):
-                face(zinc,[last[k-1],last[k],ring[k],ring[k-1]],
+                face(metal,[last[k-1],last[k],ring[k],ring[k-1]],
                      normals=[previous[k-1],previous[k],normals[k],normals[k-1]])
         last,previous=ring,normals
 
 def stair(x,X,y,n,z,drop=.168,run=.30):
     Y=y+run*n
+    main=y==0 and z==H
+    metal=finish("bca67c",-2) if main else zinc
     ramp(x,X,y,Y,z,z-drop*n)
+    # The ramp above is collision only. A closed, inset masonry core stops
+    # sky being visible through the exposed flanks above the quay.
+    depth=.66*drop
+    lo=z-n*drop-.25
+    prism(stone,[(x+.009,y),(X-.009,y),(X-.009,Y),(x+.009,Y)],
+          lo,[z-depth,z-depth,z-n*drop-depth,z-n*drop-depth])
     for i in range(n):
         top=z-drop*(i+.5)
         a=y+run*i
-        edge(stone,x,X,a,a+run+.001,top-drop-.013,top,.012)
-        box(limestone,x+.008,X-.008,a+run-.025,a+run+.012,top-.048,top-.012)
+        if not main or geometry.clay:
+            edge(stone,x,X,a,a+run+.001,top-drop-.013,top,.012)
+            box(limestone,x+.008,X-.008,a+run-.025,a+run+.012,top-.048,top-.012)
+            continue
+        # Ten granite treads above the original, continuous collision ramp.
+        # A recessed dark bed is visible only in the joints. All noses finish
+        # flush with the tread, so no thin overlapping stripes cross the flight.
+        bed=finish("635d53",2,.49,1.24)
+        box(bed,x,X,a+.011,a+run-.017,top-drop-.009,top-.054)
+        cuts=[x]+[x+(X-x)*(j+.38*(i%2))/5 for j in range(1,5)]+[X]
+        for j,(l,r) in enumerate(zip(cuts,cuts[1:])):
+            tone=("777875","81807a","787974","7c7b75","777974")[(3*j+i)%5]
+            m=finish(tone,2,.85,1.15)
+            edge(m,l+.003,r-.003,a+.002,a+run-.003,top-drop-.008,top,.006)
+            edge(finish("a9a599",2,.73,1.31),l+.004,r-.004,a+run-.002,a+run+.013,top-.038,top-.004,.004)
     for u in (x+.127,X-.127):
         # Bend the ends back into the post rather than leaving a cut pipe at the approach.
         for i in range(0,n+1,5):
             p=y+run*i
             v=z-drop*i
-            tube(zinc,(u,p,v-.102),(u,p,v+.88),.027,10)
+            tube(metal,(u,p,v-.102),(u,p,v+.88),.027,12)
             tube(brass,(u,p,v+.007),(u,p,v+.069),.046,12)
             if i in (0,n):
                 side=-1 if i==0 else 1
                 path=[(u,p,v+.888),(u,p+side*.124,v+.888)]
                 path.extend((u,p+side*(.124+.067*sin(k*pi/9)),v+.821+.067*cos(k*pi/9)) for k in range(1,10))
                 path.append((u,p,v+.754))
-                return_bend(path,.032)
+                return_bend(path,.032,metal)
                 tube(brass,(u,p,v+.698),(u,p,v+.728),.031,12)
-                tube(zinc,(u,p,v+.814),(u,p,v+.892),.034,12)
-        tube(zinc,(u,y,z+.888),(u,Y,z-n*drop+.888),.033,12)
+                tube(metal,(u,p,v+.814),(u,p,v+.892),.034,12)
+        tube(metal,(u,y,z+.888),(u,Y,z-n*drop+.888),.033,12)
         if n>10:tube(steel,(u,y,z+.47),(u,Y,z-n*drop+.47),.021,9)
 def rail(a,b,h,solid=True):
     length=hypot(b[0]-a[0],b[1]-a[1])
@@ -112,7 +133,7 @@ def section():
     floor(-9.6,-6.35,10,11,4.2,asphalt)
     stair(-9.6,-6.35,11,25,4.2)
     floor(-9.6,-6.35,18.5,20,0)
-    rail((-6.42,11),(-6.42,16.1),1.55,False)
+    # Both handrails already follow the flight, including the exposed side.
     clip(-6.47,-6.34,10.87,18.1,0,5)
     box(plaster,-18,-9.6,.06,8.17,H,13.04,True)
     box(finish("b9c0ae",5,.18,3),-17,-9.6,8.17,18.5,0,14.68,True)

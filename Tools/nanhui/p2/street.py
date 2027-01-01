@@ -68,11 +68,15 @@ def fig(data):
         tube(ink,(-2.685,y,M+.4),(-2.808,y,M+.94),.032)
         for i in range(3):
             tube(zinc,(-2.712-i*.029,y,M+.6+i*.136),(-2.65-i*.029,y,M+.6+i*.136),.009)
-    for i in range(5):
-        box("8f897b",-2.817,-2.811,3.09,8.3,M+.26*i,M+.26*i+.006)
-        for y in (3.66,4.82,5.98,7.14):
-            y+=.5*(i%2)
-            box("8f897b",-2.817,-2.811,y,y+.005,M+.26*i,M+.26*(i+1))
+    # Offset stone courses follow the flight up to the coping. Keep masonry
+    # behind the bench legs. The main wall behind supplies recessed joints.
+    for i in range(7):
+        z=M+.258*i
+        joints=[.065]+[.59+.48*(i%2)+1.04*j for j in range(7)]+[8.439]
+        for j,(a,b) in enumerate(zip(joints,joints[1:])):
+            if H-.56*b>z+.26:continue
+            tone=("958c7d","a69e8c","968e81","a29c8c","999389")[(7*i+j)%5]
+            edge(finish(tone,2,.86,1.06),-2.823,-2.8+.003*sin(7*j+i),a+.004,b-.004,z+.003,z+.255,.004)
     # Flush drain and trapped leaves at the heel of the retaining wall.
     for x,y,Y in ((-2.187,3.05,7.79),(4.83,3.19,7.92)):
         box(finish("828b84",-10),x,x+.116,y,Y,M+.003,M+.01)
@@ -88,8 +92,8 @@ def fig(data):
         s=(-sin(a)*.021,cos(a)*.021,0)
         face(random.choice(["92612d","936a39","635e2d","80803a"]),[v,sub(b,s),t,add(b,s)])
     for y in (3.35,6.84):
-        box(ink,-2.828,-2.79,y,y+.23,M+.56,M+.71)
-        box(shine,-2.791,-2.788,y+.017,y+.21,M+.58,M+.65)
+        box(ink,-2.828,-2.777,y,y+.23,M+.56,M+.71)
+        box(shine,-2.778,-2.774,y+.017,y+.21,M+.58,M+.65)
 
 def foliage(x,y,z,r,palette=None):
     # A clump has upright, folded new leaves and broad older blades cupping outward.

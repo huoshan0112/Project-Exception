@@ -94,3 +94,5 @@ JW-P2B-potted_plant_04,装订铺和阳台盆栽,potted_plant_04,James Ray Cock,h
 JW-P2B-views,05B返工定点,门洞与骑楼,未至之日团队,docs/audit/jiangwan-p2b.md,2027-01-01,项目自制与CC0,同批实机图及P0与P2B台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
 JW-P2C-river,05B与轮渡外阶,弧形外阶与住家挑窗,未至之日团队,Tools/nanhui/p2/waterside.py,2027-01-01,项目自制与CC0,docs/audit/jiangwan-p2c.md,项目团队,原创米制几何与Blender树枝复用P0及P2B登记素材,是,是,按项目约定,灰模,开发自查,独立场景
 JW-P2C-views,05B返工定点,榕树埕与浮桥回望,未至之日团队,docs/audit/jiangwan-p2c.md,2027-01-01,项目自制与CC0,同批实机图及P0与P2B台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
+JW-P2D-quay,05B近景与反向路线,榕树石阶与临江船具陈列,未至之日团队,Tools/nanhui/p2/living.py,2027-01-01,项目自制与CC0,docs/audit/jiangwan-p2d.md,项目团队,自制米制几何与Blender树及既有材质,是,是,按项目约定,灰模,开发自查,独立场景
+JW-P2D-views,05B榕树投影与台阶,装订台与临江住家五处定点,未至之日团队,docs/audit/jiangwan-p2d.md,2027-01-01,项目自制与CC0,同批实机图及P0与P2B台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录

@@ -130,7 +130,15 @@ SubShader {
             ao=groundAO(p);
         }
         if(id==6)albedo+=float3(.023,.029,.041);
-        if(id==8)albedo*=1.4;
+        if(id==8)albedo*=1.31;
+        if(id==3){
+            // Fine variation follows the long edge of each fitted timber piece.
+            // Fade before the thin pore lines become smaller than a pixel.
+            float2 grain=uv*float2(3.7,29.);
+            float2 gx=du*float2(3.7,29.),gy=dv*float2(3.7,29.);
+            float fibre=SAMPLE_TEXTURE2D_ARRAY_GRAD(_Coat,sampler_Coat,grain,3,gx,gy).g;
+            albedo*=float3(.78,.86,.95)*(.84+saturate(3.4*fibre));
+        }
         if(id==-2)rough=.26;
         if(id==-3)rough=.34;
         Light sun=GetMainLight(TransformWorldToShadowCoord(p));
@@ -143,8 +151,10 @@ SubShader {
         float attenuation=sun.shadowAttenuation;
         if(i.day.x>.00001){
             half4 daylight=SAMPLE_TEXTURE2D_LOD(_Daylight,sampler_Daylight,i.day,0);
-            indirect=lerp(indirect,daylight.rgb*1.55,.89)*(.72+.37*ao);
-            attenuation=lerp(attenuation,daylight.a,.55);
+            indirect=lerp(indirect,daylight.rgb*1.55,.89)*(.61+.48*ao);
+            // Real-time cascades follow the viewer. On these fixed facades prefer
+            // the same sun disc at every distance and keep a near contact term.
+            attenuation=lerp(attenuation,daylight.a,lerp(.62,.92,smoothstep(5.,21.,dist)));
         }
         float3 irradiance=indirect+sun.color*(attenuation*saturate(ndl)*.84);
         float3 c=albedo*irradiance;
@@ -161,21 +171,27 @@ SubShader {
         // Constrain tungsten spill to the front desk and the alterations window.
         if(p.y<4.24 && p.x>1.543 && p.x<3.181 && p.z>8.31 && p.z<12.48){
             float3 d=p-float3(2.334,3.64,clamp(p.z,8.96,11.74));
-            c+=albedo*float3(2.34,1.32,.54)*(.142+.86*saturate(dot(-normalize(d),N)))/(1.+.91*dot(d,d));
+            c+=albedo*float3(1.82,1.17,.59)*(.071+.86*saturate(dot(-normalize(d),N)))*ao/(1.+.91*dot(d,d));
         }
         if(p.y<5.82 && p.y>3.36 && p.x< -8.38 && p.x> -9.605 && p.z>.1 && p.z<3.2){
             float3 d=p-float3(-9.101,5.6,1.082);
             c+=albedo*float3(1.82,1.061,.53)*(.099+.86*saturate(dot(-normalize(d),N)))/(1.+1.14*dot(d,d));
         }
         if(id==-4){
+            // Leaves are thin and double-sided. Light the visible face and
+            // attenuate transmitted sunlight where several leaves overlap.
+            N=dot(N,Vdir)<0?-N:N;
+            ndl=dot(N,L);
             float edge=saturate(abs(uv.x-.5)*2);
             float rib=1-smoothstep(.01,.045+min(.1,fwidth(uv.x)),edge);
             float veins=.5+.5*sin(59*(uv.y-.24*edge))*saturate(1.-14*fwidth(uv.y));
-            float tint=.72+.31*edge+.42*uv.y+.143*veins+.433*rib;
+            float tint=.69+.24*edge+.42*uv.y+.151*veins+.346*rib;
             float glaze=pow(saturate(dot(N,H)),31.);
-            c=albedo*tint*(irradiance+float3(.198,.209,.08)+
-                 sun.color*(.08+.92*attenuation)*saturate(-ndl)*float3(1.53,1.18,.39));
-            c+=float3(.054,.076,.084)*(.18+.82*ao)*(glaze+.61*fresnel)*saturate(.5+.5*N.y);
+            float3 through=saturate(-ndl)*float3(1.29,1.06,.34);
+            float3 faceLight=saturate(ndl)*float3(.91,.84,.56);
+            c=albedo*tint*(indirect*float3(.84,.82,.51)+float3(.096,.096,.045)+
+                 sun.color*(.04+.96*attenuation)*(faceLight+through)*(.46+.54*ao));
+            c+=float3(.054,.076,.084)*(.14+.86*ao)*(glaze+.47*pow(1-saturate(dot(N,Vdir)),4))*saturate(.5+.5*N.y);
             c+=sun.color*(.122*glaze*attenuation);
         }
         if(id==11 || id==13 || id==14){
@@ -214,7 +230,11 @@ SubShader {
         }
         float spec=pow(saturate(dot(N,H)),lerp(124,7,rough));
         if(id!=-4 && id!=-5)c+=sun.color*attenuation*spec*(1-rough)*(.06+.31*fresnel)*saturate(ndl*5);
-        if(id==-2)c=lerp(c,albedo*(.24+1.23*probe(R,p))*ao,.56+fresnel*.29)+spec*attenuation*.28;
+        if(id==-2){
+            float3 reflected=glassLight(R,p,dist);
+            float3 finish=albedo*(.16+1.37*reflected)*ao;
+            c=lerp(c,finish,.67+fresnel*.23)+spec*attenuation*.24;
+        }
         if(id==-3)c+=probe(R,p)*(.075+.24*fresnel)*ao;
         float alpha=1;
         if(_Class==1){
