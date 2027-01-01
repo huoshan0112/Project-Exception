@@ -161,13 +161,19 @@ public sealed class JiangwanLanding : MonoBehaviour
         body=new GameObject("Explorer").AddComponent<CharacterController>();
         body.height=1.75f;body.radius=.26f;body.center=Vector3.up*.875f;
         body.skinWidth=.023f;body.minMoveDistance=0;body.stepOffset=.22f;body.slopeLimit=42;
-        Spawn(new Vector3(-1.74f,3.36f,-1.99f),-5,7);
+        ReturnToLanding();
         if(Flag("-glint"))StartCoroutine(InspectEdges());
         else if(testing)StartCoroutine(Review());else Lock(true);
     }
     void Lock(bool value){
         locked=value;Cursor.visible=!value;
         Cursor.lockState=value?CursorLockMode.Locked:CursorLockMode.None;
+    }
+    // Keep the manual reset, recovery and route previews at the same walking position.
+    static readonly Vector3 Arrival=new Vector3(-1.08f,3.36f,-4.4f);
+    const float ArrivalYaw=-7.5f, ArrivalPitch=3.6f;
+    void ReturnToLanding(){
+        Spawn(Arrival,ArrivalYaw,ArrivalPitch);
     }
     void Spawn(Vector3 pos,float a,float b){
         body.enabled=false;body.transform.position=pos+Vector3.up*.04f;body.enabled=true;
@@ -184,7 +190,7 @@ public sealed class JiangwanLanding : MonoBehaviour
     void Step(Vector2 input,float dt){
         vy=body.isGrounded?-3:Mathf.Max(-14,vy-dt*23);
         body.Move(new Vector3(input.x,vy,input.y)*dt);
-        if(body.transform.position.y< -3)Spawn(new Vector3(-1.74f,3.36f,-1.99f),-5,7);
+        if(body.transform.position.y< -3)ReturnToLanding();
     }
     void Update(){
         if(testing)return;
@@ -195,7 +201,7 @@ public sealed class JiangwanLanding : MonoBehaviour
         float dt=Mathf.Min(.05f,Time.unscaledDeltaTime);
         Vector2 delta=m.delta.ReadValue()*.096f;
         yaw+=delta.x;pitch=Mathf.Clamp(pitch-delta.y,-78,80);
-        if(k.rKey.wasPressedThisFrame)Spawn(new Vector3(-1.74f,3.36f,-1.99f),-5,7);
+        if(k.rKey.wasPressedThisFrame)ReturnToLanding();
         Vector2 axes=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
         Vector3 f=Quaternion.Euler(0,yaw,0)*new Vector3(axes.x,0,axes.y).normalized;
         velocity=Vector2.MoveTowards(velocity,new Vector2(f.x,f.z)*(k.leftShiftKey.isPressed?4.45f:2.6f),dt*24);
@@ -314,7 +320,11 @@ public sealed class JiangwanLanding : MonoBehaviour
             if(raw.StartsWith("#") || raw.Trim()=="")continue;
             var s=raw.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);
             Vector3 origin=Point(s,1);
-            Spawn(origin,Num(s[4]),Num(s[5]));
+            if(s[0].StartsWith("arrival",StringComparison.Ordinal)){
+                if(origin!=Arrival || Num(s[4])!=ArrivalYaw || Num(s[5])!=ArrivalPitch)
+                    throw new InvalidDataException("Arrival differs from manual reset");
+                ReturnToLanding();
+            }else Spawn(origin,Num(s[4]),Num(s[5]));
             if(mode=="frames"){
                 for(int i=0;i<16;i++){eye.Render();yield return end;}
                 var picture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
