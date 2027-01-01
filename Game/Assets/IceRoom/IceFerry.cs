@@ -21,6 +21,15 @@ sealed partial class IceDistrict
                         throw new InvalidOperationException("Missing stall colours");
                     r.sharedMaterial=counter;
                     Debug.Log($"ICE_COUNTER {mesh.GetIndexCount(0)/3}");
+                }else if(r.name=="Lab_Paint"){
+                    BindRoom(r,mesh);
+                }else if(r.name=="Album_Porcelain"){
+                    BindPrints(r,mesh);
+                }else if(r.name=="PhotoFront_Wood"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        throw new InvalidOperationException("Missing daylight loft colours");
+                    r.sharedMaterial=house;
+                    Debug.Log($"ICE_LOFT {mesh.GetIndexCount(0)/3}");
                 }else if(r.name=="Court_Wood"){
                     if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
                         throw new InvalidOperationException("Missing court surface");

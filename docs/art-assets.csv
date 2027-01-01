@@ -33,3 +33,6 @@ JW-16-LANE,岭南冰室,侧巷收货立面与西巷转角,未至之日团队,Too
 JW-16-ORTHO,江湾旧城,冰室与轮渡楼立面,未至之日团队,Tools/jiangwan_elevations.py,2027-01-01,项目自制,Blender 正投影,项目团队,四张建筑灰模图,是,是,按项目约定,模型核对,开发自查,设计参考
 JW-16-AVENUE,江湾旧城,骑楼西街前铺与三户住宅,未至之日团队,Tools/jiangwan_avenue.py,2027-01-01,项目自制,Blender 程序建模与遮蔽烘焙,项目团队,五金铺药行缝补铺及上层,是,是,按项目约定,原住户与铺面,开发自查,精制中
 JW-16-TREES,江湾旧城,北站对面与晒场街树,未至之日团队,Tools/jiangwan_avenue.py,2027-01-01,项目自制,Blender 枝干和折叶,项目团队,沿用轮渡榕树着色与光照,是,是,按项目约定,旧街树,开发自查,精制中
+JW-16-LOFT,江湾旧城,照相馆斜顶与陶花格,未至之日团队,Tools/jiangwan_daylight.py,2027-01-01,项目自制,Blender 程序建模,项目团队,替换两排重复拱窗并烘焙檐下遮蔽,是,是,按项目约定,旧版照相馆,开发自查,精制中
+JW-16-PRINTS,江湾旧城,照相馆八幅相片,未至之日团队,Game/Assets/IceRoom/IceStudioWalk.cs,2027-01-01,项目自制,Unity 场景离线取景,项目团队,橱窗和前厅与日光棚的八个位置共用 JiangwanPrints,是,是,按项目约定,旧版白塔和渡船图案,开发自查,精制中
+JW-16-LAB,江湾旧城,照相馆墙地面,未至之日团队,Tools/jiangwan_printroom.py,2027-01-01,项目自制,Blender 程序贴图,项目团队,17 面墙地共用 JiangwanPrintroom 并按实物烘焙,是,是,按项目约定,原水磨石与墙灰,开发自查,精制中

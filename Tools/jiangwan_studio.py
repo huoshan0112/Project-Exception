@@ -6,6 +6,8 @@ from pathlib import Path
 from math import sin, cos, pi
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jiangwan_ferry as g
+from jiangwan_daylight import make_front
+from jiangwan_printroom import bake as bake_room
 from jiangwan_ferry import box, bar, loft, edge
 
 LEFT,RIGHT=6.31,10.82
@@ -20,9 +22,8 @@ def shop():
     g.ZONE='PhotoShop'
     box('Terrazzo',LEFT,RIGHT,-2.29,BACK,-.16,0,True)
     for x in (LEFT,RIGHT-.17):
-        box('Plaster',x,x+.17,-2.238,2.52,0,11.17,True)
+        box('Plaster',x,x+.17,-2.238,2.52,0,3.98,True)
     box('Ceiling',LEFT,RIGHT,-2.27,2.52,3.768,3.98,True)
-    box('Plaster',LEFT,RIGHT,-2.095,2.52,3.98,11.34,True)
     # A recessed, permanently open entrance. Bent timber transom over a
     # large display window. The striped awning and enamel name survive.
     box('Jade',LEFT,RIGHT,-2.454,-2.043,3.061,3.827,True)
@@ -45,37 +46,7 @@ def shop():
     box('Plaster',LEFT,6.872,2.356,2.516,0,3.78,True)
     box('Plaster',8.476,RIGHT,2.356,2.516,0,3.78,True)
     box('Wood',6.852,8.496,2.336,2.527,2.466,3.784,True)
-    # An old curved parapet with a brass lens motif rises above arched
-    # specimen windows. No repeated slatted balcony above this shop.
-    g.ZONE='PhotoFront'
-    for h in (4.18,7.38,10.547):
-        box('Plaster',LEFT-.042,RIGHT+.051,-2.427,-1.931,h,h+.194)
-        box('Jade',LEFT-.064,RIGHT+.073,-2.452,-2.041,h+.031,h+.074)
-    for i in range(3):
-        x=7.219+i*1.35
-        for h in (4.806,7.994):
-            box('Jade',x-.498,x+.498,-2.189,-2.082,h,h+1.48)
-            box('Ink',x-.445,x+.445,-2.198,-2.151,h+.073,h+1.48)
-            box('Tile',x-.591,x+.591,-2.399,-2.06,h-.088,h+.032)
-            bar('Jade',(x,-2.104,h+1.48),(x,-2.19,h+1.48),.498,32)
-            bar('Ink',(x,-2.194,h+1.48),(x,-2.205,h+1.48),.438,32)
-            for dx in (-.154,.154):
-                box('Jade',x+dx-.023,x+dx+.023,-2.227,-2.18,h+.026,h+1.481)
-            for k in range(7):
-                t=k*pi/6
-                bar('Jade',(x,-2.231,h+1.48),(x+.473*cos(t),-2.231,h+1.48+.473*sin(t)),.02)
-            box('Jade',x-.46,x+.46,-2.235,-2.19,h+.88,h+.926)
-            box('Jade',x-.46,x+.46,-2.235,-2.19,h+1.45,h+1.493)
-    for i in range(4):
-        x=6.544+1.347*i
-        box('Tile',x-.116,x+.116,-2.326,-2.028,4.35,10.567)
-        for j in range(3):
-            u=x-.079+j*.07
-            box('Plaster',u,u+.022,-2.344,-2.311,4.37,10.558)
-    bar('Plaster',(8.57,-2.046,11.008),(8.57,-2.401,11.008),1.178,32)
-    for i,(mat,r) in enumerate([('Jade',.731),('Brass',.654),('Dark',.604),('Jade',.437),('Ink',.367)]):
-        bar(mat,(8.57,-2.32,11.098),(8.57,-2.421-i*.023,11.098),r,32)
-    bar('Porcelain',(8.41,-2.52,11.27),(8.41,-2.537,11.27),.068,12)
+    return make_front()
 
 
 def shed():
@@ -296,6 +267,27 @@ def sitting_light():
     bar('Lamp',(7.946,7.69,3.266),(7.946,7.69,3.282),.134,20)
 
 
+# Plates are mapped after the regular world-space UVs have been laid out.
+# Corner order follows the viewer's right direction on each of three walls.
+plates=[]
+
+
+def print_at(slot,point,width,height):
+    x,y,z=point
+    u,v=width
+    corners=[(x+a*u*.5,y+a*v*.5,z+b*height*.5) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+    g.put('Album_Porcelain',corners,[(0,1,2,3)])
+    plates.append(slot)
+
+
+def frame_uv(mesh):
+    assert sorted(plates)==list(range(8))
+    uv=mesh.uv_layers.active.data
+    for face,slot in zip(mesh.polygons,plates):
+        left,base=(slot%4)*256+8,(slot//4)*512+96
+        for loop,(x,y) in zip(face.loop_indices,[(1,1),(239,1),(239,319),(1,319)]):
+            uv[loop].uv=((left+x)/1024,(base+y)/1024)
+
 def workbench():
     g.ZONE='PhotoCounter'
     # A pick-up ledger and paper sleeves have a thickness. A pencil
@@ -333,16 +325,25 @@ def workbench():
     box('Wood',8.605,10.617,2.046,2.291,2.203,2.247)
     # Pin rail next to the door.
     box('Wood',6.469,6.535,-1.694,1.993,1.197,1.285)
+    box('Wood',6.473,6.528,-1.689,1.992,2.479,2.534)
     for i in range(5):
         y=-1.272+i*.691
         h=1.854+.103*sin(i*2)
-        box('Jade',6.481,6.548,y-.238,y+.238,h-.319,h+.319)
+        box('Jade' if i%3 else 'Wood',6.478,6.548,y-.238,y+.238,h-.319,h+.319)
+        for s in (-1,1):
+            bar('Brass',(6.509,y,2.506),(6.502,y+.182*s,h+.291),.006,5)
+        bar('Brass',(6.488,y,2.502),(6.549,y,2.502),.021,8)
+        box('Brass',6.558,6.566,y-.078,y+.078,h-.259,h-.215)
         box('Canvas',6.545,6.56,y-.206,y+.206,h-.287,h+.287)
-        box('Ink',6.561,6.573,y-.157,y+.157,h-.184,h+.243)
-        bar('Porcelain',(6.576,y-.043,h+.117),(6.58,y-.043,h+.117),.062,20)
-        for j in range(6):
-            u=y-.151+j*.049
-            box('Jade',6.575,6.583,u,u+.044,h-.184,h+.102*sin(j+i))
+        # The west wall faces +X. Viewed from the shop, right is +Z
+        # in Unity, increasing Blender Y. Front normals face +X.
+        box('Ink',6.561,6.569,y-.17,y+.17,h-.19,h+.252)
+        print_at(i+2,(6.571,y,h+.031),(0,.318),.424)
+    # The eighth plate is facing the tripod on the tall east wall.
+    box('Wood',10.597,10.662,4.427,5.47,1.322,2.699)
+    box('Canvas',10.579,10.6,4.491,5.407,1.39,2.627)
+    print_at(7,(10.572,4.949,2.057),(0,-.79),1.054)
+
 
 def display():
     g.ZONE='PhotoCounter'
@@ -365,23 +366,15 @@ def display():
         box('Wood',x-.391,x+.391,-2.139,-2.041,h-.511,h+.511)
         box('Porcelain',x-.351,x+.351,-2.158,-2.13,h-.469,h+.469)
         box('Dark',x-.294,x+.294,-2.163,-2.156,h-.336,h+.412)
-        # The tower and ferry are repeated in old mounted prints and the
-        # two panels in the ice room. No photographic likeness is implied.
-        bar('Canvas',(x+.116,-2.16,h+.251),(x+.116,-2.171,h+.251),.089,20)
-        if i:
-            box('Jade',x-.267,x+.265,-2.18,-2.164,h-.132,h-.043)
-            box('Canvas',x-.228,x+.184,-2.18,-2.164,h-.043,h+.079)
-            for k in range(6):
-                a=x-.214+k*.066
-                box('Ink',a,a+.043,-2.195,-2.18,h-.013,h+.052)
-            box('Jade',x-.186,x-.143,-2.18,-2.164,h+.079,h+.156)
-        else:
+        print_at(i,(x,-2.172,h+.038),(.55,0),.732)
+        # The studio's original white tower mark survives on the mount.
+        if i==0:
+            box('Jade',x-.321,x-.181,-2.179,-2.158,h-.451,h-.333)
             for mat,layer,points in g.tower_mark():
-                verts=[(x-.063+.292*p,-2.172-.003*layer,h-.149+.292*q) for p,q in points]
+                verts=[(x-.252+.052*p,-2.181-.001*layer,h-.444+.052*q) for p,q in points]
                 g.put(g.ZONE+'_'+mat,verts,[(0,1,2,3)])
-        for k in range(5):
-            a=x+.13*sin(k*2.7)
-            box('Canvas',a-.094,a+.094,-2.188,-2.164,h-.187-k*.029,h-.178-k*.029)
+        for u in (x-.344,x+.315):
+            box('Brass',u,u+.029,-2.172,-2.154,h-.459,h+.459)
         for s in (-1,1):
             bar('Brass',(x+s*.221,-2.073,.733),(x+s*.221,-2.073,h-.463),.016)
     box('Lamp',8.694,10.19,-1.832,-1.696,2.562,2.613)
@@ -442,7 +435,7 @@ def tea_corner():
             bar('Canvas',(x,-7.31,.472+i*.185),(x,-7.31,.563+i*.185),.089)
 
 if __name__=='__main__':
-    shop()
+    bake=shop()
     display()
     shed()
     camera()
@@ -450,4 +443,6 @@ if __name__=='__main__':
     workbench()
     archive()
     tea_corner()
-    g.export(Path(sys.argv[sys.argv.index('--')+1]),'JiangwanStudio')
+    output=Path(sys.argv[sys.argv.index('--')+1])
+    g.export(output,'JiangwanStudio',surfaces={'PhotoFront_Wood':bake,'Album_Porcelain':frame_uv,
+                                               'Lab_Paint':bake_room(output)})

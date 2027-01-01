@@ -163,6 +163,64 @@ public sealed partial class IceRoomWalk
         }
     }
 
+    // Offline art pass only. Supply -iceReview -iceFerry -iceStudio -iceAlbum.
+    // Photograph this district from playable eye positions, once per edition.
+    // Public builds only sample the resulting mipmapped contact sheet.
+    void PrintAlbum(Camera cam){
+        var shots=new[]{
+            new Crossing(0,-14.56f,0,"tea",0,-12),
+            new Crossing(22.65f,18.94f,0,"pier",10,-11),
+            new Crossing(9.642f,5.82f,0,"camera",-113,7),
+            new Crossing(-8.93f,5.60f,0,"court",0,-17),
+            new Crossing(24.02f,23.6f,-3.36f,"clock",6,-36),
+            new Crossing(24.73f,50.34f,0,"vault",171,3),
+            new Crossing(-3.32f,-14.56f,0,"west",-44,-14),
+            new Crossing(27.82f,47.46f,-3.36f,"hall",-112,-16)
+        };
+        float[] angles={47,56,46,64,51,68,45,64};
+        const int w=240,h=320;
+        var frame=new RenderTexture(2*w,2*h,24,optics.FrameFormat){antiAliasing=optics.Samples};
+        var film=new Texture2D(2*w,2*h,TextureFormat.RGB24,false);
+        var sheet=new Texture2D(1024,1024,TextureFormat.RGB24,false);
+        var random=new System.Random(408);
+        var ink=new Color32[256*512];
+        body.enabled=false;
+        cam.targetTexture=frame;
+        cam.aspect=(float)w/h;
+        SetLook(0);
+        pavement.Preview(false);
+        for(int i=0;i<shots.Length;i++){
+            var p=shots[i];
+            transform.SetPositionAndRotation(p.floor+1.63f*Vector3.up,Quaternion.Euler(p.tilt,p.heading,0));
+            cam.fieldOfView=angles[i];
+            glass.Render();
+            cam.Render();
+            ReadDisplay(frame,film);
+            var rgb=film.GetPixels32();
+            float L(int j)=>rgb[j].r*.29f+rgb[j].g*.6f+rgb[j].b*.11f;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int j=4*w*y+2*x;
+                float lum=(L(j)+L(j+1)+L(j+2*w)+L(j+2*w+1))*.25f;
+                float u=x/(float)w-.5f,v=y/(float)h-.5f;
+                float value=18+Mathf.Clamp((lum-17)*1.13f,0,205)*(1-.51f*(u*u+v*v))+random.Next(-5,6);
+                float tone=(i%3==2?.04f:.14f)*(1-value/300);
+                if(value*(1+tone)>255 || value<0)throw new System.InvalidOperationException("Print density");
+                ink[(y+96)*256+x+8]=new Color32((byte)(value*(1+tone)),(byte)value,(byte)(value*(1-tone*1.6f)),255);
+            }
+            // Repeat the image edges in each cell instead of bleeding
+            // into another frame in the low mips across the street.
+            for(int y=0;y<512;y++)for(int x=0;x<256;x++)
+                ink[y*256+x]=ink[Mathf.Clamp(y,96,95+h)*256+Mathf.Clamp(x,8,7+w)];
+            sheet.SetPixels32(i%4*256,i/4*512,256,512,ink);
+            Debug.Log($"ICE_PRINT {i} {p.frame}");
+        }
+        sheet.Apply(false);
+        System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"..","JiangwanPrints.png"),sheet.EncodeToPNG());
+        cam.targetTexture=null;
+        frame.Release();
+        Destroy(frame);Destroy(film);Destroy(sheet);
+    }
+
     IEnumerator StudioReview(){
         yield return null;
         Physics.SyncTransforms();
@@ -174,6 +232,11 @@ public sealed partial class IceRoomWalk
         }
         var cam=GetComponent<Camera>();
         cam.enabled=false;
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-iceAlbum")>=0){
+            PrintAlbum(cam);
+            Application.Quit();
+            yield break;
+        }
         var rt=new RenderTexture(1280,720,24,optics.FrameFormat){antiAliasing=optics.Samples};
         cam.targetTexture=rt;
         var route=StudioPath();
@@ -210,6 +273,12 @@ public sealed partial class IceRoomWalk
                 transform.rotation=Quaternion.Euler(p.tilt,p.heading,0);
                 pavement.Preview(false);
                 if(!Capture(cam,rt,"studio-"+p.frame)){Application.Quit(63);yield break;}
+                if(p.frame=="shop" || p.frame=="lobby"){
+                    bool street=p.frame=="shop";
+                    transform.rotation=street?Quaternion.Euler(2,42,0):Quaternion.Euler(-9,-41,0);
+                    if(!Capture(cam,rt,street?"studio-window":"studio-album")){Application.Quit(63);yield break;}
+                    count++;
+                }
                 if((p.frame=="store" && !CheckPanel("outside",Vector3.forward,true)) ||
                    (p.frame=="reverse" && !CheckPanel("inside",Vector3.back,false))){
                     Debug.LogError("Blocked plate store door "+p.frame);

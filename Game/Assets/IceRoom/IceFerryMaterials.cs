@@ -66,6 +66,8 @@ sealed partial class IceDistrict
         court[0].SetFloat("_Cull",0);
     }
     void ReleaseFerryMaterials(){
+        if(printroom)Object.Destroy(printroom);
+        if(prints)Object.Destroy(prints);
         if(grain)Object.Destroy(grain);
         if(aggregate)Object.Destroy(aggregate);
         if(oldGlass)Object.Destroy(oldGlass);

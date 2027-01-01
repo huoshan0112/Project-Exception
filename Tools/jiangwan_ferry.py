@@ -1672,7 +1672,7 @@ def fig_attributes(name,mesh,uv,verts,faces):
         for loop in mesh.loops:uv.data[loop.index].uv=fig_uv[name][loop.vertex_index]
 
 
-def export(folder,stem='JiangwanFerry',court=None):
+def export(folder,stem='JiangwanFerry',court=None,surfaces=None):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder.mkdir(parents=True,exist_ok=True)
@@ -1708,6 +1708,7 @@ def export(folder,stem='JiangwanFerry',court=None):
             fig_attributes(name,mesh,uv,verts,faces)
         if name=='Shop_Counter':tint(mesh)
         if name=='Court_Wood':court(mesh)
+        if surfaces and name in surfaces:surfaces[name](mesh)
         mesh.materials.append(finishes[name.split('_')[1]])
         obj=bpy.data.objects.new(name,mesh)
         bpy.context.scene.collection.objects.link(obj)
