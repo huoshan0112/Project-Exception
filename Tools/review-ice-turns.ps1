@@ -2,7 +2,7 @@
 # are separate launches. Run on a private standalone build, outside Assets.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [ValidateSet('Image','Glass','Turn','Stride')][string]$Mode='Image',
+    [ValidateSet('Image','Glass','Rooms','Turn','Stride')][string]$Mode='Image',
     [switch]$Baseline,
     [switch]$FullTurn,
     [switch]$Cold
@@ -15,7 +15,11 @@ $log=$run+'.log'
 $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -iceFerry -iceMotion'
 $report=Join-Path $folder 'MotionStudy'
 $images=$Mode -in @('Image','Glass')
-if($images){
+if($Mode -eq 'Rooms'){
+    if($Baseline -or $FullTurn -or $Cold){throw 'Rooms compares both modes in one process.'}
+    $flags+=' -iceRoomStudy'
+    $style='Hidden'
+}elseif($images){
     if($Cold -or ($Mode -eq 'Image' -and $FullTurn)){throw 'Use Cold with window runs and FullTurn with glass or window runs.'}
     if($Mode -eq 'Glass'){$flags+=' -iceSweepStudy'}
     if(Test-Path -LiteralPath $report){throw "Preserve or move the previous images from $report before starting."}
@@ -37,6 +41,13 @@ $rows | Where-Object {$_ -match '^ICE_(COVERAGE|FIXED_MOTION|STATIC_VELOCITY|MOT
 if($game.ExitCode -or ($rows -match 'Exception:|ERROR: Shader|TAA is disabled') -or
    !($rows -match '^ICE_COVERAGE 1 TemporalAntiAliasing') -or
    (!$Baseline -and !($rows -match '^ICE_FIXED_MOTION [1-9][0-9]* 4 3$'))){throw "Invalid player $log"}
+if($Mode -eq 'Rooms'){
+    $samples=@($rows -match '^ICE_ROOM_SCREEN ')
+    $samples
+    if($samples.Count -ne 20 -or !($rows -match '^ICE_ROOMS_OK 20 [1-9][0-9]* [1-9][0-9]*$')){throw "Incomplete room run $log"}
+    if($samples -notmatch '^ICE_ROOM_SCREEN \S+ \d+ \d+ \d+ [01] 0 0$'){throw "Visibility mismatch $log"}
+    return
+}
 if($images){
     if(!($rows -match '^ICE_MOTION_OK 0$')){throw "Incomplete image run $log"}
     Move-Item -LiteralPath $report -Destination $run

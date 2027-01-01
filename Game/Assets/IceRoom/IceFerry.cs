@@ -71,6 +71,7 @@ sealed partial class IceDistrict
                      finish.StartsWith("Plaster",StringComparison.Ordinal)))r.sharedMaterial=aggregate;
                 else if(finish.StartsWith("Plaster",StringComparison.Ordinal))r.sharedMaterial=plaster;
                 else r.sharedMaterial=finishes[finish];
+                if(kind=="TEA" || kind=="STUDIO")RegisterRoomPiece(r,mesh);
                 faces+=(int)mesh.GetIndexCount(0)/3;
             }
         }

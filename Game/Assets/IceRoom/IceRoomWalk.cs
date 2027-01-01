@@ -276,6 +276,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         review=!Application.isEditor && args.Contains("-iceReview");
         if(JiangwanStudy.Active && !(review && args.Contains("-iceObjectStudy")))
             district.SetFixedMotion(rotor);
+        if(JiangwanStudy.Active && !(review && args.Contains("-iceNoRooms")))
+            district.InstallRoomScreens(GetComponent<Camera>());
         bool testExit=review && args.Contains("-iceArrival") && !args.Contains("-iceTour");
         if(testExit && !CheckBus()){
             Debug.LogError("Blocked bus envelope");Application.Quit(30);return;

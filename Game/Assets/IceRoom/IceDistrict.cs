@@ -118,6 +118,7 @@ sealed partial class IceDistrict : IDisposable
         Flush();
     }
     public void Dispose(){
+        ReleaseRoomScreens();
         DiningVisible(true);
         foreach(var mesh in meshes)Object.Destroy(mesh);
         Object.Destroy(finishes["River"]);

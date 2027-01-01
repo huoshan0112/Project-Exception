@@ -8,10 +8,10 @@ sealed partial class IceDistrict
     // Do not use a window, the shop doors, the tree or the clock as a screen.
     readonly struct WallSection
     {
-        readonly int axis,side;
+        readonly int axis,side,up;
         readonly float plane,left,right,low,high;
         public WallSection(int normal,float at,float a,float b,float y0,float y1){
-            axis=normal;side=2-normal;
+            axis=normal;side=normal==1?0:2-normal;up=normal==1?2:1;
             plane=at;left=a;right=b;low=y0;high=y1;
         }
 
@@ -25,9 +25,9 @@ sealed partial class IceDistrict
             float a=distance/(min[axis]-eye[axis]);
             float b=distance/(max[axis]-eye[axis]);
             float x=eye[side];
-            float l=min[side]-x,r=max[side]-x,d=min.y-eye.y,u=max.y-eye.y;
+            float l=min[side]-x,r=max[side]-x,d=min[up]-eye[up],u=max[up]-eye[up];
             return x+Mathf.Min(l*a,l*b)>left && x+Mathf.Max(r*a,r*b)<right &&
-                   eye.y+Mathf.Min(d*a,d*b)>low && eye.y+Mathf.Max(u*a,u*b)<high;
+                   eye[up]+Mathf.Min(d*a,d*b)>low && eye[up]+Mathf.Max(u*a,u*b)<high;
         }
     }
 

@@ -5,6 +5,95 @@ using UnityEngine;
 
 public sealed partial class IceRoomWalk
 {
+    // Compare exactly the same projection with and without solid-wall
+    // rejection. Keep casting enabled. The secondary renderer avoids SSAO
+    // noise and TAA history. A third draw checks the reference for drift.
+    IEnumerator RoomStudy(Camera cam){
+        var data=cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        // Extra precision for the diagnostic target only. The running game
+        // keeps its packed HDR buffer.
+        var frame=new RenderTexture(1280,720,24,RenderTextureFormat.ARGBHalf);
+        var rgb=new Texture2D(1280,720,TextureFormat.RGB24,false);
+        cam.enabled=false;
+        cam.targetTexture=frame;
+        data.SetRenderer(1);
+        data.renderPostProcessing=false;
+        data.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.None;
+        var stops=new[]{
+            new Crossing(ExitX,LandingZ,0,"bus",15,-10),
+            new Crossing(-3.32f,-4.23f,0,"gable",29,-19),
+            new Crossing(0,-1.47f,0,"entry",5,-18),
+            new Crossing(0,2.15f,0,"east",82,-21),
+            new Crossing(0,2.15f,0,"west",-80,-18),
+            new Crossing(0,2.15f,0,"up",0,-61),
+            new Crossing(0,5.34f,0,"aisle",-90,-4),
+            new Crossing(-4.42f,5.66f,0,"slit",101,-4),
+            new Crossing(-8.93f,8.15f,0,"court",69,-5),
+            new Crossing(0,4.16f,4.06f,"upper",100,12),
+            new Crossing(-.56f,-1.303f,4.06f,"window",152,12),
+            new Crossing(7.521f,-4.23f,0,"photo",20,-12),
+            new Crossing(7.521f,-1.422f,0,"counter",43,5),
+            new Crossing(7.521f,1.376f,0,"pass",5,-5),
+            new Crossing(7.521f,3.575f,0,"camera",9,6),
+            new Crossing(9.642f,3.575f,0,"roof",-14,-52),
+            new Crossing(9.802f,8.919f,0,"file",0,-9),
+            new Crossing(9.802f,10.883f,0,"return",180,1),
+            new Crossing(16.47f,11.08f,0,"square",-109,-4),
+            new Crossing(0,2.15f,0,"again",82,-21)
+        };
+        byte[] Draw(){
+            cam.Render();
+            ReadDisplay(frame,rgb);
+            return rgb.GetRawTextureData();
+        }
+        int faults=0,useful=0,reflected=0;
+        foreach(var point in stops){
+            transform.SetPositionAndRotation(point.floor+Vector3.up*1.63f,Quaternion.Euler(point.tilt,point.heading,0));
+            int before=glass.Draws,prior=district.HiddenRoomCount;
+            glass.Render();
+            if(glass.Draws>before){
+                if(prior>0)reflected++;
+                if(district.HiddenRoomCount!=0)faults++;
+            }
+            var actual=Draw();
+            int count=district.HiddenRoomCount,triangles=district.HiddenRoomTris;
+            int frustum=district.RoomFrustum(cam);
+            if(frustum>0)useful++;
+            district.ReferenceRooms=true;
+            var full=Draw();
+            var control=Draw();
+            if(district.HiddenRoomTris!=0)faults++;
+            district.ReferenceRooms=false;
+            // Leave the main eye selected for the next view. A subsequent
+            // planar pass must release that selection before culling.
+            var restored=Draw();
+            if(district.HiddenRoomCount!=count || district.HiddenRoomTris!=triangles)faults++;
+            int changes=0,drift=0,peak=0;
+            for(int i=0;i<actual.Length;i++){
+                int delta=Mathf.Max(Mathf.Abs(actual[i]-full[i]),Mathf.Abs(restored[i]-full[i]));
+                if(delta>peak)peak=delta;
+                if(delta>1)changes++;
+                if(Mathf.Abs(full[i]-control[i])>1){
+                    if(drift==0)Debug.Log($"ICE_CONTROL {point.frame} {i/3%1280} {719-i/(1280*3)} {full[i]} {control[i]}");
+                    drift++;
+                }
+            }
+            Debug.Log($"ICE_ROOM_SCREEN {point.frame} {count} {triangles} {frustum} {peak} {changes} {drift}");
+            if(changes!=0 || drift!=0){
+                faults++;
+                File.WriteAllBytes(Path.Combine(Application.dataPath,"..","room-"+point.frame+".png"),rgb.EncodeToPNG());
+            }
+            yield return null;
+        }
+        cam.targetTexture=null;
+        Destroy(frame);Destroy(rgb);
+        if(faults!=0 || useful==0 || reflected==0){
+            Debug.LogError($"Room comparison failed {faults} {useful}");Application.Quit(86);yield break;
+        }
+        Debug.Log($"ICE_ROOMS_OK {stops.Length} {useful} {reflected}");
+        Application.Quit();
+    }
+
     static void CheckStationaryVelocity(string view){
         var tx=Shader.GetGlobalTexture("_MotionVectorTexture") as RenderTexture;
         if(!tx || !tx.IsCreated() || tx.width!=1280 || tx.height!=720){
@@ -39,6 +128,10 @@ public sealed partial class IceRoomWalk
             Debug.LogError("Motion study needs 1280x720 TAA");Application.Quit(80);yield break;
         }
         SetNight(false);
+        if(args.Contains("-iceRoomStudy")){
+            yield return RoomStudy(cam);
+            yield break;
+        }
         bool timed=args.Contains("-iceWindow");
         bool reflectFront=!args.Contains("-iceProbeGlass");
         bool warm=args.Contains("-iceCold")==false;
