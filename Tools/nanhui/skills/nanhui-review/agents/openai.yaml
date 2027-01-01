@@ -1,0 +1,4 @@
+interface:
+  display_name: "南洄阶段验收"
+  short_description: "在江湾美术阶段交付时复核概念、导入、运动画面、性能证据与返工决定。"
+  default_prompt: "使用 $nanhui-review 复盘江湾本轮哪些已通过、哪些还不能给出实机结论。"

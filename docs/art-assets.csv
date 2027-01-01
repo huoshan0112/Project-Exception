@@ -58,3 +58,15 @@ JW-16-WATCH-V,江湾旧城,北站沿街住家与两铺实机对照,未至之日�
 JW-16-FIGBED,江湾旧城,榕树埕上下街树根与铺地,未至之日团队,Tools/jiangwan_ferry.py,2027-01-01,项目自制,Blender 程序建模与顶点遮蔽烘焙,项目团队,沿用原地坪与碰撞及 Tools/jiangwan_paving.py,是,是,按项目约定,上街及下街,开发自查,精制中
 JW-16-FIGBED-V,江湾旧城,榕树埕落地实机对照,未至之日团队,Game/Assets/IceRoom/IceFerryWalk.cs,2027-01-01,项目自制,Unity 独立程序实机截图,项目团队,同机位前后与整体复查,是,是,按项目约定,榕树埕,开发自查,设计参考
 JW-17-CURB,江湾旧城,榕树埕临坡挡墙与泄水口,未至之日团队,Tools/jiangwan_ferry.py,2027-01-01,项目自制,Blender 程序建模与地面环境遮蔽,项目团队,抹灰层和泄水口外移8毫米并重烘 JiangwanPaving,是,是,按项目约定,JW-16-FIGBED,开发自查,精制中
+JW-P0-rough_plaster_03,P0/06 recessed window reveals,rough_plaster_03,Rob Tuytel,https://polyhaven.com/a/rough_plaster_03,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-green_metal_rust,P0/06 repaired steel frame,green_metal_rust,Rob Tuytel,https://polyhaven.com/a/green_metal_rust,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-concrete_pavement_02,P0/05 plinth and steps,concrete_pavement_02,Charlotte Baglioni,https://polyhaven.com/a/concrete_pavement_02,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-cobblestone_pavement,P0/05 service alley,cobblestone_pavement,Charlotte Baglioni,https://polyhaven.com/a/cobblestone_pavement,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-wood_table_worn,P0/08 wooden ledge,wood_table_worn,Dimitrios Savva / Rico Cilliers,https://polyhaven.com/a/wood_table_worn,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-red_brick_03,P0/11 side wall and dormitory,red_brick_03,Rob Tuytel,https://polyhaven.com/a/red_brick_03,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-painted_concrete_02,P0/07 lintel,painted_concrete_02,Rob Tuytel,https://polyhaven.com/a/painted_concrete_02,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-chinese_hackberry_bark,04 bark study only, not tree species,chinese_hackberry_bark,Charlotte Baglioni,https://polyhaven.com/a/chinese_hackberry_bark,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,复用本地研究件
+JW-P0-worn_asphalt,02 bus lane,worn_asphalt,Amal Kumar,https://polyhaven.com/a/worn_asphalt,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,复用本地研究件
+JW-P0-wooden_crate_01,P0/12 freight,wooden_crate_01,James Ray Cock,https://polyhaven.com/a/wooden_crate_01,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-caged_hanging_light,P0/07 covered ticket counter,caged_hanging_light,Ulan Cabanilla,https://polyhaven.com/a/caged_hanging_light,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
+JW-P0-BAY,轮渡材料实验,服务窗,未至之日团队,Tools/nanhui/bay.py,2027-01-01,项目自制及上述 CC0,Tools/nanhui/polyhaven.json,项目团队,米制样段与近远资产,是,是,按项目约定,白模,开发自查,离线样段

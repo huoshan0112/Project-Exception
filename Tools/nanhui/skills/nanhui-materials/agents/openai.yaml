@@ -1,0 +1,4 @@
+interface:
+  display_name: "南洄材质"
+  short_description: "调整南洄 PBR 扫描件、实际纹理覆盖、玻璃、粗糙度或移动高光稳定性时使用。"
+  default_prompt: "使用 $nanhui-materials 复查服务窗石基和金属在近看与斜看时的差异。"

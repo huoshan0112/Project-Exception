@@ -1,0 +1,4 @@
+interface:
+  display_name: "南洄美术方向"
+  short_description: "为《未至之日》选择视觉参考、制作江湾多机位概念图、审查风格偏差时使用。"
+  default_prompt: "使用 $nanhui-art-director 为江湾渡口挑选能解释空间与色彩的设计机位。"

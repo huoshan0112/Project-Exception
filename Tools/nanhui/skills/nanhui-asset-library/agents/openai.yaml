@@ -1,0 +1,4 @@
+interface:
+  display_name: "南洄资产库"
+  short_description: "为南洄查找、复用、登记和校验第三方模型或材质，决定私有原件和公开交付边界时使用。"
+  default_prompt: "使用 $nanhui-asset-library 为轮渡找可用灯具并验证来源、贴图和分发范围。"
