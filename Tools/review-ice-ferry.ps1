@@ -13,7 +13,7 @@ $time=if($Afternoon){'990 270 270'}else{'480 480 480'}
 $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle Hidden -PassThru
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|CANVAS_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
+$rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PROOFS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|CANVAS_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |QUAY_RANGE |QUAY_TIMELINE |CART )'}
 if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData|Check IceDistance bounds') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_QUAY [1-9][0-9]+$').Count -ne 1 -or
@@ -47,15 +47,15 @@ if($Studio){
        !($rows -match '^ICE_TEA_GLASS turn ') -or !($rows -match '^ICE_TEA_GLASS aisle ') -or
        @($rows -match '^ICE_DOOR (room|tower) ').Count -ne 2 -or
        @($rows -match '^ICE_TEA_PATH [01] 37 ').Count -ne 2 -or
-       !($rows -match '^ICE_TEA_PATH 2 11 ') -or
+       !($rows -match '^ICE_TEA_PATH 2 13 ') -or !($rows -match '^ICE_PROOFS 3$') -or
        !($rows -match '^ICE_TEA_SUPPORT [1-9][0-9]{3,} 63$') -or
        !($rows -match '^ICE_TEA_TIMELINE 79 9953 ') -or
        !($rows -match '^ICE_PAIR westLane 30[01]$') -or
        !($rows -match '^ICE_PAIR backLane 29[01]$') -or
-       !($rows -match '^ICE_TEA_OK 18$')){
+       !($rows -match '^ICE_TEA_OK 20$')){
         throw "Check the tea rooms and public lane in $log"
     }
-    $views='arch','counter','well','light','table','up','stair','turn','gallery','down','office','room','tower','window','lane','return','back','flue'
+    $views='arch','counter','well','light','table','up','stair','turn','gallery','down','office','room','tower','window','lane','return','back','flue','proofs','post'
 }else{
     if(!($rows -match '^ICE_PAIR upper 105$') -or
        !($rows -match '^ICE_PAIR canopy 214$') -or

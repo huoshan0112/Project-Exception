@@ -21,13 +21,14 @@ sealed partial class IceDistrict
         var sheet=Resources.Load<Texture2D>("JiangwanPrints");
         if(!sheet || sheet.width!=1024 || sheet.height!=1024 || sheet.mipmapCount<8 ||
            !m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0) ||
-           m.GetIndexCount(0)!=48 || prints)
+           m.GetIndexCount(0)!=66 || prints)
             throw new InvalidOperationException("Incomplete studio contact sheet");
         prints=new Material(Shader.Find("Universal Render Pipeline/Lit"));
         prints.SetTexture("_BaseMap",sheet);
         prints.SetFloat("_Smoothness",.22f);
         r.sharedMaterial=prints;
         r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        Debug.Log("ICE_PROOFS 3");
         Debug.Log($"ICE_PRINTS 8 {sheet.mipmapCount} {sheet.format}");
     }
     void Studio(Quaternion orientation){

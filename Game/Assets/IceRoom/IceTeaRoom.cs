@@ -27,9 +27,15 @@ sealed partial class IceDistrict
     void TeaRoom(Transform shop,Quaternion orientation){
         var source=Resources.Load<GameObject>("TeaShell");
         if(!source)throw new InvalidOperationException("Missing TeaShell");
-        int changed=0;
+        // The arch and its two piers are lime over masonry. Keep the
+        // coarse stone on the independent room study and on paving.
+        int changed=0,trim=0;
         foreach(var target in shop.GetComponentsInChildren<MeshFilter>()){
             switch(target.name){
+            case "Arch_Lime":case "Shell_Lime":
+                target.GetComponent<MeshRenderer>().sharedMaterial=aggregate;
+                trim++;
+                break;
             case "Shell_Paint":case "Shell_Glaze":case "Shell_Jade":
             case "Shell_Tile":case "Shell_Dark":
                 var alternate=source.transform.Find(target.name);
@@ -46,7 +52,7 @@ sealed partial class IceDistrict
                 wall.enabled=false;
                 opened++;
             }
-        if(changed!=5 || opened!=1)throw new InvalidOperationException("Tea door or wall mismatch");
+        if(changed!=5 || opened!=1 || trim!=2)throw new InvalidOperationException("Tea door or wall mismatch");
         Cell("New entrance to the old dining room");
         Block(new Vector3(-3.9f,2,2.475f),new Vector3(.24f,4,4.95f),Quaternion.identity);
         Block(new Vector3(-3.9f,2,7.165f),new Vector3(.24f,4,1.67f),Quaternion.identity);

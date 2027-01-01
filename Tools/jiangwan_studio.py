@@ -281,7 +281,7 @@ def print_at(slot,point,width,height):
 
 
 def frame_uv(mesh):
-    assert sorted(plates)==list(range(8))
+    assert sorted(plates)==sorted(list(range(8))+[0,1,7])
     uv=mesh.uv_layers.active.data
     for face,slot in zip(mesh.polygons,plates):
         left,base=(slot%4)*256+8,(slot//4)*512+96
@@ -443,6 +443,10 @@ if __name__=='__main__':
     workbench()
     archive()
     tea_corner()
+    # Mounted proof prints on the west-facing wall of the east lane.
+    # The same local scenes live inside the photographer's shop.
+    for i,slot in enumerate((0,1,7)):
+        print_at(slot,(5.761,-1.3215+.314*i,1.646+.04*(i%2)),(0,-.233),.285)
     output=Path(sys.argv[sys.argv.index('--')+1])
     g.export(output,'JiangwanStudio',surfaces={'PhotoFront_Wood':bake,'Album_Porcelain':frame_uv,
                                                'Lab_Paint':bake_room(output)})

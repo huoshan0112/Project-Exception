@@ -27,6 +27,9 @@ paint={
     'Apron':('304d45',.49),'Blue':('526f77',.56),'Tile':('92a8a3',.655),
     'Brick':('895749',.89),'Salt':('b67556',.78),'Flue':('836353',.74),
     'Linen':('d8cbab',.8),'Cloth':('727e98',.85),'Tin':('748683',.62),
+    'Bottle':('315648',.655),
+    # Keep enamel clear of the .655 mosaic band in JiangwanHouse.
+    'Marine':('466658',.39),'Verdigris':('618174',.47),'Zinc':('95aaa4',.38),
     'Plant':('556432',.76),'Young':('83813b',.73)
 }
 
@@ -432,10 +435,199 @@ def alley():
     box('Salt',-19.352,-18.831,2.756,4.857,2.79,2.836)
 
 
+def arcade():
+    """Ground floor at the two occupied passages, in the original bays.
+
+    Nothing should enter the centreline of a shutter or obscure the
+    side-street name, stone house number or central signboard.
+    """
+    for sign in (-1,1):
+        def panel(m,x,r,y,b,z,h):
+            l,u=(x,r) if sign>0 else (-r,-x)
+            box(m,l,u,y,b,z,h)
+
+        def rod(m,p,q,r=.014,n=6):
+            bar(m,(sign*p[0],*p[1:]),(sign*q[0],*q[1:]),r,n)
+
+        # Ink in the vertex-colour batch, a small set of pen strokes in
+        # millimetres. On the opposite wall the writing must face west.
+        def paper(material,x,y,h,outline):
+            pts=[(sign*x,y-sign*u,h+v) for u,v in outline]
+            g.put('Row_'+material,pts,[tuple(range(len(pts)))])
+
+        def stroke(m,x,y,h,u,v,a,b,r):
+            t=r/math.hypot(a-u,b-v)
+            l,d=(b-v)*t,(u-a)*t
+            paper(m,x,y,h,[(u+l,v+d),(a+l,b+d),(a-l,b-d),(u-l,v-d)])
+
+        def number(x,y,h,s,tilt):
+            pen={
+                '0':[(2,0),(0,2),(0,8),(2,10),(5,10),(7,8),(7,2),(5,0),(2,0)],
+                '1':[(0,7),(4,10),(4,0),(7,0)],
+                '2':[(0,8),(2,10),(5,10),(7,8),(6,6),(0,0),(7,0)],
+                '3':[(0,9),(6,10),(3,5.5),(6,5),(7,2),(5,0),(0,1)],
+                '4':[(6,0),(6,10),(0,3),(8,3)],
+                '5':[(7,10),(1,10),(0,5),(5,5),(7,3),(6,1),(4,0),(0,1)],
+                '8':[(2,5),(0,7),(1,10),(5,10),(7,8),(5,5),(2,5),(0,3),(1,0),(6,0),(7,3),(5,5)],
+            }
+            for j,ch in enumerate(s):
+                points=[]
+                for u,v in pen[ch]:
+                    a=(u+.13*v-4+(j-(len(s)-1)*.5)*10)*.00245
+                    b=(v-5)*.00264+a*tilt
+                    points.append((a,b))
+                for p,q in zip(points,points[1:]):
+                    stroke('Ink',x,y,h,*p,*q,.00182)
+
+        # Original square piers. Wrap the later glazed skirt around three
+        # sides and keep its corners clear of the old number plate.
+        panel('Bottle',3.298,3.902,-2.166,-1.557,.186,.895)
+        panel('Iron',3.281,3.918,-2.176,-1.542,.163,.22)
+        panel('Light',3.279,3.921,-2.178,-1.538,.819,.861)
+        panel('Stone',3.267,3.929,-2.189,-1.533,1.003,1.039)
+        for x in (3.376,3.82):
+            panel('Light',x-.018,x+.018,-2.145,-2.101,1.097,2.201)
+        # Rebated plaster panel, slim flutes and stepped capital.
+        panel('Lime',3.348,3.852,-2.122,-1.591,1.041,2.61)
+        panel('Stone',3.36,3.84,-2.151,-1.57,1.051,1.099)
+        for i in range(3):
+            x=3.509+.091*i
+            panel('Stone',x-.014,x+.014,-2.134,-2.126,1.204,2.174)
+        for x0,x1,y,h in [(3.314,3.886,-2.161,2.577),(3.288,3.912,-2.177,2.625),
+                           (3.239,3.962,-2.223,2.801),(3.199,3.993,-2.256,2.855)]:
+            panel('Stone' if h<2.625 else 'Light',x0,x1,y,-1.574,h,h+.052)
+        # Flat plaster fan above the arch spring. The old green bead and
+        # brass fillet remain visible on the inner edge of the arch.
+        for k in range(18):
+            def archpt(t,offset):
+                return sign*(3.4+offset*.65)*sin(t),2.8+(.85+offset)*cos(t)
+            a=(.421+k*.578/18)*pi/2
+            b=(.421+(k+1)*.578/18)*pi/2
+            for m,t,w,y in [('Stone',.091,.036,-2.105),('Light',.127,.059,-2.124)]:
+                vs=[archpt(a,t),archpt(b,t),archpt(b,t+w),archpt(a,t+w)]
+                prism(m,vs if sign>0 else vs[::-1],y,-2.062)
+        # Porcelain return above a low granite kick, thin square glazed
+        # mosaics and service wall. The finish turns INTO the side lane.
+        toe='Bottle' if sign>0 else 'Tile'
+        panel('Stone',5.882,6.318,-2.488,.368,-.011,.187)
+        panel(toe,5.895,6.314,-2.493,.368,.187,1.027)
+        panel('Light',5.874,6.319,-2.504,.366,.971,1.012)
+        panel('Stone',5.872,6.32,-2.509,.373,1.024,1.085)
+        panel('Lime',5.889,6.318,-2.492,.363,1.081,3.14)
+        panel('Stone',5.852,6.335,-2.526,.363,3.069,3.184)
+        # Stop short of the roller shutter guides and of the shop plaque.
+        for x in (5.946,6.256):
+            panel('Light',x-.022,x+.022,-2.517,-2.486,1.109,3.06)
+        panel('Pine',5.925,6.277,-2.534,-2.506,2.663,2.782)
+        for h in (1.286,1.974,2.644):
+            panel('Stone',5.882,5.902,-2.475,.353,h,h+.013)
+        # A wrought rail carrying the rolled door. Rust is confined to
+        # the bearings and ends, not randomly painted across the plaster.
+        panel('Iron',4.085,5.868,-2.253,-2.209,2.46,2.49)
+        for x in (4.139,5.801):
+            panel('Tin',x-.046,x+.046,-2.262,-2.209,2.441,2.538)
+            rod('Copper',(x,-2.275,2.484),(x,-2.253,2.484),.019)
+        # Supply runs meet the pipe on the projecting upper tenant.
+        x=6.181
+        rod('Tin',(x,-2.587,.372),(x,-2.587,3.712),.034,8)
+        rod('Tin',(x,-2.587,3.697),(x,-2.437,3.902),.034,8)
+        rod('Tin',(x,-2.586,.395),(x,-2.519,.214),.034,8)
+        for z in (.582,1.366,2.23,2.905,3.651):
+            rod('Iron',(x,-2.587,z),(x,-2.587,z+.048),.046,8)
+            panel('Iron',x-.065,x+.066,-2.595,-2.479,z+.016,z+.033)
+        # Both holes in the party walls remain usable. New hardware and
+        # woodwork sit back from the original 1.6 m clear route.
+        for y in (-1.476,-.508):
+            panel('Wood',5.819,5.917,y-.03,y+.03,1.11,2.356)
+        panel('Pine',5.809,5.904,-1.579,-.423,1.142,2.304)
+        if sign>0:
+            # A photographer's order window. Prints are mounted vertically
+            # with cream corners. A sliding tray passes envelopes below.
+            panel('Ink',5.781,5.821,-1.519,-.484,1.216,2.233)
+            for index in range(3):
+                y=-1.453+index*.314
+                h=1.463+.04*(index%2)
+                panel('Linen',5.766,5.79,y,y+.263,h,h+.345)
+                # Three photographs share the studio's existing atlas.
+                # The mounts and metal pin heads are part of this mesh.
+                for t in (y+.018,y+.236):
+                    rod('Copper',(5.739,t,h+.327),(5.77,t,h+.327),.008)
+            for j in range(5):
+                y=-1.499+j*.197
+                x=(5.714,5.706,5.714,5.658,5.712)[j]
+                panel('Wood' if j!=1 else 'Pine',x,5.809,y,y+.185,1.239,1.393)
+                panel('Shadow',x-.004,x+.002,y+.038,y+.145,1.304,1.367)
+                panel('Linen',x-.007,x-.003,y+.045,y+.139,1.31,1.36)
+                number(x-.01,y+.092,1.335,str(15-j),.06*sin(j))
+                for u in (.061,.124):
+                    rod('Copper',(x-.019,y+u,1.278),(x,y+u,1.278),.006)
+                rod('Copper',(x-.019,y+.056,1.278),(x-.019,y+.13,1.278),.004)
+            panel('Pine',5.73,5.805,-1.561,-.449,1.409,1.441)
+            for i in range(4):
+                y=-1.48+i*.247
+                panel('Wood',5.77,5.801,y,y+.223,1.928,2.153)
+                for j in range(3):
+                    a=y+.018+.066*j
+                    if i==1 and j==2:continue
+                    h=1.971+.006*cos(i*2+j)
+                    panel('Linen' if (i+j)%3 else 'Stone',5.764,5.775,a,a+.047,h,h+.119)
+                    paper('Red' if i==2 else 'Ink',5.761,a,h,
+                          [(-.044,.092),(-.004,.092),(-.004,.098),(-.044,.098)])
+                    for k in range(3):
+                        w=.011+.021*abs(sin(i*2-j*5+k))
+                        stroke('Shadow',5.761,a,h,-.039,.074-.009*k,w-.039,.074-.009*k,.0016)
+            panel('Iron',5.692,5.861,-1.61,-.373,2.291,2.353)
+        else:
+            # Two generations of letter boxes. Enamel flaps, brass label
+            # holders, a missing door and a letter wedged in one slot.
+            panel('Iron',5.75,5.816,-1.549,-.454,1.194,2.262)
+            for i in range(9):
+                y=-1.524+(i%3)*.354
+                h=1.223+(i//3)*.337
+                m=('Marine','Zinc','Verdigris','Flue','Marine','Tin','Verdigris','Marine','Apron')[i]
+                panel('Ink',5.737,5.766,y,y+.328,h,h+.316)
+                if i==5:
+                    # Retain a pale outline and two old hinge plates.
+                    panel('Shadow',5.731,5.739,y+.033,y+.293,h+.059,h+.278)
+                    panel('Ink',5.727,5.735,y+.038,y+.287,h+.067,h+.27)
+                    for a in (.052,.226):
+                        panel('Tin',5.706,5.741,y+.005,y+.023,h+a,h+a+.043)
+                    continue
+                panel(m,5.713,5.749,y+.013,y+.316,h+.012,h+.301)
+                panel('Shade',5.704,5.715,y+.047,y+.28,h+.221,h+.256)
+                panel('Tin',5.678,5.716,y+.037,y+.291,h+.254,h+.272)
+                panel('Copper',5.697,5.714,y+.056,y+.17,h+.083,h+.151)
+                panel('Linen',5.692,5.698,y+.067,y+.159,h+.095,h+.139)
+                number(5.689,y+.113,h+.117,str(201+100*(i//3)+i%3),.088*cos(i*3))
+                rod('Copper',(5.699,y+.262,h+.109),(5.715,y+.262,h+.109),.021,12)
+                rod('Tin',(5.696,y+.262,h+.109),(5.7,y+.262,h+.109),.014,10)
+                stroke('Ink',5.693,y+.262,h+.109,.0,-.01,.0,.009,.0026)
+                for j in (.043,.235):
+                    rod('Iron',(5.71,y+.011,h+j),(5.71,y+.011,h+j+.043),.007)
+                if i==4:
+                    # A letter hanging out from under the lip. Lay both
+                    # crease and postal mark on its inclined face.
+                    def flap(material,p,offset=0):
+                        g.put('Row_'+material,
+                              [(-5.707+.63*v+offset,y+.115+u,h+.244-v+.061*u) for u,v in p],
+                              [tuple(reversed(range(len(p))))])
+                    flap('Light',[(0,0),(.15,0),(.15,.078),(0,.078)])
+                    flap('Stone',[(0,0),(.075,.055),(.15,0),(.15,.006),(.075,.059),(0,.006)],.002)
+                    flap('Red',[(.097,.046),(.136,.046),(.136,.068),(.097,.068)],.003)
+                    flap('Linen',[(.1,.049),(.133,.049),(.133,.065),(.1,.065)],.005)
+                    for a in (.105,.113,.121):
+                        flap('Red',[(a,.052),(a+.005,.052),(a+.005,.063),(a,.063)],.007)
+            panel('Wood',5.687,5.902,-1.59,-.411,2.27,2.331)
+            for h in (2.429,2.508):
+                rod('Iron',(5.836,-2.053,h),(5.836,.328,h),.019)
+                for y in (-1.86,-1.21,-.562,.181):
+                    panel('Tin',5.821,5.901,y-.017,y+.017,h-.024,h+.024)
+
 def build(dest):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     dest.mkdir(exist_ok=True,parents=True)
     shop()
+    arcade()
     service()
     alley()
     points,faces,labels=[],[],[]
@@ -446,6 +638,14 @@ def build(dest):
         points.extend(verts)
         labels.extend([mat]*len(polys))
     tree=BVHTree.FromPolygons(points,faces)
+    # Keep the old side routes, including the new letter boxes, clear
+    # in the rendered geometry as well as in the collision model.
+    for sign in (-1,1):
+        for x in (4.253,4.581,4.966,5.249,5.562):
+            for h in (.12,1.107,1.625,2.09):
+                start=Vector((sign*x,-2.713,h))
+                assert tree.ray_cast(start,Vector((0,1,0)),3.123)[0] is None,(start,h)
+    print('Arcade clearance',40)
     # No roof bracket, planter or riser may strike the existing shop fascia.
     fascia=BVHTree.FromPolygons([(x,y,z) for z in (3.638,4.682)
             for y in (-2.295,-2.033) for x in (-3.917,3.917)],

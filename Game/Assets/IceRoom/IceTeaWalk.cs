@@ -164,7 +164,14 @@ public sealed partial class IceRoomWalk
         int count=0;
         for(int pass=0;pass<3;pass++){
             if(pass==1)System.Array.Reverse(path);
-            if(pass==2)path=TeaLane();
+            if(pass==2){
+                // Extra stills only. Preserve the original timed turns and
+                // the two end points of the handcart passage.
+                var inspection=new List<Crossing>(TeaLane());
+                inspection.Insert(3,new Crossing(-4.67f,-1.014f,0,"post",-90,-4));
+                inspection.Insert(8,new Crossing(4.705f,-1.018f,0,"proofs",90,-5));
+                path=inspection.ToArray();
+            }
             for(int i=0;i<path.Length;i++){
                 var node=path[i];
                 int n=0;

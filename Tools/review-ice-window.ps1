@@ -19,36 +19,48 @@ $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
 if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay,$Canvas,$Crossing | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
 if($LegacyFront -and !$Crossing){throw 'Use LegacyFront with Crossing for a paired measurement'}
-function Get-ArcadeTiming {
-    param([string[]]$Rows,[int]$Frames)
+function Get-WalkTiming {
+    param([string[]]$Rows,[int]$Frames,[switch]$Aisle)
+    # ICE_SPAN is zero-based. The second interval is specific to FerryPath,
+    # walking south from the last bench along the lower hall's ticket aisle.
+    if($Aisle){
+        $start,$end,$leg=4348,4493,22
+    }else{
+        $start,$end,$leg=510,1053,2
+    }
     $spans=@($Rows -match '^ICE_SPAN ')
     $planes=@($Rows -match '^ICE_PLANES ')
-    if($spans.Count -ne $Frames -or $planes.Count -ne $Frames){throw 'Incomplete street trace'}
+    if($spans.Count -ne $Frames -or $planes.Count -ne $Frames){throw 'Incomplete walk trace'}
     $times=[System.Collections.Generic.List[double]]::new()
     $draws=0
     $pixels=0L
     $over=0
     $culture=[cultureinfo]::InvariantCulture
-    # Different routes diverge after the fork. Check both exact boundaries.
-    if($spans[509] -notmatch '^ICE_SPAN 509 1 ' -or $spans[1053] -notmatch '^ICE_SPAN 1053 3 '){
-        throw 'Street approach or exit changed'
+    $before=$start-1
+    if($spans[$before] -notmatch "^ICE_SPAN $before $($leg-1) " -or
+       $spans[$end] -notmatch "^ICE_SPAN $end $($leg+1) "){
+        throw "Leg $leg approach or exit changed"
     }
-    for($f=510;$f -le 1052;$f++){
+    $peakFrame=$start
+    $peak=0
+    for($f=$start;$f -lt $end;$f++){
         $s=$spans[$f] -split ' '
         $p=$planes[$f] -split ' '
         if($s.Length -ne 8 -or $p.Length -ne 6 -or [int]$s[1] -ne $f -or [int]$p[1] -ne $f -or
-           $s[2] -ne '2' -or [int]$s[3] -lt 0 -or [long]$p[4] -lt 0){throw "Street frame $f out of sequence"}
+           $s[2] -ne [string]$leg -or [int]$s[3] -lt 0 -or [long]$p[4] -lt 0){throw "Leg $leg frame $f out of sequence"}
         $ms=[double]::Parse($s[-1],$culture)
         if($ms -le 0 -or [double]::IsNaN($ms) -or [double]::IsInfinity($ms)){throw "Invalid duration at $f"}
         $times.Add($ms)
+        if($ms -gt $peak){$peak=$ms;$peakFrame=$f}
         if($ms -gt 20){$over++}
         $draws+=[int]$s[3]
         $pixels+=[long]$p[4]
     }
-    if(!$draws -or !$pixels){throw 'Missing shopfront reflection'}
+    if(!$Aisle -and (!$draws -or !$pixels)){throw 'Missing shopfront reflection'}
     $times.Sort()
     [pscustomobject]@{
         CountFrames=$times.Count
+        PeakFrame=$peakFrame
         Draws=$draws
         Pixels=$pixels
         Mean=($times|Measure-Object -Average).Average
@@ -113,11 +125,19 @@ for($i=$first;$i -le $Repeats;$i++){
     # Section 2 is the same 543-frame walk past the tea house on all four
     # routes. Do not hide this interval inside a long route average.
     if($Crossing -or $Canvas -or $Ferry -or $Quay){
-        $segment=Get-ArcadeTiming -Rows $rows -Frames $frames
+        $segment=Get-WalkTiming -Rows $rows -Frames $frames
         Write-Output ("ICE_CROSSING {0} frames {1} captures {2} pixels mean {3:F3} P95 {4:F3} P99 {5:F3} max {6:F3} over20 {7}" -f
             $segment.CountFrames,$segment.Draws,$segment.Pixels,$segment.Mean,$segment.P95,$segment.P99,$segment.Peak,$segment.Over20)
         if($segment.Mean -gt 18 -or $segment.P95 -gt 20 -or $segment.P99 -gt 25){
             $failed+=("$mode/crossing")
+        }
+    }
+    if($Ferry){
+        $hall=Get-WalkTiming -Rows $rows -Frames $frames -Aisle
+        Write-Output ("ICE_AISLE {0} frames {1} captures mean {2:F3} P95 {3:F3} P99 {4:F3} max {5:F3} at {6} over20 {7}" -f
+            $hall.CountFrames,$hall.Draws,$hall.Mean,$hall.P95,$hall.P99,$hall.Peak,$hall.PeakFrame,$hall.Over20)
+        if($hall.Mean -gt 18 -or $hall.P95 -gt 20 -or $hall.P99 -gt 25 -or $hall.Peak -gt 1000.0/30){
+            $failed+=("$mode/aisle")
         }
     }
     if($Quay){
