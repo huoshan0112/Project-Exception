@@ -2,9 +2,12 @@
 # are separate launches. Run on a private standalone build, outside Assets.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [ValidateSet('Image','Glass','Rooms','Turn','Stride')][string]$Mode='Image',
+    [ValidateSet('Image','Glass','Glide','Rooms','Turn','Stride')][string]$Mode='Image',
     [switch]$Baseline,
     [switch]$FullTurn,
+    [switch]$Even,
+    [switch]$Fresh,
+    [switch]$MirrorSun,
     [switch]$Cold
 )
 $ErrorActionPreference='Stop'
@@ -14,7 +17,20 @@ $run=Join-Path $folder ('Motion-'+$Mode+'-'+[guid]::NewGuid().ToString('N'))
 $log=$run+'.log'
 $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -iceFerry -iceMotion'
 $report=Join-Path $folder 'MotionStudy'
-$images=$Mode -in @('Image','Glass')
+$images=$Mode -in @('Image','Glass','Glide')
+if($Mode -eq 'Glide' -and ($Baseline -or $FullTurn)){throw 'Glide keeps the same projection sizes. Use Fresh or Even.'}
+if($Fresh){
+    if($Mode -ne 'Glide' -or $Even){throw 'Use Fresh only with Glide at the current sizes.'}
+    $flags+=' -iceEveryProjection'
+}
+if($MirrorSun){
+    if($Mode -notin @('Turn','Stride','Glide') -or $Baseline){throw 'MirrorSun needs Glide, Turn or Stride.'}
+    $flags+=' -iceMirrorSun'
+}
+if($Even){
+    if($Mode -notin @('Turn','Stride','Glide') -or $Baseline -or $FullTurn){throw 'Compare Even with adaptive turns only.'}
+    $flags+=' -iceEven'
+}
 if($Mode -eq 'Rooms'){
     if($Baseline -or $FullTurn -or $Cold){throw 'Rooms compares both modes in one process.'}
     $flags+=' -iceRoomStudy'
@@ -23,7 +39,7 @@ if($Mode -eq 'Rooms'){
     if($Cold -or ($Mode -eq 'Image' -and $FullTurn)){throw 'Use Cold with window runs and FullTurn with glass or window runs.'}
     if($Mode -eq 'Glass'){$flags+=' -iceSweepStudy'}
     if(Test-Path -LiteralPath $report){throw "Preserve or move the previous images from $report before starting."}
-    $flags+=' -iceProbeVectors'
+    if($Mode -eq 'Glide'){$flags+=' -iceGlide'}else{$flags+=' -iceProbeVectors'}
     $style='Hidden'
 }else{
     $flags+=' -iceWindow'
@@ -37,7 +53,7 @@ Write-Output "$flags -> $log"
 $game=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$log+'"') -WindowStyle $style -PassThru
 if(!$game.WaitForExit(100000)){throw "Timeout. Inspect PID $($game.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
-$rows | Where-Object {$_ -match '^ICE_(COVERAGE|FIXED_MOTION|STATIC_VELOCITY|MOTION|FOCUS_RANGE|WINDOW|ROUTE_STATS|GPU)'}
+$rows | Where-Object {$_ -match '^ICE_(COVERAGE|FIXED_MOTION|STATIC_VELOCITY|MOTION|SHELTERED_DRAWS|FOCUS_RANGE|WINDOW|ROUTE_STATS|GPU)'}
 if($game.ExitCode -or ($rows -match 'Exception:|ERROR: Shader|TAA is disabled') -or
    !($rows -match '^ICE_COVERAGE 1 TemporalAntiAliasing') -or
    (!$Baseline -and !($rows -match '^ICE_FIXED_MOTION [1-9][0-9]* 4 3$'))){throw "Invalid player $log"}
@@ -52,8 +68,14 @@ if($images){
     if(!($rows -match '^ICE_MOTION_OK 0$')){throw "Incomplete image run $log"}
     Move-Item -LiteralPath $report -Destination $run
     foreach($key in 'stop','arcade','shops','cafe','fork','hall'){
-        if((Get-Item -LiteralPath (Join-Path $run ($key+'.rgb'))).Length -ne 66355200 -or
-           @($rows -match "^ICE_STATIC_VELOCITY $key [0-9]+$").Count -ne 1 -or
+        if((Get-Item -LiteralPath (Join-Path $run ($key+'.rgb'))).Length -ne 66355200){throw "Short capture $key"}
+        if($Mode -eq 'Glide'){
+            $poses=@($rows -match "^ICE_GLIDE $key ")
+            if($poses.Count -ne 24){throw "Missing poses for $key"}
+            for($i=0;$i -lt 24;$i++){
+                if($poses[$i] -notmatch "^ICE_GLIDE $key $i \d+ \d+ \d+$"){throw "Out of order $key $i"}
+            }
+        }elseif(@($rows -match "^ICE_STATIC_VELOCITY $key [0-9]+$").Count -ne 1 -or
            (!$Baseline -and !($rows -match "^ICE_STATIC_VELOCITY $key 0$"))){throw "Check $key at $run"}
     }
     Write-Output "Motion frames $run"

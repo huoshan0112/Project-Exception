@@ -14,7 +14,10 @@ sealed class IceGlass
         public bool frontage, silvered, cooler, valid, reflectsFan;
         public Quaternion rotor,heading;
         public Vector3 origin;
+        public Matrix4x4 projection;
+        public bool compensated;
         public int captured;
+        public double at;
     }
 
     readonly Camera eye, mirror;
@@ -28,7 +31,12 @@ sealed class IceGlass
     readonly bool original;
 
     readonly bool streetBelt;
-    readonly bool turnBudget,studySweep;
+    readonly bool turnBudget,studySweep,glide,stagger,alwaysRefresh,roofAtDawn;
+    public int ShelteredDraws {get;private set;}
+    bool turning;
+    // Readback cost in the motion comparison must not determine virtual
+    // capture age. Live budgets use the real unscaled player clock.
+    double Now => glide?Time.frameCount/60.0:Time.unscaledTimeAsDouble;
     int previousFrame=-1;
     Quaternion lastRotation;
     float settle;
@@ -37,14 +45,16 @@ sealed class IceGlass
     bool Sweeping(){
         if(!turnBudget)return false;
         if(studySweep)return true;
-        if(!eye.enabled)return false;
+        if(!eye.enabled && !glide)return false;
         int frame=Time.frameCount;
         if(frame==previousFrame)return settle>0;
         var current=eye.transform.rotation;
-        float dt=Time.unscaledDeltaTime;
+        float dt=glide?1/60f:Time.unscaledDeltaTime;
+        turning=false;
         if(frame!=previousFrame+1 || previousFrame<0 || dt<=0 || dt>.125f)settle=0;
         else{
             float speed=Quaternion.Angle(lastRotation,current)/dt;
+            turning=speed>240;
             if(speed>(settle>0?155f:240f))settle=.085f;
             else settle=Mathf.Max(0,settle-dt);
         }
@@ -78,6 +88,11 @@ sealed class IceGlass
         side=new Material(curved);
         var args=System.Environment.GetCommandLineArgs();
         original=System.Array.IndexOf(args,"-iceReview")>=0 && System.Array.IndexOf(args,"-iceStockMirror")>=0;
+        bool review=System.Array.IndexOf(args,"-iceReview")>=0;
+        glide=review && System.Array.IndexOf(args,"-iceGlide")>=0;
+        alwaysRefresh=glide && System.Array.IndexOf(args,"-iceEveryProjection")>=0;
+        stagger=!(review && System.Array.IndexOf(args,"-iceEven")>=0);
+        roofAtDawn=JiangwanStudy.Morning && !(review && System.Array.IndexOf(args,"-iceMirrorSun")>=0);
         studySweep=System.Array.IndexOf(args,"-iceReview")>=0 &&
             System.Array.IndexOf(args,"-iceSweepStudy")>=0;
         turnBudget=JiangwanStudy.Active && !original &&
@@ -240,10 +255,12 @@ sealed class IceGlass
     // receivers are sheltered by the side walls and projecting slab.
     // Check the bottom and near end including the 16 mm capture margin.
     bool UnderRoof(Bounds bounds,Vector3 position,Light sun){
-        if(original || !sun || sun.shadowStrength<1 ||
+        if(original || !sun || (sun.shadowStrength<1 && (!roofAtDawn || sun.shadowStrength<.9f)) ||
            position.y>bounds.min.y-.02f || position.z>bounds.min.z-.02f)return false;
         var direction=sun.transform.forward;
-        return direction.y<-.5f && direction.z>0 &&
+        // At 29 degrees the full mirror still sees only sheltered
+        // receivers if the projected ray meets the slab before its edge.
+        return direction.y<-.48f && direction.z>0 &&
                (bounds.min.z+2.0f)*(-direction.y)>(3.91f-bounds.min.y)*direction.z;
     }
 
@@ -309,7 +326,7 @@ sealed class IceGlass
             if(!reflect || !GeometryUtility.TestPlanesAABB(planes,bounds))weight=0;
             s.material.SetFloat("_Reflectivity",reflect?1:0);
             s.material.SetFloat("_PlanarWeight",weight);
-            if(changed || weight<=0)s.valid=false;
+            if(changed || weight<=0 || alwaysRefresh)s.valid=false;
             if(weight<=0)continue;
             if(s.frontage || s.silvered){
                 bool distant,band=false;
@@ -357,17 +374,51 @@ sealed class IceGlass
             bool followsEye=s.frontage && s.texture==s.full;
             float tolerance=s.silvered?.014f:Mathf.Min(.108f,Mathf.Abs(distance)*(s.frontage?.035f:.059f));
             int bit=s.silvered?1:s.frontage?2:s.cooler?8:4;
-            // At distance, reuse at most one intervening frame while walking.
+            // During steady walking reuse at most one intervening frame.
             // The wall and counter window use fixed off-axis projectors.
             // A turn alone cannot expose uncaptured glass. Do not delay
             // close-ups, large steps, time changes or a newly visible pane.
             bool distantProjector=s.texture==s.far || s.texture==s.band || (s.silvered && bounds.SqrDistance(position)>9);
-            if(sweep && !followsEye && s.valid && s.texture.IsCreated() &&
-               Time.frameCount-s.captured<=(s.frontage?2:1) && Time.unscaledDeltaTime<.035f &&
-               (position-s.origin).sqrMagnitude<(s.frontage?.09f*.09f:.055f*.055f) &&
-               (!s.reflectsFan || !fan || Quaternion.Angle(fan.rotation,s.rotor)<6))continue;
+
+            if(sweep && !followsEye && s.valid && s.texture.IsCreated()){
+                // Bias competing projections onto different frames only
+                // while the view is actually spinning. A new pane, movement
+                // outside the budget or the first stationary pose wins.
+                int age=Time.frameCount-s.captured;
+                bool busy=PassMask!=0;
+                bool fast=turning && stagger && (s.frontage || (s.silvered && Mathf.Abs(distance)>2.1f));
+                float travel=s.frontage?.09f:.055f;
+                int hold=s.frontage?2:1;
+                if(fast && (busy || s.silvered)){
+                    hold=busy && s.frontage?3:2;
+                    travel=hold==3?.125f:.085f;
+                }
+                double elapsed=Now-s.at;
+                if(age<=hold && elapsed>=0 && elapsed<=(hold==1?.034:hold==2?.045:.054) &&
+                   (position-s.origin).sqrMagnitude<travel*travel &&
+                   (!s.reflectsFan || !fan || Quaternion.Angle(fan.rotation,s.rotor)<(hold==3?7.5f:6))){
+                    if(stagger && s.silvered && Mathf.Abs(distance)>2.1f &&
+                       Vector3.Dot(s.origin-bounds.center,axis)*distance>0){
+                        // Reproject the previous off-axis image from the
+                        // current reflected eye. Continue the ray towards
+                        // the fittings behind the glass, then project into
+                        // the saved view. Rotation alone requires no shift.
+                        var virtualEye=position-axis*(2*distance);
+                        // The opposite bank of tables lies about 4.4 m from the wall.
+                        float ratio=4.4f/Mathf.Abs(distance);
+                        var extend=Matrix4x4.Scale(Vector3.one*(1+ratio));
+                        extend.SetColumn(3,new Vector4(-virtualEye.x*ratio,-virtualEye.y*ratio,-virtualEye.z*ratio,1));
+                        s.material.SetMatrix("_PaneVP",s.projection*extend);
+                        s.compensated=(position-s.origin).sqrMagnitude>.000001f;
+                    }
+                    continue;
+                }
+            }
+            // Outside that budget the saved view would slide backwards
+            // on release. Refresh instead of reverting its projection.
+            if(s.compensated)s.valid=false;
             if(!original && distantProjector && s.valid && s.texture.IsCreated() &&
-               Time.frameCount==s.captured+1 && Time.unscaledDeltaTime<.025f &&
+               Time.frameCount==s.captured+1 && (glide || Time.unscaledDeltaTime<.025f) &&
                (position-s.origin).sqrMagnitude<.045f*.045f &&
                (!fan || Quaternion.Angle(fan.rotation,s.rotor)<3.5f))continue;
             if(s.valid && s.texture.IsCreated() &&
@@ -379,6 +430,7 @@ sealed class IceGlass
             PassMask|=bit;
             Pixels+=s.texture.width*s.texture.height;
             s.captured=Time.frameCount;
+            s.at=Now;
             s.origin=position;
             s.heading=eye.transform.rotation;
             var normal=axis*Mathf.Sign(distance);
@@ -400,11 +452,16 @@ sealed class IceGlass
                     clipNormal.x,clipNormal.y,clipNormal.z,-Vector3.Dot(clipPoint,clipNormal)));
             }else FramePane(bounds,position,normal,Mathf.Abs(distance));
             var matrix=mirror.projectionMatrix*mirror.worldToCameraMatrix;
+            s.projection=matrix;
+            s.compensated=false;
             s.material.SetMatrix("_PaneVP",matrix);
             if(covered){
                 float power=sun.intensity;
                 try{
-                    sun.intensity=0;
+                    // The morning key lets a small fraction through in shade.
+                    // Preserve that light for this secondary camera only.
+                    sun.intensity=power*(1-sun.shadowStrength);
+                    ShelteredDraws++;
                     mirror.Render();
                 }finally{sun.intensity=power;}
             }else mirror.Render();

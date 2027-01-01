@@ -145,7 +145,8 @@ public sealed partial class IceRoomWalk
             new Crossing(16.47f,11.08f,0,"fork",46,1),
             new Crossing(27.82f,47.46f,-3.36f,"hall",-112,-18)
         };
-        if(args.Contains("-iceSweepStudy"))stops=new[]{
+        bool glide=args.Contains("-iceGlide");
+        if(glide || args.Contains("-iceSweepStudy"))stops=new[]{
             new Crossing(-3.32f,-4.23f,0,"stop",37,1),
             new Crossing(-2.65f,-1.47f,0,"arcade",13,1),
             new Crossing(0,-2.4f,0,"shops",37,-4),
@@ -218,10 +219,16 @@ public sealed partial class IceRoomWalk
                     using(var output=File.Create(Path.Combine(dir,stop.frame+".rgb"))){
                         for(int i=0;i<24;i++){
                             float angle=i<12?0:(i-11)*.14f;
+                            if(glide){
+                                angle=i<7?8*(i+1):i<19?56-8*(i-6):-40;
+                                Walk(stop.frame=="cafe" || stop.frame=="hall"?Vector3.forward:Vector3.right,1/60f);
+                                Spin(1/60f);
+                            }
                             transform.rotation=Quaternion.Euler(stop.tilt,stop.heading+angle,0);
                             glass.Render(reflectFront);
                             cam.Render();
                             ReadDisplay(rt,rgb);
+                            if(glide)Debug.Log($"ICE_GLIDE {stop.frame} {i} {glass.PassMask} {glass.Pixels} {Time.frameCount}");
                             var bytes=rgb.GetRawTextureData();
                             output.Write(bytes,0,bytes.Length);
                             if(i==11 && args.Contains("-iceProbeVectors")){
@@ -233,6 +240,7 @@ public sealed partial class IceRoomWalk
                     }
                 }
             }
+            Debug.Log($"ICE_SHELTERED_DRAWS {glass.ShelteredDraws}");
             if(timed && !trace.Report(frame)){Application.Quit(81);yield break;}
         }
         if(!timed){

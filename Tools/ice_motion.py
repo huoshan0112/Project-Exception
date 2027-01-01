@@ -31,13 +31,31 @@ def assess(root,name,plus,minus):
     strength=np.sqrt(np.diff(l[11],axis=1).var()+np.diff(l[11],axis=0).var())
     stats=np.array([static.mean(),(static>24).mean()*100,(static>60).mean()*100,motion.mean(),(motion>16).mean()*100,(motion>40).mean()*100,edges,strength])
     return stats
+def glide_log(folder):
+    # A different frame index changes the temporal sampling pattern.
+    log=Path(str(folder)+'.log').read_text(encoding='utf-8',errors='replace').splitlines()
+    rows=[line.split() for line in log if line.startswith('ICE_GLIDE ')]
+    expected=[(view,str(i)) for view in views for i in range(24)]
+    if ('ICE_MOTION_OK 0' not in log or any(len(r)!=6 for r in rows)
+        or [(r[1],r[2]) for r in rows]!=expected):
+        raise ValueError(f'Incomplete glide route in {folder}.log')
+    passes=[bin(int(r[3])).count('1') for r in rows]
+    print(folder.name,'draws',sum(passes),'multi',sum(n>1 for n in passes),
+          'pixels',sum(int(r[4]) for r in rows))
+    return [int(r[5]) for r in rows]
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description='Read bottom-up RGB24 samples captured by review-ice-turns.ps1')
     parser.add_argument('folders',type=Path,nargs='+')
-    parser.add_argument('--glass',action='store_true',help='Compare the two Glass probes at identical poses')
+    comparison=parser.add_mutually_exclusive_group()
+    comparison.add_argument('--glass',action='store_true',help='Compare the two Glass probes at identical poses')
+    comparison.add_argument('--glide',action='store_true',help='Compare Glide probes with matching frame indices')
     args=parser.parse_args()
-    if args.glass:
-        if len(args.folders)!=2:parser.error('Glass expects FullTurn and adaptive directories.')
+    if args.glass or args.glide:
+        if len(args.folders)!=2:parser.error('Two capture folders required.')
+        if args.glide:
+            reference,run=map(glide_log,args.folders)
+            if reference!=run:parser.error('Temporal phases differ between captures.')
         for view,label in zip(views,('street','window','door','mirror','inside','counter')):
             def take(folder):
                 return np.memmap(folder/(view+'.rgb'),'u1','r',shape=(24,720,1280,3))
