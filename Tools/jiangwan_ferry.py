@@ -427,6 +427,90 @@ def fig_growth(rng):
     return branch,spray
 
 
+# The upper fig predates the paving. Its repaired oval border stops just
+# short of the retaining wall. The lower root has only a partial apron.
+# Coordinates are shared with the ground chart and stay on the right level.
+FIG_BEDS=((19.545,19.978,1.184,.846,0,21),(24.667,20.342,.823,.693,LOW,17))
+
+
+def set_fig_beds():
+    import random
+    global ZONE
+    previous=ZONE
+    rng=random.Random(1838)
+    for index,(x,y,w,d,z,count) in enumerate(FIG_BEDS):
+        ZONE='LowerMarket' if index else 'HighStreet'
+        # Broken segments at the base of the root. Each stone is less
+        # than 32 mm proud. Keep the play collision at street grade.
+        def at(a,r):
+            p=x+r*w*cos(a),y+r*d*sin(a)
+            if index:assert p[0] > 25.123-(p[1]-15.26)*1.759/5.74+.135
+            else:assert p[1]<20.857
+            return p
+        for i in range(count):
+            if i in ((3,4,8,9,10,11,16) if index else (2,14)):continue
+            a=(i+.027)*2*pi/count
+            b=(i+.978)*2*pi/count
+            r=.799+rng.uniform(-.034,.024)
+            q=1+rng.uniform(-.015,.008)
+            h=z+rng.uniform(.014,.031)
+            shape=[at(a,r),at(a,q),at(b,q),at(b,r)]
+            loft('Stone',shape,z-.014,h-.007)
+            loft('Stone',[at(a+.003,r+.009),at(a+.003,q-.011),at(b-.003,q-.011),
+                          at(b-.003,r+.009)],h-.009,[h-.003,h,h-.002,h-.001])
+        def leaf(x,y,h,a,l,width,lift,col):
+            def tip(u,v,dz):
+                return (x+u*l*cos(a)-v*width*sin(a),y+u*l*sin(a)+v*width*cos(a),h+dz)
+            if lift>.06:
+                vs=[tip(0,0,0),tip(.494,-1,lift*.684),tip(.534,0,lift*.803),
+                    tip(.482,1,lift*.734),tip(1,0,lift*.663)]
+                icoords=((.5,0),(0,.43),(.5,.43),(1,.43),(.5,1))
+                faces=[(0,1,2),(0,2,3),(1,4,2),(2,4,3)]
+            else:
+                # Curled oval leaves collect by the stone edge, with a
+                # shorter petiole and a tip that bends away from the paving.
+                bend=rng.uniform(-.39,.44)
+                vs=[tip(0,0,0)]
+                icoords=[(.5,0)]
+                faces=[(0,1,2),(0,2,3)]
+                for j,(t,rise,spread) in enumerate(((.211,.45,.723),(.518,.114,1),(.805,.32,.572))):
+                    for k in (-1,0,1):
+                        vs.append(tip(t,k*spread+bend*t**2,(rise+.309*abs(k))*lift))
+                        icoords.append((.5+k*.5*spread,t))
+                    if j:
+                        for q in (1,2):
+                            i=(j-1)*3+q
+                            faces.extend([(i,i+3,i+1),(i+1,i+3,i+4)])
+                vs.append(tip(1,bend*1.54,lift))
+                icoords.append((.5,1))
+                faces.extend(((7,10,8),(8,10,9)))
+            put('Fig_Leaf',vs,faces)
+            for u,v in icoords:
+                fig_uv['Fig_Leaf'].append((u,v))
+                fig_tint['Fig_Leaf'].append(tuple(c*(.391+.76*v) for c in col)+(1,))
+        for i in range(12 if not index else 8):
+            a=rng.choice((.21,2.645,4.33,5.84) if not index else (1.49,1.54,3.68,4.312)) + rng.uniform(-.43,.46)
+            u,v=at(a,rng.uniform(.583,.746))
+            for k in range(rng.randrange(5,12)):
+                height=rng.uniform(.069,.291)
+                leaf(u,v,z+.004,k*2.4+.81*i,rng.uniform(.104,.251),height*.069,height,
+                     rng.choice(((.091,.143,.019),(.16,.21,.035),(.208,.262,.047))))
+        for i in range(9 if not index else 5):
+            a=rng.uniform(0,2*pi)
+            radius=rng.uniform(1.061,1.491 if index else 1.996)
+            for j in range(1 if i%3==0 else 4):
+                u=x+radius*w*cos(a)+rng.uniform(-.18,.18)
+                v=y+radius*d*sin(a)+rng.uniform(-.22,.22)
+                if not index and v>20.686:continue
+                if index and u < 25.123-(v-15.26)*1.759/5.74+.277:continue
+                if ((u-x)/w)**2+((v-y)/d)**2<1.207:continue
+                leaf(u,v,z+.003,rng.uniform(-pi,pi),rng.uniform(.085,.172),rng.uniform(.019,.033),
+                     rng.uniform(.008,.034),rng.choice(((.258,.098,.014),(.161,.108,.039),
+                                  (.293,.239,.033),(.101,.134,.024))))
+    ZONE=previous
+    print('Two fig soil beds, no new collision',flush=True)
+
+
 def forecourt_fig():
     """One mature tree rooted in the old wall above the lower turning."""
     import random
@@ -439,17 +523,27 @@ def forecourt_fig():
     # The old trunk leans into the upper square. A second rooted limb
     # carries the riverward crown. Keep both existing footprints fixed.
     bend=origin+Vector((-.626,.315,3.684))
-    branch([origin,origin+Vector((-.047,.026,.466)),origin+Vector((.065,.084,1.155)),
+    branch([origin-Vector((0,0,.108)),origin+Vector((-.047,.026,.466)),origin+Vector((.065,.084,1.155)),
             origin+Vector((-.137,.184,2.208)),bend,
             bend+Vector((-.286,.42,1.314)),bend+Vector((-.765,.08,2.32))],
            [.57,.433,.367,.337,.361,.239,.044],14)
     for j in range(11):
         a=j*2.4
         ray=Vector((cos(a),sin(a),0))
-        branch([origin+.853*ray,origin+.454*ray+Vector((0,0,.378)),
+        along=Vector((-ray.y,ray.x,0))
+        reach=.823+.177*cos(a*2)-max(0,ray.y)*.052
+        turn=.118*cos(6.217*a)
+        # Buttressed flutes taper and turn before diving into the soil.
+        tip=origin+reach*ray+turn*along
+        collar=origin+.626*reach*ray+.077*along+Vector((0,0,.166+.077*sin(2.71*j)))
+        branch([tip-Vector((0,0,.072)),tip.lerp(collar,.321)+Vector((0,0,.023)),collar,
+                origin+.394*ray+Vector((-.023,.029,.547)),
                 origin+.314*ray+Vector((.06,.086,1.225)),
                 origin+Vector((-.142,.184,2.212))+ray*.288,bend+ray*.304],
-               [.077,.146,.117,.054,.032],6)
+               [.017,.073,.133+.038*sin(1.59*j),.16,.117,.054,.032],7)
+        if j%3:
+            branch([collar,collar.lerp(tip,.529)-along*.142,tip-along*.139-Vector((0,0,.031))],
+                   [.073,.046,.009],5)
     box(None,18.965,20.187,19.54,20.701,0,3.91,True)
     # Broadest growth follows the open sky along the lane. On the west,
     # leave a clear gap from the occupied upper storeys of the shops.
@@ -517,7 +611,19 @@ def forecourt_fig():
             span=.191+.056*cos(t*15+a)+.271*flare+.063*t**5
             chain.append(core(t)+Vector((span*cos(phi),span*sin(phi),0)))
             radii.append(width*(.94+.129*cos(t*9)+.62*flare+.32*t**6))
+        # Split the last span into a bent foot. End the open ring below
+        # grade so the viewer never sees a tubular cut edge.
+        toe=chain[0]
+        side=Vector((-sin(a),cos(a),0))
+        reach=Vector((cos(a)*.144,sin(a)*.111,0))
+        mid=toe+side*(.074*sin(1.2*j))+Vector((0,0,.098+.054*cos(3*j)))
+        chain[0]=toe+reach-Vector((0,0,.049))
+        radii[0]=.011
+        chain.insert(1,mid)
+        radii.insert(1,width*1.493)
         branch(chain,radii,6)
+        if j%3==1:
+            branch([mid,mid.lerp(chain[0],.424)+side*.134,chain[0]+side*.212],[width*.811,.037,.009],5)
     box(None,24.058,25.021,19.987,20.966,LOW,2.49,True)
     for j in range(8):
         # A second strand takes an independent path into the old masonry.
@@ -1806,6 +1912,7 @@ if __name__=='__main__':
     arcade_return()
     quay_trades()
     forecourt_fig()
+    set_fig_beds()
     ferry_verandah()
     clock_clearance()
     if '--portico' not in sys.argv:clock_headhouse()

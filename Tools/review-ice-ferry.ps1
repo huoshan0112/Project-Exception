@@ -86,12 +86,12 @@ if($Studio){
        !($rows -match '^ICE_PAIR freight 28[01]$') -or
        !($rows -match '^ICE_CANVAS_TIMELINE 24 4418 ') -or
        !($rows -match '^ICE_CANVAS_WALK 5 5$') -or
-       !($rows -match '^ICE_FERRY_OK 40 [1-9][0-9]+$')){
+       !($rows -match '^ICE_FERRY_OK 42 [1-9][0-9]+$')){
         throw "Check the high and low entrances in $log"
     }
     $views='approach','fork','terrace','crown','threshold','gallery','estuary','vault','bow',
            'flight','hall','chairs','ticket','wharf','bank','landing','market','clock','street','square','verandah',
-           'clerk','packing','delivery','depot','loft','eyelet','balcony','loft-clay','fork-clay','bend','homes','returns','breakfast','fruit','watch','service','terrace-clay','crown-clay','square-clay'
+           'clerk','packing','delivery','depot','loft','eyelet','balcony','loft-clay','fork-clay','bend','homes','returns','breakfast','fruit','watch','service','terrace-clay','crown-clay','square-clay','soil','stone'
 }
 Add-Type -AssemblyName System.Drawing
 $seen=@{}

@@ -718,6 +718,13 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(node.frame=="terrace"){
+                    var previous=transform.rotation;
+                    transform.rotation=Quaternion.Euler(22,-69,0);
+                    if(!Capture(cam,rt,"ferry-soil")){Application.Quit(52);yield break;}
+                    transform.rotation=previous;
+                    pics++;
+                }
                 if(node.frame=="terrace" && !VisitCanvasShop(cam,rt,ref pics)){
                     Debug.LogError($"Blocked workshop at {transform.position}");
                     Application.Quit(80);yield break;
@@ -741,6 +748,9 @@ public sealed partial class IceRoomWalk
                     transform.rotation=Quaternion.Euler(-22.75f,-4.35f,0);
                     pavement.Preview(false);
                     if(!CheckPierView(cam,rt,"street") || !Capture(cam,rt,"ferry-street")){Application.Quit(68);yield break;}
+                    transform.rotation=Quaternion.Euler(19,-115,0);
+                    if(!Capture(cam,rt,"ferry-stone")){Application.Quit(68);yield break;}
+                    pics++;
                     var lip=transform.position;
                     if(!ApproachLevel(new Vector3(27.277f,p.y,17.142f))){
                         Debug.LogError("Blocked quayside pocket");Application.Quit(69);yield break;

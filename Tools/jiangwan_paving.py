@@ -187,6 +187,39 @@ def flagstones(g, rng):
     grime = np.clip((1-light)*3+soak*.12-.12, 0, .87)
     value += uneven*3+grain*6+soak*3-19*grime
     rgb = paint((148, 139, 124), value, rust+grime*4)
+    # Both trees use the same UV scale as the surrounding paving. The
+    # root collars stay flush with the footpath. Do not bake sun direction.
+    for index,(cx,cy,rx,ry,grade,n) in enumerate(g.FIG_BEDS):
+        sel=(np.abs(u-cx)<rx*1.51)&(np.abs(v-cy)<ry*1.51)
+        a=(u[sel]-cx)/rx
+        b=(v[sel]-cy)/ry
+        angle=np.arctan2(b,a)
+        chips=grain[sel]
+        patch=uneven[sel]
+        r=np.hypot(a,b)+.012*patch+.005*chips
+        # Pointing, loose hairline cracks and old stone lifted by roots.
+        joint=np.abs(np.sin(n*.5*angle))
+        apron=-8+6*np.sin(5*angle)+8*patch+9*chips-49*np.exp(-(joint/.155)**2)
+        apron-=40*np.exp(-((r-.804)/.025)**2)+29*np.exp(-((r-1)/.025)**2)
+        soil=(r<.797+patch*.013)
+        cobbles=(r>=.797+patch*.013)&(r<1.014)
+        damp=np.clip((1.249+.047*patch-r)*3.78,0,1)
+        old=rgb[sel]
+        apron_color=paint((158,144,119),apron,patch*5)
+        earth=paint((118,92,65),16*chips+11*patch-12*(r<.531),4*chips)
+        moss=np.clip(.211+.258*patch+.217*chips-.141*index,0,.779)*damp
+        inside=np.where(soil[:,None],earth,np.where(cobbles[:,None],apron_color,old))
+        inside*=1-damp[:,None]*np.where(cobbles,.103,.359)[:,None]
+        inside=inside*(1-moss[:,None])+moss[:,None]*np.array([.063,.076,.021])
+        assert soil.sum()>1400 and cobbles.sum()>750
+        # Cracks start in a failed joint and fade out in the next course.
+        for k in ((4,8,16) if index else (0,11,15,19)):
+            t=2*pi*k/n
+            along=a*np.cos(t)+b*np.sin(t)-.939
+            sideways=b*np.cos(t)-a*np.sin(t)+.032*np.sin(along*15)+.008*chips
+            line=np.clip(1-np.abs(sideways)/.022,0,1)*np.clip(1-along*1.78,0,1)*(along>=0)
+            inside*=1-.559*line[:,None]
+        rgb[sel]=inside
     return rgb*light[:, :, None]
 
 
