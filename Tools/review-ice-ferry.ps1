@@ -14,7 +14,7 @@ $process=Start-Process -FilePath $player -ArgumentList ($flags+' -logFile "'+$lo
 if(!$process.WaitForExit(240000)){throw "Timed out, inspect PID $($process.Id) and $log"}
 $rows=Get-Content -LiteralPath $log
 $rows | Where-Object {$_ -match '^ICE_(DOOR |LOFT |PRINTS |PRINTROOM |STUDIO_|FERRY_|PIER_|HOUSE |FIG |AVENUE |COURT |CLOCKS |PLATE |CAMERA |SQUARE_|STALL_|COUNTER |TEA_|PAIR |PAVING |FREIGHT |QUAY |QUAY_WALK |CART )'}
-if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData') -or
+if($process.ExitCode -ne 0 -or ($rows -match 'Exception|Missing |Blocked |[Mm]ismatch|ERROR: Shader|CollisionMeshData|Check IceDistance bounds') -or
    !($rows -match "^ICE_CLOCKS 0 $time$") -or
    @($rows -match '^ICE_QUAY [1-9][0-9]+$').Count -ne 1 -or
    @($rows -match '^ICE_PAVING 2048 12 DXT1$').Count -ne 1 -or

@@ -1403,7 +1403,11 @@ for side in (-1,1):
         paint=['Tile','Lime','Paint'][(b+side)%3]
         trim=['Rose','Jade','Dark'][(b-side)%3]
         if studio and side<0:top=3.986
-        box(cx,offset+.27,top*.5,4.542,4.5,top,paint)
+        if studio and side>0 and b==1:
+            from jiangwan_returns import cloth_workroom
+            cloth_workroom(cx,box,bar)
+        else:
+            box(cx,offset+.27,top*.5,4.542,4.5,top,paint)
         box(cx,offset-2.126,1.621,3.971,.259,3.248,'Dark')
         box(cx,offset-2.287,3.452,4.38,.352,.755,trim)
         for z in (3.145,3.765):
@@ -1912,6 +1916,13 @@ for x in (-6.76,6.196):
 # Far limits of the sight lines, beyond the playable kerbs, are actual
 # intersecting blocks and a cross street. The original control path is unchanged.
 group='FarBlocks'
+if studio:
+    from jiangwan_returns import river_backs,north_lights
+    def north_plane(x,y,z,w,h,mat):
+        # Only the north-facing side of these opaque backed windows is seen.
+        bm=parts.setdefault(('FarBlocks',mat),bmesh.new())
+        bm.faces.new([bm.verts.new((x+u*w,y,z+v*h)) for u,v in
+                      ((-.5,-.5),(-.5,.5),(.5,.5),(.5,-.5))])
 for side in (-1,1):
     for j in range(7):
         if studio and side>0 and j==0:continue
@@ -1943,6 +1954,8 @@ for side in (-1,1):
             box(x,.23,h,2.713,4.724,.236,'Paint')
             continue
         box(x,1.058,h*.5,4.891,5.96,h,['Lime','Paint','Tile'][j%3])
+        if studio and side>0 and j<=5:
+            river_backs(j,x,h,box,north_plane)
         box(x,-2.074,1.451,4.093,.313,2.988,'Shutter')
         box(x,-2.293,3.246,4.773,.605,.551,'Jade' if j%2 else 'Rose')
         for k in range(4):
@@ -1962,6 +1975,8 @@ for side in (-1,1):
         if studio and side>0 and y>4:continue
         x=side*(39.211+3*sin(j))
         box(x,y,h*.5,8,6,h,['Tile','Lime','Paint'][j%3])
+        if studio and side>0 and j==5:
+            north_lights(x,y,h,box,north_plane,roundel)
         for k in range(7):
             if 4+k*3>h: break
             for dy in (-1.312,1.312):
