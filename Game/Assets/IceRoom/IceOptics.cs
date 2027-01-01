@@ -19,6 +19,7 @@ sealed class IceOptics
     readonly RenderPipelineAsset previousPipeline;
     public readonly int Samples;
     readonly UniversalAdditionalCameraData eye;
+    readonly bool legacyFilter;
     public bool Temporal {get; private set;}
     // Only the main eye needs screen-space occlusion, camera depth and opaque
     // colour. Keep full resolution, forward+ lighting and the same sky in mirrors.
@@ -41,11 +42,12 @@ sealed class IceOptics
             AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         if(Temporal){
             eye.taaSettings.quality=TemporalAAQuality.High;
-            eye.taaSettings.baseBlendFactor=previous?.84f:.88f;
-            eye.taaSettings.jitterScale=previous?1:.88f;
-            eye.taaSettings.varianceClampScale=previous?.83f:.90f;
-            eye.taaSettings.mipBias=previous?0:-.08f;
-            eye.taaSettings.contrastAdaptiveSharpening=previous?0:.265f;
+            bool district=JiangwanStudy.Active && !previous && !legacyFilter;
+            eye.taaSettings.baseBlendFactor=district?.92f:previous?.84f:.88f;
+            eye.taaSettings.jitterScale=district?.68f:previous?1:.88f;
+            eye.taaSettings.varianceClampScale=district?1.18f:previous?.83f:.90f;
+            eye.taaSettings.mipBias=district || previous?0:-.08f;
+            eye.taaSettings.contrastAdaptiveSharpening=district?.12f:previous?0:.265f;
             ResetEye();
         }
     }
@@ -90,6 +92,7 @@ sealed class IceOptics
         // One-shot diagnostic images change view or exposure several times per
         // frame. Their history must not be mixed. Tours use the play settings.
         bool spatial=Flag("-iceMSAA") || (Flag("-iceReview") && !Flag("-iceTour") && !Flag("-iceEdges"));
+        legacyFilter=Flag("-iceReview") && Flag("-iceOldFilter");
         Samples=1;
         if(spatial && !Flag("-iceSingleSample")){
             var descriptor=new RenderTextureDescriptor(1280,720,FrameFormat,24){msaaSamples=4};

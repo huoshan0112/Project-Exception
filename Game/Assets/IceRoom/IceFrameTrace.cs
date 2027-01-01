@@ -123,6 +123,11 @@ sealed class IceFrameTrace : IDisposable
         collections=GC.CollectionCount(0);
         clock.Restart();
     }
+    public void Pause(){RenderPipelineManager.endCameraRendering-=Rendered;}
+    public void Resume(){
+        RenderPipelineManager.endCameraRendering+=Rendered;
+        clock.Restart();
+    }
     public void Moved(int frame,int section,int draws){
         spans[frame].section=section;
         spans[frame].input=clock.Elapsed.TotalMilliseconds;

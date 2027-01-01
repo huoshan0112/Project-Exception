@@ -274,6 +274,8 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         SetNight(false);
         var args=System.Environment.GetCommandLineArgs();
         review=!Application.isEditor && args.Contains("-iceReview");
+        if(JiangwanStudy.Active && !(review && args.Contains("-iceObjectStudy")))
+            district.SetFixedMotion(rotor);
         bool testExit=review && args.Contains("-iceArrival") && !args.Contains("-iceTour");
         if(testExit && !CheckBus()){
             Debug.LogError("Blocked bus envelope");Application.Quit(30);return;
@@ -290,7 +292,9 @@ public sealed partial class IceRoomWalk : MonoBehaviour
         Application.targetFrameRate=60;
         if(review){
             Application.runInBackground=true;
-            if(testExit)StartCoroutine(ArrivalReview());
+            if(args.Contains("-iceFerry") && args.Contains("-iceTour") && args.Contains("-iceMotion"))
+                StartCoroutine(MotionStudy(args));
+            else if(testExit)StartCoroutine(ArrivalReview());
             else if(args.Contains("-iceFerry") && args.Contains("-iceStudio") && !args.Contains("-iceTour"))
                 StartCoroutine(StudioReview());
             else if(args.Contains("-iceFerry") && args.Contains("-iceTea") && !args.Contains("-iceTour"))

@@ -39,6 +39,26 @@ sealed partial class IceDistrict : IDisposable
         return 1-Mathf.SmoothStep(0,1,side*along);
     }
 
+    // These meshes have their final transforms after the district is built.
+    // Their screen motion comes entirely from the eye. Reusing object matrices
+    // here produced spurious velocities even on a stationary camera. Keep
+    // object vectors for animated meshes and all parts of each pocket door.
+    public void SetFixedMotion(Transform rotor){
+        int fixedCount=0,movingCount=0;
+        foreach(var mesh in root.parent.GetComponentsInChildren<MeshRenderer>(true)){
+            var t=mesh.transform;
+            bool animated=t.IsChildOf(rotor);
+            foreach(var door in pockets){
+                if(t.IsChildOf(door.leaf)){animated=true;break;}
+            }
+            if(animated){movingCount++;continue;}
+            if(mesh.motionVectorGenerationMode!=MotionVectorGenerationMode.Object)continue;
+            mesh.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
+            fixedCount++;
+        }
+        Debug.Log($"ICE_FIXED_MOTION {fixedCount} {movingCount} {pockets.Count}");
+    }
+
     public bool Select(Vector3 eye){
         if(ferry)SelectPier(eye);
         // The bank mesh spans the valley. Its large bounds would otherwise

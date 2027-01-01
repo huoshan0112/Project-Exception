@@ -28,6 +28,30 @@ sealed class IceGlass
     readonly bool original;
 
     readonly bool streetBelt;
+    readonly bool turnBudget,studySweep;
+    int previousFrame=-1;
+    Quaternion lastRotation;
+    float settle;
+    // Only change secondary texture density. Keep the eye, aperture,
+    // lighting and current world-space projector intact throughout a turn.
+    bool Sweeping(){
+        if(!turnBudget)return false;
+        if(studySweep)return true;
+        if(!eye.enabled)return false;
+        int frame=Time.frameCount;
+        if(frame==previousFrame)return settle>0;
+        var current=eye.transform.rotation;
+        float dt=Time.unscaledDeltaTime;
+        if(frame!=previousFrame+1 || previousFrame<0 || dt<=0 || dt>.125f)settle=0;
+        else{
+            float speed=Quaternion.Angle(lastRotation,current)/dt;
+            if(speed>(settle>0?155f:240f))settle=.085f;
+            else settle=Mathf.Max(0,settle-dt);
+        }
+        previousFrame=frame;
+        lastRotation=current;
+        return settle>0;
+    }
     Color lastSky;
     int lastMask;
     float lastFov,lastAspect;
@@ -54,6 +78,10 @@ sealed class IceGlass
         side=new Material(curved);
         var args=System.Environment.GetCommandLineArgs();
         original=System.Array.IndexOf(args,"-iceReview")>=0 && System.Array.IndexOf(args,"-iceStockMirror")>=0;
+        studySweep=System.Array.IndexOf(args,"-iceReview")>=0 &&
+            System.Array.IndexOf(args,"-iceSweepStudy")>=0;
+        turnBudget=JiangwanStudy.Active && !original &&
+            !(System.Array.IndexOf(args,"-iceReview")>=0 && System.Array.IndexOf(args,"-iceFullTurn")>=0);
         streetBelt=System.Array.IndexOf(args,"-iceLegacyFront")<0 || System.Array.IndexOf(args,"-iceReview")<0;
         bool raw=System.Array.IndexOf(args,"-iceMirror")>=0 &&
                  System.Array.IndexOf(args,"-iceMirrorRaw")>=0;
@@ -224,6 +252,7 @@ sealed class IceGlass
         detail.Select();
         PassMask=FanMask=Pixels=0;
         var viewpoint=eye.transform.position;
+        bool sweep=Sweeping() && !fullWindow;
         // In the lanes and upstairs an opaque wall or slab separates
         // the eye from the ground-floor shop glazing.
         if(District!=null && District.Select(viewpoint)){
@@ -296,6 +325,14 @@ sealed class IceGlass
                         // close approaches and the doorway on the full target.
                         float depth=streetBelt?Mathf.Abs(distance):distance;
                         band=depth>fit*(s.texture==s.full?1.07f:1);
+                        if(sweep){
+                            // Fit the complete physical window. The projector
+                            // stays valid through a yaw reversal. At a very
+                            // close approach retain the full viewport instead.
+                            float range=Mathf.Abs(distance);
+                            distant=range>minimum*(s.texture==s.far?.54f:.60f);
+                            band=range>fit*(s.texture==s.full?.49f:.44f);
+                        }
                     }
                 }else{
                     // Vertical focal length times width bounds the projected
@@ -305,7 +342,10 @@ sealed class IceGlass
                     float limit=s.texture==s.far?s.far.width:s.far.width*.88f;
                     distant=bounds.SqrDistance(position)*limit*limit>extent*extent;
                 }
-                var next=distant?s.far:band?s.band:s.full;
+                // Both wall projectors and the belt see the entire physical
+                // pane. A viewport-relative window still follows every turn.
+                var next=distant || (sweep && s.silvered && bounds.SqrDistance(position)>4)?s.far:
+                    band?s.band:s.full;
                 if(next!=s.texture){
                     s.texture=next;
                     s.material.SetTexture("_PaneReflection",next);
@@ -322,6 +362,10 @@ sealed class IceGlass
             // A turn alone cannot expose uncaptured glass. Do not delay
             // close-ups, large steps, time changes or a newly visible pane.
             bool distantProjector=s.texture==s.far || s.texture==s.band || (s.silvered && bounds.SqrDistance(position)>9);
+            if(sweep && !followsEye && s.valid && s.texture.IsCreated() &&
+               Time.frameCount-s.captured<=(s.frontage?2:1) && Time.unscaledDeltaTime<.035f &&
+               (position-s.origin).sqrMagnitude<(s.frontage?.09f*.09f:.055f*.055f) &&
+               (!s.reflectsFan || !fan || Quaternion.Angle(fan.rotation,s.rotor)<6))continue;
             if(!original && distantProjector && s.valid && s.texture.IsCreated() &&
                Time.frameCount==s.captured+1 && Time.unscaledDeltaTime<.025f &&
                (position-s.origin).sqrMagnitude<.045f*.045f &&
@@ -414,6 +458,7 @@ sealed class IceGlass
             if(s.full){s.full.Release();Object.Destroy(s.full);}
             if(s.far){s.far.Release();Object.Destroy(s.far);}
             if(s.band){s.band.Release();Object.Destroy(s.band);}
+
             Object.Destroy(s.material);
         }
     }

@@ -93,6 +93,14 @@ sealed partial class IceDistrict
                 if(r.name=="Homes_Paint")Debug.Log($"ICE_HOMES {upper.GetIndexCount(0)/3}");
                 continue;
             }
+            // Drain bars, utility lids and the street lamp struts are
+            // weathered iron. Polished kitchen chrome made the thin bars
+            // alternate between sky white and black at grazing angles.
+            if(r.name=="Pavement_Chrome" && !(Array.IndexOf(Environment.GetCommandLineArgs(),"-iceReview")>=0 &&
+                Array.IndexOf(Environment.GetCommandLineArgs(),"-iceObjectStudy")>=0)){
+                r.sharedMaterial=steel;
+                continue;
+            }
             if(r.name=="Watch_Wood"){
                 var bench=r.GetComponent<MeshFilter>().sharedMesh;
                 if(!bench.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
