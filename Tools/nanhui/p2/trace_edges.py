@@ -65,9 +65,34 @@ def check_stair(world):
         raise ValueError("Exposed lane flight has an open side")
 
 
-def trace(landing, check, limit, stair=False):
+def check_arches(verts, tris, names):
+    """A vault returns inside its tiled pier, with a visible reveal on each side."""
+    faces = tris[np.asarray(names) == "Ice"]
+    plaster = verts[faces[verts[faces[:, 0], 3] == 0], :3]
+    # Sample the ends of the spring line. The plaster used to
+    # share the same depth as the front of the glazed tile.
+    y = plaster[:, :, 1]
+    vertical = np.ptp(y, axis=1) < .0001
+    at_pier = (plaster[:, :, 0].max(axis=1) > -4.85) & (plaster[:, :, 0].min(axis=1) < -4.73)
+    at_spring = (plaster[:, :, 2].max(axis=1) > 6.55) & (plaster[:, :, 2].min(axis=1) < 6.6)
+    planes = y[vertical & at_pier & at_spring, 0]
+    failed = []
+    for i in range(6):
+        offsets = planes - (-20 + i*3.45)
+        depths = offsets[(offsets > -.01) & (offsets < .404)]
+        if (not len(depths) or depths.min() < .04 or depths.max() > .354 or
+                abs(depths.max() - depths.min() - .309) > .001):
+            failed.append(i)
+    if failed:
+        raise ValueError(f"Arcade pier faces missing or overlapping at {failed}")
+    print("six arcade reveals clear")
+
+
+def trace(landing, check, limit, stair=False, arches=False):
     report = read_capture(check)
     verts, tris, names = read_mesh(landing / "landing.bin")
+    if arches:
+        check_arches(verts, tris, names)
     world = EmbreeScene()
     mesh = TriangleMesh(world, verts[:, :3].copy(), tris)
     if stair:
@@ -101,5 +126,6 @@ if __name__ == "__main__":
     parser.add_argument("check", type=Path)
     parser.add_argument("--limit", type=int, default=4)
     parser.add_argument("--stair", action="store_true", help="Test the exposed side of the 05B lane stairs")
+    parser.add_argument("--arches", action="store_true", help="Verify the six arch returns at the ice cafe")
     args = parser.parse_args()
-    trace(args.landing, args.check, args.limit, args.stair)
+    trace(args.landing, args.check, args.limit, args.stair, args.arches)

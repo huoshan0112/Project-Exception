@@ -272,7 +272,9 @@ def arcade(data):
         box(stone,-4.94,-4.508,y-.053,y+.439,H,H+.426)
         tiled(-4.89,-4.558,y,y+.394,H+.425,H+3.55)
         box(jade,-4.96,-4.496,y-.088,y+.476,H+3.315,H+3.605)
-        vault(y)
+        # Centre the 309 mm arch in its 394 mm tiled pier. The old front
+        # faces shared a plane across the spring line on all six piers.
+        vault(y+(.394-.309)*.5)
         if i<5:lamp(-5.898,y+1.86,H+2.831)
     f.B(jade,0,18.05,.012,.092,H+3.522,H+4.076)
     f.B(cream,.02,18.02,.003,.176,H+4.079,H+4.159)

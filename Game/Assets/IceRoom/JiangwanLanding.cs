@@ -232,6 +232,10 @@ public sealed class JiangwanLanding : MonoBehaviour
         var report=new List<string>{"view,motion,pairs,samples,mean_delta,delta_gt12_pct,delta_gt32_pct"};
         var names=new HashSet<string>{"fork","bridge","counter","shore","arcade"};
         var last=new byte[w*h];
+        // Optional offline comparison of the same surface through the pan. The
+        // luma buffer is bottom-up, one byte per pixel, without presentation UI.
+        bool track=Flag("-track");
+        var poses=new List<string>{"view,index,x,y,z,rightX,rightY,rightZ,upX,upY,upZ,forwardX,forwardY,forwardZ,fov"};
         var cells=new List<string>{"view,x,y,changes_gt32"};
         int completed=0;
         foreach(string line in File.ReadAllLines(Path.Combine(dir,"frames.txt"))){
@@ -247,8 +251,11 @@ public sealed class JiangwanLanding : MonoBehaviour
                 for(int i=0;i<=20;i++){
                     if(test==1){yaw+=.025f;Look();}
                     yield return end;
-                    if(!Application.isFocused || Screen.width!=w || Screen.height!=h)
-                        throw new InvalidOperationException("Edge capture lost player focus or changed size");
+                    if(!Application.isFocused || Screen.width!=w || Screen.height!=h){
+                        Debug.LogError("Edge capture lost player focus or changed size");
+                        Application.Quit(2);
+                        yield break;
+                    }
                     frame.ReadPixels(new Rect(0,0,w,h),0,0,false);
                     var data=frame.GetRawTextureData<byte>();
                     long lit=0;
@@ -271,6 +278,14 @@ public sealed class JiangwanLanding : MonoBehaviour
                         last[j]=(byte)a;
                     }
                     if(lit<w*h)throw new InvalidDataException("Dark readback");
+                    if(track && test==1){
+                        var pose=eye.transform;
+                        string row=s[0]+","+i.ToString(CI);
+                        foreach(var v in new[]{pose.position,pose.right,pose.up,pose.forward})
+                            row+=string.Format(CI,",{0:R},{1:R},{2:R}",v.x,v.y,v.z);
+                        poses.Add(row+","+eye.fieldOfView.ToString("R",CI));
+                        File.WriteAllBytes(Path.Combine(result,s[0]+"-"+i.ToString("D2",CI)+".luma"),last);
+                    }
                 }
                 if(test==0 && Flag("-trace")){
                     var peaks=new List<KeyValuePair<int,int>>(points);
@@ -293,6 +308,7 @@ public sealed class JiangwanLanding : MonoBehaviour
             }
             completed++;
         }
+        if(track)File.WriteAllLines(Path.Combine(result,"poses.csv"),poses.ToArray());
         File.WriteAllLines(Path.Combine(result,"cells.csv"),cells.ToArray());
         File.WriteAllLines(Path.Combine(result,"glint.csv"),report.ToArray());
         Debug.Log("LANDING_DONE glint sites="+completed);
