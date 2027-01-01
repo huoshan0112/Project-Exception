@@ -1,28 +1,43 @@
 """The station approach. Food and watch repair share shade but not a counter."""
 from street import *
 def tiled(x,X,y,Y,z,Z):
-    pad(jade,x,X,y,Y,z,Z,.017)
-    for zz in np.arange(z+.17,Z-.014,.176):
-        box("77907a",x-.002,X+.002,y-.002,Y+.002,zz,zz+.0043)
-    for u in [x+.13,x+.257]:
-        box("6c8776",u,u+.005,y-.004,Y+.004,z,Z)
-    for t in [y+.14,y+.265]:box("6c8776",x-.004,X+.004,t,t+.005,z,Z)
+    # Grout is filtered in the glazed surface. No overlapping coplanar strips.
+    pad(finish("18594c",-8),x,X,y,Y,z,Z,.017)
+    for a in (z+.019,Z-.237):
+        pad(jade,x-.019,X+.019,y-.013,Y+.013,a,a+.047,.014)
 def stool(x,y,h,colour=teak):
     tube(colour,(x,y,h+.426),(x,y,h+.49),.189,16)
     for i in range(4):
         a=2*i*pi/4+.63
         tube(ink,(x+.157*cos(a),y+.157*sin(a),h),(x+.102*cos(a),y+.102*sin(a),h+.429),.017,6)
-def mug(x,y,z):
-    tube(cream,(x,y,z),(x,y,z+.102),.038,12,.049)
-    tube("734021",(x,y,z+.101),(x,y,z+.104),.042,12)
-    tube(cream,(x+.044,y,z+.031),(x+.064,y,z+.07),.012,6)
+def tea(data,x,y,z,spin=0):
+    inject(data,"Dish",(x,y,z),1.04,spin)
+    inject(data,"Cup",(x,y,z+.008),1.04,spin)
+
+def vault(y):
+    for i in range(14):
+        def rim(k):
+            a=k*pi/14
+            return (-5.971-1.26*cos(a),H+2.906+.474*sin(a))
+        x,z=rim(i);X,Z=rim(i+1)
+        # The actual arched intrados, with separate end faces.
+        face(limestone,[(x,y,z),(x,y+.309,z),(X,y+.309,Z),(X,y,Z)])
+        for v in (y,y+.309):
+            p=[(x,v,z),(X,v,Z),(X,v,H+3.574),(x,v,H+3.574)]
+            face(plaster,p if v==y else p[::-1])
+        tube(limestone,(x,y,z),(X,y,Z),.034,7)
+    for x in (-7.18,-4.966):
+        box(limestone,x-.075,x+.088,y-.042,y+.351,H+2.798,H+2.941)
+    for x in (-7.158,-7.076,-5.034):
+        tube(ink,(x,y,H+2.736),(x,min(y+3.456,-2.104),H+2.736),.018)
+        tube(zinc,(x,y,H+2.736),(x,y+.079,H+2.736),.026)
 def lamp(x,y,h):
     tube(ink,(x,y,h+.21),(x,y,H+3.59),.016)
     tube(brass,(x,y,h+.123),(x,y,h+.233),.052)
     for j in range(7):
         a=pi*j/7
         tube(shine,(x,y,h-.156*cos(a)),(x,y,h-.156*cos(a+pi/7)),.162*max(.004,sin(a)),12,.162*max(.004,sin(a+pi/7)),False)
-def kitchen():
+def kitchen(data):
     zone("Breakfast")
     box(cream,-16,-11.51,-20.2,-2.1,H,H+3.58,True)
     for y in (-20.2,-15.981,-6.93,-2.25):
@@ -39,14 +54,17 @@ def kitchen():
             tube(ink,(x+.32,y,H+.008),(x+.32,y,H+.044),.216,14,.092)
             stool(x+.32+.055*sin(j*3+i),y-.548,H)
             if (j+i)%3==0:
-                mug(x+.252,y-.097,H+.82)
-                tube(cream,(x+.472,y+.04,H+.821),(x+.472,y+.04,H+.842),.108,16,.12)
-                tube("c37430",(x+.472,y+.04,H+.841),(x+.472,y+.04,H+.881),.075,12,.063)
+                tea(data,x+.242,y-.097,H+.82,j+.272)
+                inject(data,"Plate",(x+.461,y+.052,H+.818),1.13,j*.105)
+                inject(data,"RollB",(x+.471,y+.039,H+.826),1.42,j)
+            elif j==0 and i==1:
+                inject(data,"Pot",(x+.259,y+.031,H+.818),1.24,1.12)
+                tea(data,x+.477,y-.118,H+.819,-.21)
             if (j*2+i)%5==2:
                 for k in range(4):
                     box("e3dabe",x+.079+k*.006,x+.324,y-.113,y+.156,H+.817+k*.004,H+.821+k*.004)
                 for k in range(8):
-                    box("726552",x+.114,x+.28,y-.093+.025*k,y-.088+.025*k,H+.833,H+.835)
+                    box("726552",x+.114,x+.28,y-.093+.025*k,y-.088+.025*k,H+.836,H+.839)
             if i==0:
                 box(steel,x+.024,x+.165,y+.078,y+.219,H+.817,H+.934)
                 box(cream,x+.061,x+.153,y+.115,y+.157,H+.925,H+.969)
@@ -95,15 +113,37 @@ def kitchen():
         for j in range(6):
             x=-11.24+j*.573
             box(wood,x,x+.061,y,y+.109,H,H+2.448)
-    box(steel,-8.14,-7.068,-14.67,-8.29,H,H+.91,True)
-    edge(wood,-8.184,-6.94,-14.81,-8.14,H+.901,H+1.009)
+    box(finish("24564e",-9),-8.14,-7.068,-14.67,-8.29,H,H+.91,True)
+    edge(finish("655d53",-9),-8.184,-6.94,-14.81,-8.14,H+.901,H+1.009)
+    box(zinc,-6.949,-6.929,-14.806,-8.165,H+.934,H+.987)
+    box(brass,-7.079,-7.054,-14.67,-8.294,H+.089,H+.157)
+    for y in (-14.65,-13.16,-11.63,-10.11,-8.38):
+        box(brass,-7.072,-7.05,y,y+.021,H+.149,H+.873)
+    inject(data,"Kettle",(-7.432,-8.508,H+1.015),1.083,.164)
+    inject(data,"Pot",(-7.808,-8.665,H+1.011),1.19,2.862)
+    # Extractor, perforated steel, droplets tray and folded towel.
+    for u in (-7.843,-7.407):
+        tube(zinc,(u,-11.75,H+2.385),(u,-11.75,H+3.581),.122,16)
+    edge(zinc,-7.995,-7.094,-12.956,-10.652,H+2.212,H+2.392)
+    box(steel,-7.767,-7.074,-12.926,-10.678,H+2.096,H+2.237)
+    box(finish("95a5a1",-11),-7.756,-7.061,-12.902,-10.697,H+2.072,H+2.207)
+    for y in (-12.91,-11.806,-10.704):
+        box(zinc,-7.782,-7.054,y,y+.027,H+2.064,H+2.211)
+    for z in (H+1.016,H+1.044):
+        edge(wood,-7.369,-6.995,-14.486,-14.043,z,z+.028,.006)
+    towel=finish("e5d6b5",0,.43,.244)
+    box(towel,-7.343,-6.923,-13.676,-13.368,H+1.008,H+1.022)
+    box(towel,-6.944,-6.922,-13.676,-13.368,H+.811,H+1.022)
+    for y in (-13.64,-13.413):
+        box("446060",-6.923,-6.917,y,y+.013,H+.813,H+1.024)
+        box("446060",-7.345,-6.917,y,y+.013,H+1.021,H+1.025)
     # Cutlery, takeaway slips, stacked bamboo steamers, brushed steel cooker and display.
     for y in (-13.96,-13.11,-9.18):
         tube(zinc,(-7.31,y,H+1.015),(-7.31,y,H+1.14),.084,12)
         for j in range(9):
             dx=.047*cos(2.4*j);dy=.048*sin(2.4*j)
             tube(wood,(-7.31+dx,y+dy,H+1.017),(-7.31+dx*1.48,y+dy*1.48,H+1.32+.016*j),.008,5)
-        mug(-7.243,y+.207,H+1.01)
+        tea(data,-7.243,y+.207,H+1.01,.5*y)
         for i in range(5):
             z=H+1.014+i*.031
             tube(cream,(-7.55,y+.143,z),(-7.55,y+.143,z+.076),.061,12,.116)
@@ -111,21 +151,41 @@ def kitchen():
         y=-12.71+j*.543
         for i in range(4-j):
             z=H+1.014+i*.127
-            tube("cf8a44",(-7.43,y,z),(-7.43,y,z+.116),.238,24)
+            tube(finish("dc9955",3,.47,.543),(-7.43,y,z),(-7.43,y,z+.116),.238,32)
+            for v in (.016,.04,.084):
+                tube(finish("a37439",3,.3,.753),(-7.43,y,z+v),(-7.43,y,z+v+.005),.239,32, .239,False)
             tube("8c5b36",(-7.43,y,z+.113),(-7.43,y,z+.129),.239,24)
-    tube(zinc,(-7.454,-11.51,H+1.017),(-7.454,-11.51,H+1.367),.298,24)
-    tube(zinc,(-7.454,-11.51,H+1.37),(-7.454,-11.51,H+1.401),.32,24)
+        top=H+1.014+(4-j)*.127
+        for k in range(-10,11):
+            x=k*.021
+            width=sqrt(.23**2-x*x)
+            box(finish("d8b074",3,.29,.49),-7.43+x-.01,-7.43+x+.01,y-width,y+width,top-.003,top+.012)
+        for k in (-1,1):
+            tube(wood,(-7.43,y+.034*k,top+.004),(-7.43,y+.034*k,top+.052),.009)
+        tube(wood,(-7.43,y-.039,top+.052),(-7.43,y+.039,top+.052),.009)
+    tube(zinc,(-7.454,-11.51,H+1.017),(-7.454,-11.51,H+1.367),.298,48)
+    for h in (H+1.051,H+1.342):
+        tube(zinc,(-7.454,-11.51,h),(-7.454,-11.51,h+.017),.304,40)
+    tube(ink,(-7.454,-11.51,H+1.011),(-7.454,-11.51,H+1.027),.305,40)
+    tube(zinc,(-7.454,-11.51,H+1.37),(-7.454,-11.51,H+1.401),.32,48)
+    tube(ink,(-7.454,-11.51,H+1.401),(-7.454,-11.51,H+1.458),.048,10,.061)
+    for k in (-1,1):
+        y=-11.51+k*.285
+        for x in (-7.528,-7.381):
+            tube(zinc,(x,y,H+1.249),(x,y+.114*k,H+1.283),.014)
+        tube(ink,(-7.539,y+.114*k,H+1.283),(-7.369,y+.114*k,H+1.283),.021)
     for z in (H+1.017,H+1.31,H+1.59):
         box(zinc,-7.72,-7.02,-10.94,-9.65,z,z+.023)
         if z<H+1.5:
             for j in range(4):
                 for x in (-7.515,-7.209):
                     y=-10.79+j*.31
-                    tube("e5a052",(x,y,z+.026),(x,y,z+.132),.137,10,.083)
+                    inject(data,("RollA","RollB")[j%2],(x,y,z+.024),1.995,.41+2.1*j+1.7*x)
+            box(shine,-7.128,-7.094,-10.876,-9.71,z+.254,z+.273)
     for y in (-10.96,-9.65):
-        box(glass,-7.71,-7.037,y,y+.013,H+1.03,H+1.596)
-        box(steel,-7.051,-7.024,y,y+.035,H+1.014,H+1.61)
-    box(glass,-7.047,-7.033,-10.933,-9.66,H+1.031,H+1.585)
+        box(glass,-7.71,-7.055,y+.007,y+.018,H+1.03,H+1.596)
+        box(steel,-7.067,-7.017,y-.004,y+.038,H+1.014,H+1.63)
+    box(glass,-7.047,-7.033,-10.925,-9.649,H+1.031,H+1.585)
     for y in (-14.8,-13.447,-12.11,-10.77,-9.48,-8.09):
         box(brass,-7.13,-7.053,y,y+.047,H+2.33,H+3.54)
     for h in (2.34,3.12):box(brass,-7.148,-7.037,-14.81,-8.014,H+h,H+h+.073)
@@ -141,7 +201,7 @@ def kitchen():
         for x in (-8.21,-7.144):
             tube(ink,(x,y,H),(x,y,H+.75),.047)
             stool(x,y-.562,H);stool(x,y+.562,H)
-        mug(-7.246,y,H+.806)
+        tea(data,-7.246,y,H+.806,y)
         clip(-8.62,-6.76,y-.776,y+.757,H,H+.84)
     for y in (-20.16,-19.1,-18.04,-16.98,-15.993,-15.886,-7.43,-6.99):
         box(teak,-7.51,-7.306,y,y+.091,H,H+3.58)
@@ -153,17 +213,43 @@ def kitchen():
     box(wood,-9.51,-9.32,-6.74,-2.26,H,H+3.57,True)
     f=Front(-9.32,-6.426,pi/2)
     f.window(2.02,3.49,H+.901,1.71,4,teak,brass)
-    for j in range(4):
-        y=-6.015+j*.92
-        tube(teak,(-8.99,y,H+2.17),(-8.87,y,H+2.17),.299,24)
-        tube(cream,(-8.865,y,H+2.17),(-8.849,y,H+2.17),.261,24)
-        for a in [0,j+1.56]:
-            tube(ink,(-8.837,y,H+2.17),(-8.837,y+.179*sin(a),H+2.17+.18*cos(a)),.015,5)
-        box(wood,-9.285,-8.856,y-.339,y+.339,H+1.215,H+1.264)
-    for i in (0,1,2,3,4):
-        y=-4.96+.4*i
-        box(steel,-7.64,-7.28,y,y+.28,H+1.041,H+1.13)
-        tube(brass,(-7.43,y+.143,H+1.129),(-7.43,y+.143,H+1.163),.086,13)
+    # The narrow return wall carries the repaired clocks. A repeated tray of
+    # identical dials would read as a shop display, not a working repair bench.
+    for j in range(3):
+        y=-5.34+j*.922
+        r=(.245,.307,.185)[j]
+        h=H+(2.11,2.34,2.12)[j]
+        tube([teak,brass,steel][j],(-9.17,y,h),(-9.029,y,h),r+.032,32)
+        tube("f3e2b8",(-9.032,y,h),(-9.018,y,h),r,32)
+        for k in range(12):
+            a=k*pi/6
+            tube(ink,(-9.014,y+r*.79*sin(a),h+r*.79*cos(a)),(-9.014,y+r*.94*sin(a),h+r*.94*cos(a)),r*.023,6)
+        for a,size in [(j*.37,.72),(j+1.56,.57)]:
+            tube(ink,(-9.008,y,h),(-9.008,y+r*size*sin(a),h+r*size*cos(a)),.01,6)
+        tube(brass,(-9.018,y,h),(-8.992,y,h),.021)
+    box(wood,-9.302,-8.861,-6.44,-2.784,H+1.219,H+1.278)
+    for j in range(8):
+        y=-6.296+j*.418
+        for k in range(1+j%3):
+            h=H+1.278+k*.106
+            box(["a78448","365846","884937"][j%3],-9.164,-8.92,y,y+.327,h,h+.104)
+            box(cream,-8.922,-8.914,y+.069,y+.228,h+.023,h+.079)
+    inject(data,"Alarm",(-7.314,-5.422,H+1.039),1.125,pi/2)
+    inject(data,"Alarm",(-9.014,-3.184,H+1.28),1.24,1.31)
+    edge("315849",-7.806,-7.067,-4.952,-3.817,H+1.035,H+1.052,.005)
+    for i in (0,1,2):
+        y=-4.79+.297*i
+        x=-7.258+.022*i
+        tube(teak if i else steel,(x,y,H+1.054),(x,y,H+1.081),.051,14)
+        tube(zinc,(x-.323,y,H+1.065),(x-.126,y+.028,H+1.065),.008)
+        tube(["755337","3c4d54","b0965a"][i],(x-.543,y-.014,H+1.065),(x-.323,y,H+1.065),.02)
+        for j in range(3):
+            q=x-.063-.041*j
+            tube(brass,(q,y+.092,H+1.056),(q,y+.092,H+1.071),.018,9)
+    for j in range(2):
+        y=-3.768+.216*j
+        tube("c29047",(-7.412,y,H+1.037),(-7.412,y,H+1.076),.083,16)
+        tube(cream,(-7.412,y,H+1.07),(-7.412,y,H+1.078),.069,16)
     for j in (0,1):
         y=-5.894+j*3
         tube(steel,(-7.47,y,H+1.06),(-7.59,y,H+1.77),.032)
@@ -175,7 +261,7 @@ def kitchen():
     stool(-6.452,-5.38,H)
     pot(-6.61,-2.604,H,.31)
 
-def arcade():
+def arcade(data):
     zone("Ice")
     f=Front(-4.54,-20.2,pi/2)
     for i in range(6):
@@ -183,7 +269,7 @@ def arcade():
         box(stone,-4.94,-4.508,y-.053,y+.439,H,H+.426)
         tiled(-4.89,-4.558,y,y+.394,H+.425,H+3.55)
         box(jade,-4.96,-4.496,y-.088,y+.476,H+3.315,H+3.605)
-        box(plaster,-7.41,-4.561,y-.04,y+.432,H+3.393,H+3.65)
+        vault(y)
         if i<5:lamp(-5.898,y+1.86,H+2.831)
     f.B(jade,0,18.05,.012,.092,H+3.522,H+4.076)
     f.B(cream,.02,18.02,.003,.176,H+4.079,H+4.159)
@@ -210,8 +296,57 @@ def arcade():
     apartment(r,18.86,H+3.66,2,5)
     for i in range(5):r.shop(.27+i*3.68,3.074,H+.05,i%3)
     b=Front(14.96,-23.1,pi)
-    apartment(b,26,H+3.06,1,7,False)
-    for j in range(5):b.shop(6.45+3.54*j,2.96,H+.016,2)
+    # The line of the bus lane carries through a portal in the existing south frontage.
+    apartment(b,30.96,H+4.872,1,8,False)
+    b.shop(20.271,2.92,H+.036,0)
+    b.shop(24.105,3.469,H+.019,2)
+    b.shop(6.712,2.531,H+.026,3)
+    b.B(stone,9.42,19.764,.003,.363,H+4.553,H+4.786)
+    for u in (9.42,19.42):
+        b.B(stone,u,u+.339,.051,.386,H,H+4.559)
+        b.B(steel,u-.067,u+.461,.17,.461,H+3.222,H+3.354)
+    for j in range(5):
+        y=-23.48-j*1.43
+        box(stone,-4.53,5.23,y-.103,y+.103,H+4.58,H+4.76)
+        for x in (-2.44,3.16):
+            tube(shine,(x,y,H+4.535),(x,y,H+4.586),.149,16)
+    # Beyond the playable edge, the covered road bends behind the retaining wall.
+    box(dark,-9.381,-4.544,-43,-29.781,H-.1,H+7.14)
+    box(dark,-6.118,18.411,-44.36,-42.244,H-.19,H+8.14)
+    box(stone,-4.574,-3.549,-42.417,-22.996,H-.18,H+.082)
+    box(stone,4.281,5.23,-33.6,-22.997,H-.175,H+.082)
+    box(asphalt,-3.55,4.28,-41.721,-22.99,H-.189,H+.017)
+    box(asphalt,4.28,17.349,-41.721,-33.6,H-.189,H+.017)
+    for x in (-3.298,4.101):
+        box("d8c075",x,x+.065,-39.401,-22.91,H+.017,H+.026)
+    for y in (-25.1,-28.1,-31.1,-34.1,-37.1):
+        box("dcccc0",.256,.361,y,y+1.471,H+.017,H+.023)
+    # Edge of the garden at the far side of the bend. A low kerb carries the road to the left.
+    box(asphalt,-3.553,17.351,-42.25,-41.72,H-.164,H+.014)
+    box(flood,-4.49,17.34,-42.26,-40.173,H,H+.741)
+    box(limestone,-4.53,17.34,-42.29,-40.072,H+.728,H+.806)
+    for j in range(4):
+        x=-3.328+3.711*j
+        box(brick,x,x+3.693,-42.278,-41.822,H+.715,H+5.847)
+        box(limestone,x-.021,x+3.7,-42.278,-41.604,H+5.858,H+6.111)
+        f=Front(x+3.658,-41.822,pi)
+        f.window(1.841,2.7,H+2.78,2.571,4,steel,stone,j%2==0)
+        for u in (.601,1.79,2.772):
+            foliage(x+u,-40.686,H+.799,1.303+.449*sin(j+u*4.6))
+    for j in range(8):
+        x=-3.291+j*1.039
+        box(ink,x,x+.947,-40.17,-40.115,H+.09,H+.621)
+        for h in (.081,.37):
+            beam("e9c878",(x+.559,-40.103),(x+.866,-40.106),.035,H+h,H+h+.164)
+    for x in (-3.341,-2.646,2.82,3.663):
+        tube(ink,(x,-24.577,H),(x,-24.577,H+.697),.073,10)
+        tube(cream,(x,-24.577,H+.473),(x,-24.577,H+.584),.077,10)
+    for j in range(7):
+        y=-21.316+3.05*j
+        box(teak,-17.69,-17.62,y,y+.127,H,H+3.28)
+        box(steel,-17.669,-17.607,y,y+2.994,H+2.933,H+3.081)
+    box(limestone,-17.959,-17.249,-22.989,.064,H+3.091,H+3.343)
+    apartment(Front(-17.809,-22.9,pi/2),22.931,H+3.81,1,6,False)
     apartment(Front(23,-6,pi),14.3,H+3.61,2,4,False)
     zone("Stops")
     box(asphalt,-3.55,4.28,-22.99,-6.11,H-.03,H+.017)
@@ -240,4 +375,4 @@ def arcade():
         v=H+.818+.303*j
         f.B(["217478","ca7541","2f3c63","7c7642"][j],.112,.816,.042,.054,v,v+.035)
         for i in range(6):f.B(ink,.145+i*.125,.164+i*.125,.054,.067,v-.012,v+.053)
-    kitchen()
+    kitchen(data)

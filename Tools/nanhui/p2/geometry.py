@@ -1,5 +1,6 @@
 """Metre-based mesh batches. +Y faces the river, +Z is up. No Unity dependencies."""
 from collections import defaultdict
+import daylight
 from math import sqrt,cos,sin,pi,hypot,atan2
 from pathlib import Path
 import struct,random
@@ -60,6 +61,8 @@ def face(m,pts,solid=False,uv=None,normals=None):
         for j in range(1,len(pts)-1):idx.extend((start,start+j,start+j+1))
         if k==3:continue
         normal=norm(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])))
+        if k==0 and slot not in (-4,-5) and normals is None and not clay:
+            daylight.register((sector,k),start,pts,normal)
         n.extend(normals or [normal]*len(pts))
         if uv is None:
             ax=max(range(3),key=lambda i:abs(normal[i]))
@@ -148,7 +151,7 @@ def save(folder,samples):
     occ=bake(samples)
     count=0
     with (folder/"landing.bin").open("wb") as f:
-        f.write(struct.pack("<ii",1804,len(groups)))
+        f.write(struct.pack("<ii",1805,len(groups)))
         for key,(p,n,attrs,idx) in groups.items():
             name,kind=key
             f.write(struct.pack("<i",len(name))+name.encode("ascii"))
@@ -165,5 +168,6 @@ def save(folder,samples):
                 if clay and kind==0:
                     col[:,40:43]=[196,195,185];a[:,8]=-1
                 f.write(a.tobytes())
+                f.write(daylight.light_uv[key].tobytes())
             f.write(np.asarray(idx,"<i").reshape(-1,3)[:,::-1].tobytes())
     print("Landing",len(groups),"batches",count,"triangles",samples,"sky samples")

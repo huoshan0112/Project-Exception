@@ -33,7 +33,8 @@ public sealed class JiangwanLanding : MonoBehaviour
         using(var stream=File.OpenRead(Path.Combine(dir,"coatings.bin")))
         using(var r=new BinaryReader(stream)){
             int n=r.ReadInt32(),size=r.ReadInt32();
-            if(size!=1024 || n<1 || n>20)throw new InvalidDataException();
+            if(size!=1024)throw new InvalidDataException();
+            if(n!=16)throw new InvalidDataException("Landing scan set revision");
             var rgb=new Texture2DArray(size,size,n,TextureFormat.RGBA32,true,false);
             var norm=new Texture2DArray(size,size,n,TextureFormat.RGBA32,true,true);
             foreach(var set in new[]{rgb,norm}){
@@ -58,13 +59,13 @@ public sealed class JiangwanLanding : MonoBehaviour
     }
     void LoadDistrict(){
         using(var r=new BinaryReader(File.OpenRead(Path.Combine(dir,"landing.bin")))){
-            if(r.ReadInt32()!=1804)throw new InvalidDataException("Landing mesh revision");
+            if(r.ReadInt32()!=1805)throw new InvalidDataException("Landing mesh revision");
             int total=r.ReadInt32();
             for(int k=0;k<total;k++){
                 var title=new string(r.ReadChars(r.ReadInt32()));
                 int kind=r.ReadInt32(),n=r.ReadInt32(),ni=r.ReadInt32();
                 if(n<3 || n>3000000 || ni>9000000 || ni%3!=0)throw new InvalidDataException(title);
-                var p=new Vector3[n];var normal=new Vector3[n];var uv=new Vector4[n];var tint=new Color32[n];
+                var p=new Vector3[n];var normal=new Vector3[n];var uv=new Vector4[n];var lightUV=new Vector2[n];var tint=new Color32[n];
                 for(int i=0;i<n;i++){
                     float x=r.ReadSingle(),z=r.ReadSingle(),y=r.ReadSingle();
                     p[i]=new Vector3(x,y,z);
@@ -74,13 +75,15 @@ public sealed class JiangwanLanding : MonoBehaviour
                     uv[i]=new Vector4(r.ReadSingle(),r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
                     tint[i]=new Color32(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
                 }
+                if(kind!=3)for(int i=0;i<n;i++)
+                    lightUV[i]=new Vector2(r.ReadUInt16()/65535f,r.ReadUInt16()/65535f);
                 var indices=new int[ni];
                 Buffer.BlockCopy(r.ReadBytes(ni*4),0,indices,0,ni*4);
                 var mesh=new Mesh{name=title,indexFormat=n>65534?IndexFormat.UInt32:IndexFormat.UInt16};
                 mesh.vertices=p;mesh.triangles=indices;
                 var obj=new GameObject(title);
                 if(kind==3){obj.AddComponent<MeshCollider>().sharedMesh=mesh;continue;}
-                mesh.normals=normal;mesh.SetUVs(0,uv);mesh.colors32=tint;
+                mesh.normals=normal;mesh.SetUVs(0,uv);mesh.uv2=lightUV;mesh.colors32=tint;
                 mesh.UploadMeshData(true);
                 obj.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var mr=obj.AddComponent<MeshRenderer>();
@@ -98,7 +101,7 @@ public sealed class JiangwanLanding : MonoBehaviour
     void Awake(){
         dir=Option("-landingData",Path.Combine(Application.dataPath,"..","Landing"));
         eye=GetComponent<Camera>();
-        testing=Flag("-routes") || Flag("-frames") || Flag("-measure");
+        testing=Flag("-glint") || Flag("-routes") || Flag("-frames") || Flag("-measure");
         Application.runInBackground=true;
         QualitySettings.vSyncCount=0;
         Application.targetFrameRate=Flag("-uncapped")?-1:60;
@@ -106,23 +109,25 @@ public sealed class JiangwanLanding : MonoBehaviour
         pipeline.supportsCameraOpaqueTexture=false;
         pipeline.shadowDistance=39;
         pipeline.msaaSampleCount=1;
+        // Keep the same pixel budget on larger displays. The 720p preset resolves at 900p.
+        pipeline.renderScale=Flag("-native")?1f:Mathf.Clamp(900f/Screen.height,.67f,1.25f);
         QualitySettings.renderPipeline=pipeline;
-        eye.nearClipPlane=.045f;eye.farClipPlane=600;eye.fieldOfView=68;
+        eye.nearClipPlane=.095f;eye.farClipPlane=600;eye.fieldOfView=68;
         eye.allowMSAA=false;eye.allowHDR=true;
         var extra=eye.GetUniversalAdditionalCameraData();
         extra.renderPostProcessing=true;
         extra.antialiasing=AntialiasingMode.TemporalAntiAliasing;
-        extra.taaSettings.quality=TemporalAAQuality.High;
-        extra.taaSettings.baseBlendFactor=.92f;
-        extra.taaSettings.jitterScale=.66f;
-        extra.taaSettings.varianceClampScale=1.14f;
+        extra.taaSettings.quality=TemporalAAQuality.VeryHigh;
+        extra.taaSettings.baseBlendFactor=.946f;
+        extra.taaSettings.jitterScale=.48f;
+        extra.taaSettings.varianceClampScale=1.45f;
         extra.taaSettings.mipBias=0;
-        extra.taaSettings.contrastAdaptiveSharpening=.13f;
+        extra.taaSettings.contrastAdaptiveSharpening=.075f;
         var sun=new GameObject("July morning").AddComponent<Light>();
         sun.type=LightType.Directional;
-        sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.213f,-.957f,.764f));
-        sun.intensity=2.35f;sun.color=new Color(1,.928f,.82f);
-        sun.shadows=LightShadows.Soft;sun.shadowBias=.14f;sun.shadowNormalBias=.38f;
+        sun.transform.rotation=Quaternion.LookRotation(new Vector3(.552f,-1f,.256f));
+        sun.intensity=2.64f;sun.color=new Color(1,.925f,.813f);
+        sun.shadows=LightShadows.Soft;sun.shadowBias=.19f;sun.shadowNormalBias=.45f;
         RenderSettings.sun=sun;
         var sky=new Material(Resources.Load<Shader>("LandingSky"));
         var atlas=new Texture2D(1024,1024,TextureFormat.RGBAHalf,true,true);
@@ -137,17 +142,28 @@ public sealed class JiangwanLanding : MonoBehaviour
         var fx=volume.profile;
         fx.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
         var grade=fx.Add<ColorAdjustments>();
-        grade.postExposure.Override(.39f);grade.saturation.Override(3);
+        grade.postExposure.Override(.49f);grade.saturation.Override(0);grade.contrast.Override(4);
+        var lens=fx.Add<Vignette>();
+        lens.intensity.Override(.16f);lens.smoothness.Override(.56f);
         var glow=fx.Add<Bloom>();
-        glow.intensity.Override(.09f);glow.threshold.Override(1.23f);
+        glow.intensity.Override(.17f);glow.threshold.Override(1.23f);
         LoadSurface();LoadDistrict();
-        foreach(var mat in surfaces)mat.SetTexture("_Sky",atlas);
+        var day=new Texture2D(2048,2048,TextureFormat.RGBA32,false,true);
+        day.LoadRawTextureData(File.ReadAllBytes(Path.Combine(dir,"daylight.bin")));
+        day.Apply(false,true);
+        day.wrapMode=TextureWrapMode.Clamp;
+        day.filterMode=FilterMode.Bilinear;
+        foreach(var mat in surfaces){
+            mat.SetTexture("_Sky",atlas);
+            mat.SetTexture("_Daylight",day);
+        }
         Debug.Log("LANDING_LOADED "+SystemInfo.graphicsDeviceName+" "+Screen.width+"x"+Screen.height+" tris="+triangles+" batches="+batches);
         body=new GameObject("Explorer").AddComponent<CharacterController>();
         body.height=1.75f;body.radius=.26f;body.center=Vector3.up*.875f;
         body.skinWidth=.023f;body.minMoveDistance=0;body.stepOffset=.22f;body.slopeLimit=42;
-        Spawn(new Vector3(-2.05f,3.36f,-3.56f),-7,6);
-        if(testing)StartCoroutine(Review());else Lock(true);
+        Spawn(new Vector3(-1.74f,3.36f,-1.99f),-5,7);
+        if(Flag("-glint"))StartCoroutine(InspectEdges());
+        else if(testing)StartCoroutine(Review());else Lock(true);
     }
     void Lock(bool value){
         locked=value;Cursor.visible=!value;
@@ -168,7 +184,7 @@ public sealed class JiangwanLanding : MonoBehaviour
     void Step(Vector2 input,float dt){
         vy=body.isGrounded?-3:Mathf.Max(-14,vy-dt*23);
         body.Move(new Vector3(input.x,vy,input.y)*dt);
-        if(body.transform.position.y< -3)Spawn(new Vector3(-2.05f,3.36f,-3.56f),-7,6);
+        if(body.transform.position.y< -3)Spawn(new Vector3(-1.74f,3.36f,-1.99f),-5,7);
     }
     void Update(){
         if(testing)return;
@@ -179,7 +195,7 @@ public sealed class JiangwanLanding : MonoBehaviour
         float dt=Mathf.Min(.05f,Time.unscaledDeltaTime);
         Vector2 delta=m.delta.ReadValue()*.096f;
         yaw+=delta.x;pitch=Mathf.Clamp(pitch-delta.y,-78,80);
-        if(k.rKey.wasPressedThisFrame)Spawn(new Vector3(-2.05f,3.36f,-3.56f),-7,6);
+        if(k.rKey.wasPressedThisFrame)Spawn(new Vector3(-1.74f,3.36f,-1.99f),-5,7);
         Vector2 axes=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
         Vector3 f=Quaternion.Euler(0,yaw,0)*new Vector3(axes.x,0,axes.y).normalized;
         velocity=Vector2.MoveTowards(velocity,new Vector2(f.x,f.z)*(k.leftShiftKey.isPressed?4.45f:2.6f),dt*24);
@@ -199,6 +215,82 @@ public sealed class JiangwanLanding : MonoBehaviour
             return string.Format(CI,"{0},{1},{2:F3},{3},{4:F2},{5:F2},{6:F2},{7},{8},{9:F3},{10:F3},{11:F3}",
                 section,index,ms,valid?1:0,point.x,point.z,point.y,draws,gc,cpu,gpu,present);
         }
+    }
+    // Luma changes on the real player camera. No screen reads in normal play or frame timing.
+    IEnumerator InspectEdges(){
+        var result=Option("-out",dir);
+        Directory.CreateDirectory(result);
+        int w=Screen.width,h=Screen.height;
+        var frame=new Texture2D(w,h,TextureFormat.RGB24,false,true);
+        var end=new WaitForEndOfFrame();
+        var report=new List<string>{"view,motion,pairs,samples,mean_delta,delta_gt12_pct,delta_gt32_pct"};
+        var names=new HashSet<string>{"fork","bridge","counter","shore","arcade"};
+        var last=new byte[w*h];
+        var cells=new List<string>{"view,x,y,changes_gt32"};
+        int completed=0;
+        foreach(string line in File.ReadAllLines(Path.Combine(dir,"frames.txt"))){
+            string[] s=line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);
+            if(s.Length<6 || !names.Contains(s[0]))continue;
+            Spawn(Point(s,1),Num(s[4]),Num(s[5]));
+            for(int i=0;i<32;i++)yield return end;
+            for(int test=0;test<2;test++){
+                long total=0,sum=0,over=0,large=0;
+                var points=new Dictionary<int,int>();
+                int columns=(w+31)/32;
+                var bins=new int[columns*((h+31)/32)];
+                for(int i=0;i<=20;i++){
+                    if(test==1){yaw+=.025f;Look();}
+                    yield return end;
+                    if(!Application.isFocused || Screen.width!=w || Screen.height!=h)
+                        throw new InvalidOperationException("Edge capture lost player focus or changed size");
+                    frame.ReadPixels(new Rect(0,0,w,h),0,0,false);
+                    var data=frame.GetRawTextureData<byte>();
+                    long lit=0;
+                    for(int j=0;j<w*h;j++){
+                        int a=(54*data[3*j]+183*data[3*j+1]+19*data[3*j+2])>>8;
+                        lit+=a;
+                        if(i>0){
+                            int d=Math.Abs(a-last[j]);
+                            sum+=d;total++;
+                            if(d>12)over++;
+                            if(d>32){
+                                large++;
+                                if(test==0){
+                                    bins[(h-1-j/w)/32*columns+(j%w)/32]++;
+                                    points.TryGetValue(j,out int n);
+                                    points[j]=n+1;
+                                }
+                            }
+                        }
+                        last[j]=(byte)a;
+                    }
+                    if(lit<w*h)throw new InvalidDataException("Dark readback");
+                }
+                if(test==0 && Flag("-trace")){
+                    var peaks=new List<KeyValuePair<int,int>>(points);
+                    peaks.Sort((x,y)=>y.Value.CompareTo(x.Value));
+                    var trace=new List<string>();
+                    foreach(var kv in peaks){
+                        var ray=eye.ScreenPointToRay(new Vector3(kv.Key%w+.5f,kv.Key/w+.5f,0));
+                        trace.Add(string.Format(CI,"{0},{1},{2},{3:F6},{4:F6},{5:F6},{6:F7},{7:F7},{8:F7}",
+                            kv.Key%w,h-1-kv.Key/w,kv.Value,ray.origin.x,ray.origin.z,ray.origin.y,
+                            ray.direction.x,ray.direction.z,ray.direction.y));
+                        if(trace.Count>=1024)break;
+                    }
+                    File.WriteAllLines(Path.Combine(result,s[0]+"-rays.csv"),trace);
+                }
+                if(test==0)for(int j=0;j<bins.Length;j++){
+                    if(bins[j]>0)cells.Add(string.Format(CI,"{0},{1},{2},{3}",s[0],32*(j%columns),32*(j/columns),bins[j]));
+                }
+                report.Add(string.Format(CI,"{0},{1},20,{2},{3:F5},{4:F5},{5:F5}",s[0],
+                    test==0?"still":"pan",total,(double)sum/total,100.0*over/total,100.0*large/total));
+            }
+            completed++;
+        }
+        File.WriteAllLines(Path.Combine(result,"cells.csv"),cells.ToArray());
+        File.WriteAllLines(Path.Combine(result,"glint.csv"),report.ToArray());
+        Debug.Log("LANDING_DONE glint sites="+completed);
+        Application.Quit(completed==names.Count?0:2);
     }
     IEnumerator Review(){
         string result=Option("-out",dir);

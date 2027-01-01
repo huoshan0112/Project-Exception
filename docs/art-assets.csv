@@ -86,3 +86,9 @@ JW-P1-12,江湾概念,旧码头回望,未至之日项目对话生成,docs/ice-re
 JW-P2-sky,江湾清晨天光,Kloofendal 38d Partly Cloudy PureSky,Greg Zaal / Jarod Guest,https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,复核本地2K原件并抽取上半球,是,是,无需,本地天空渐变,开发自查,仅发布重建配方
 JW-P2-street,05B可走街角,街屋轮渡与榕树,未至之日团队,Tools/nanhui/p2/district.py,2027-01-01,项目自制与CC0,docs/audit/jiangwan-p2.md,项目团队,原创米制网格与榕根并复用JW-P0登记的扫描和两件道具,是,是,按项目约定,灰模,开发自查,独立场景
 JW-P2-views,实机验收,街角与桥上回望,未至之日团队,docs/audit/jiangwan-p2.md,2027-01-01,项目自制与CC0,同批实机图及P0台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
+JW-P2B-tea_set_01,冰室茶具,tea_set_01,James Ray Cock / Jurita Burger / Rico Cilliers,https://polyhaven.com/a/tea_set_01,2027-01-01,CC0-1.0,https://polyhaven.com/license,不限,核对清单和文件后由Blender选件减面并合入场景,是,是,无需署名,自制道具,开发自查,复用入场
+JW-P2B-hamburger_buns,早餐堂面包,hamburger_buns,Alexander Shulha,https://polyhaven.com/a/hamburger_buns,2027-01-01,CC0-1.0,https://polyhaven.com/license,不限,核对清单和文件后由Blender选件减面并合入场景,是,是,无需署名,自制道具,开发自查,复用入场
+JW-P2B-vintage_electric_kettle,柜台水壶,vintage_electric_kettle,SV Garip,https://polyhaven.com/a/vintage_electric_kettle,2027-01-01,CC0-1.0,https://polyhaven.com/license,不限,核对清单和文件后由Blender选件减面并合入场景,是,是,无需署名,自制道具,开发自查,复用入场
+JW-P2B-alarm_clock_01,修表台闹钟,alarm_clock_01,James Ray Cock / Yann Kervran,https://polyhaven.com/a/alarm_clock_01,2027-01-01,CC0-1.0,https://polyhaven.com/license,不限,核对清单和文件后由Blender选件减面并合入场景,是,是,无需署名,自制道具,开发自查,复用入场
+JW-P2B-potted_plant_04,装订铺和阳台盆栽,potted_plant_04,James Ray Cock,https://polyhaven.com/a/potted_plant_04,2027-01-01,CC0-1.0,https://polyhaven.com/license,不限,核对清单和文件后由Blender选件减面并合入场景,是,是,无需署名,自制道具,开发自查,复用入场
+JW-P2B-views,05B返工定点,门洞与骑楼,未至之日团队,docs/audit/jiangwan-p2b.md,2027-01-01,项目自制与CC0,同批实机图及P0与P2B台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录

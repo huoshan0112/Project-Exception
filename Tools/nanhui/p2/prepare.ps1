@@ -4,6 +4,7 @@ param(
     [string]$Blender = '',
     [ValidateRange(0,128)][int]$Samples = 32,
     [switch]$FetchSky,
+    [switch]$FetchProps,
     [switch]$Clay,
     [switch]$Build
 )
@@ -31,6 +32,10 @@ try {
     if ((Get-FileHash $sky).Hash -ne $sha) { throw 'Unexpected sky file' }
     python "$PSScriptRoot/../library.py" --root $root
     if ($LASTEXITCODE) { throw 'Check the P0 scans first' }
+    $fetchArgs=@()
+    if ($FetchProps) { $fetchArgs+='--fetch' }
+    python "$PSScriptRoot/collection.py" --root $root @fetchArgs
+    if ($LASTEXITCODE) { throw 'Check P2 counter assets or use -FetchProps' }
     if (!(Test-Path -LiteralPath "$root/08_GameReady/CounterLite.fbx")) { throw 'Generate the P0 bay first' }
     $argsWorkshop = "--background --factory-startup --python-exit-code 1 --python ""$PSScriptRoot/workshop.py"" -- ""$root"""
     $p = Start-Process -FilePath $Blender -ArgumentList $argsWorkshop -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$work/tree.log" -RedirectStandardError "$work/tree.err"
@@ -49,7 +54,7 @@ try {
         if ($player.ExitCode) { throw "Build failed, inspect $work/build.log" }
         $dest = "$repo/Game/Builds/Jiangwan/Landing"
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
-        foreach ($item in ($manifest + @('ambient.bin','coatings.bin','landing.bin'))) {
+        foreach ($item in ($manifest + @('ambient.bin','coatings.bin','daylight.bin','landing.bin'))) {
             Copy-Item -LiteralPath "$data/$item" -Destination $dest
         }
         Write-Output "$repo/Game/Builds/Jiangwan/Jiangwan.exe"

@@ -3,6 +3,7 @@ import numpy as np
 from embreex.rtcore_scene import EmbreeScene
 from embreex.mesh_construction import TriangleMesh
 from geometry import groups
+import daylight
 
 def bake_views(folder,samples):
     sky=np.load(folder/"sky.npy")
@@ -18,13 +19,14 @@ def bake_views(folder,samples):
         if k or name.startswith("Far"):continue
         pp=np.array(p,"f"); ff=np.array(idx,"i").reshape(-1,3)
         normals=np.array(n,'f')[ff[:,0]]
-        light=np.maximum(0,(normals*[-.42,-.68,.65]).sum(axis=1))
+        light=np.maximum(0,(normals*daylight.SUN).sum(axis=1))
         paint=(np.array(t,'f')[ff[:,0],4:7]/255)**2.2
-        paint*= (.37+light*1.29)[:,None]
+        paint*= (.425+light*1.07)[:,None]
         tones.append(paint)
         position.append(pp);faces.append(ff+base);base+=len(p)
     triangles=TriangleMesh(world,np.vstack(position),np.vstack(faces))
     colors=np.vstack(tones)
+    daylight.bake(folder,world,colors,groups,samples)
     v,u=np.mgrid[0:256,0:512]
     angle=(u+.5)*np.pi/256
     h=((v+.5)/256-.5)*np.pi

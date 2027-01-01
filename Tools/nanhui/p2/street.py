@@ -36,17 +36,29 @@ def fig(data):
         tube(bark,fork,base,.022,6,.046)
     zone("Landing")
     for x in [-5.29,-4.77,-4.41,-3.88,-3.5]:
-        foliage(x,1.54+random.random()*.44,H+.163,random.uniform(.54,1.07))
+        foliage(x,1.54+random.random()*.44,H+.163,random.uniform(.41,.796))
     pad(stone,-5.95,-2.96,1.12,5.31,H,H+.14,.41,True)
     pad(finish("554535",8,.84,.75),-5.84,-3.1,1.27,5.15,H+.14,H+.165,.4)
     for x,y in [(-5.41,1.79),(-3.62,1.84),(-5.27,4.61),(-3.52,4.42)]:
         foliage(x,y,H+.16,.78)
+    for i in range(11):
+        a=2.4*i
+        foliage(-4.52+1.08*cos(a),3.261+1.381*sin(a),H+.165,.46+.23*sin(i*2.2))
+    foliage(-3.82,2.312,H+.165,1.105,("632723","872731","89432b","59262f","8a3341"))
+    foliage(-3.51,3.48,H+.165,1.056)
+    # Two rolled arm rests and wraparound end plates.
+    for y in (4.097,6.026):
+        path=[(-2.737,y,M+.61),(-2.69,y,M+.681),(-2.42,y,M+.681)]
+        path.extend([(-2.42+.086*sin(i*pi/14),y,M+.595+.086*cos(i*pi/14)) for i in range(1,8)])
+        path.append((-2.334,y,M+.43))
+        for p,q in zip(path,path[1:]):tube(ink,p,q,.022,9)
+        box(steel,-2.788,-2.295,y-.023,y+.023,M+.345,M+.401)
     for i in range(5):
         x=-2.81+i*.108
-        edge("cc8125",x,x+.101,4.03,6.09,M+.4,M+.466)
+        edge(finish("ce9029",3,.24,1.46),x,x+.101,4.03,6.09,M+.4,M+.466)
     for i in range(3):
         x=-2.728-i*.029
-        edge("e19621",x,x+.064,4.03,6.09,M+.54+i*.136,M+.661+i*.136)
+        edge(finish("efaf35",3,.29,1.71),x,x+.064,4.03,6.09,M+.54+i*.136,M+.661+i*.136)
     for y in (4.16,5.91):
         tube(ink,(-2.38,y,M),(-2.53,y,M+.409),.036)
         tube(ink,(-2.69,y,M),(-2.53,y,M+.409),.036)
@@ -61,9 +73,8 @@ def fig(data):
             box("8f897b",-2.817,-2.811,y,y+.005,M+.26*i,M+.26*(i+1))
     # Flush drain and trapped leaves at the heel of the retaining wall.
     for x,y,Y in ((-2.187,3.05,7.79),(4.83,3.19,7.92)):
-        box(ink,x,x+.116,y,Y,M+.002,M+.008)
-        for q in np.arange(y,Y-.028,.057):
-            box(zinc,x+.003,x+.114,q,q+.022,M+.007,M+.011)
+        box(finish("828b84",-10),x,x+.116,y,Y,M+.003,M+.01)
+        for u in (x-.005,x+.114):box(steel,u,u+.009,y,Y,M+.002,M+.012)
     for j in range(52):
         y=random.uniform(3.15,7.57)
         x=-2.23+random.random()**3*1.927
@@ -78,34 +89,63 @@ def fig(data):
         box(ink,-2.828,-2.79,y,y+.23,M+.56,M+.71)
         box(shine,-2.791,-2.788,y+.017,y+.21,M+.58,M+.65)
 
-def foliage(x,y,z,r):
-    # Unequal lengths, curled edges and a central fold. Keep the stem inside the soil.
-    for i in range(17):
-        a=2.4*i+random.uniform(-.18,.18)
-        reach=r*random.uniform(.38,.92)
-        up=r*random.uniform(.31,.95)*(1.26-reach/r*.57)
-        color=random.choice(["375b38","305437","56723b","758743","234231","40683f"])
-        leaf=finish(color,-4)
+def foliage(x,y,z,r,palette=None):
+    # A clump has upright, folded new leaves and broad older blades cupping outward.
+    rng=random.Random(round(x*246+y*1841+z*78))
+    cordyline=palette is not None
+    if palette is None:palette=("264629","32502a","335823","4b672a","1b4c31","6c853d")
+    for i in range(13):
+        tier=i/12
+        a=2.399*i+rng.uniform(-.36,.36)
+        d=(cos(a),sin(a),0)
+        side=(-sin(a),cos(a),0)
+        reach=r*rng.uniform(.68,1)*(.842-.67*tier)
+        rise=r*rng.uniform(.77,1.16)*(.48+.74*tier)
+        width=r*rng.uniform(.066,.113 if cordyline else .149)*(1-.49*tier)
+        pitch=rng.uniform(.36,.69)*(1-tier**1.4)
+        twist=rng.uniform(-.53,.53)
+        curve=rng.uniform(-.19,.19)
+        stem=rng.uniform(.22,.46)
+        leaf=finish(rng.choice(palette),-4)
+        root=add((x,y,z),mul(d,r*.061))
+        base=add(add(root,mul(d,reach*.278)),(0,0,rise*stem))
+        tube("5a6633" if not cordyline else "722f39",root,base,.007*r,5,.004*r,False)
+        def point(q,v):
+            along=reach*(.54*q+.26*q*q)
+            sweep=reach*curve*q*q
+            up=rise*((1-stem)*q+.824*q*(1-q)-pitch*q**2.4)
+            w=width*(.009+sin(pi*q**.812)**.772)
+            curl=(twist*(2*q-.88)+.19*sin(4.85*q+i))*v
+            fold=-.38*v*v+.095*sin(10*q+i)*abs(v)
+            c=add(base,add(mul(d,along),mul(side,sweep+v*w)))
+            return add(c,(0,0,up+w*(curl+fold)))
         prev=None
-        for k in range(7):
-            q=k/6
-            d=reach*(.058+q*q*.941)
-            height=up*(1.04*sin(q*2.05)-q*q*q*.59)
-            w=reach*(.02+.15*sin(pi*(q**1.29))**.8)
-            if k==6:w*=.15
-            center=(x+cos(a)*d,y+sin(a)*d,z+height)
-            bend=.61*cos(q*2.3+i)
-            row=[add(center,(-sin(a)*w*v,cos(a)*w*v,w*(v*bend-.33*abs(v)))) for v in (-1,0,1)]
+        steps=10 if r>.72 else 6
+        for k in range(steps+1):
+            q=k/steps
+            row=[];ns=[]
+            for v in (-1,0,1):
+                row.append(point(q,v))
+                along=sub(point(min(1,q+.027),v),point(max(0,q-.027),v))
+                across=sub(point(q,v+.01),point(q,v-.01))
+                ns.append(norm(cross(along,across)))
             if prev:
                 for j in (0,1):
                     poly=[prev[j],row[j],row[j+1],prev[j+1]]
-                    face(leaf,poly);face(leaf,poly[::-1])
-            prev=row
+                    normals=[last[j],ns[j],ns[j+1],last[j+1]]
+                    uv=[(.5*j,q-1/steps),(.5*j,q),(.5*(j+1),q),(.5*(j+1),q-1/steps)]
+                    face(leaf,poly,uv=uv,normals=normals)
+                    face(leaf,poly[::-1],uv=uv[::-1],normals=[mul(n,-1) for n in normals[::-1]])
+            prev,last=row,ns
+
 def pot(x,y,z,r=.25):
-    tube("aa5c3a",(x,y,z),(x,y,z+r*1.23),r*.7,10,r)
-    tube("cb7950",(x,y,z+r),(x,y,z+r*1.24),r*1.045,10)
-    tube("433731",(x,y,z+r*1.23),(x,y,z+r*1.27),r*.94,10)
-    foliage(x,y,z+r*1.24,r*2.6)
+    clay=finish(["a65839","825037","77735b","53615d"][abs(int(x*13+y*5))%4],0,.43,.61)
+    tube(clay,(x,y,z),(x,y,z+r*.13),r*.69,16,r*.72)
+    tube(clay,(x,y,z+r*.13),(x,y,z+r*1.03),r*.72,16,r)
+    tube(clay,(x,y,z+r),(x,y,z+r*1.24),r*1.045,16,r*1.01,False)
+    tube(clay,(x,y,z+r*1.21),(x,y,z+r*1.26),r*1.036,16,r*.97)
+    tube("392b24",(x,y,z+r*1.251),(x,y,z+r*1.271),r*.884,16)
+    foliage(x,y,z+r*1.26,r*2.43)
 
 class Front:
     """Front in local horizontal coordinates. Positive depth points into the street."""
@@ -158,7 +198,7 @@ class Front:
         b("d7d7c8",u-.42,u+.42,.085,.474,z,z+.55)
         b("bbc1b7",u-.389,u+.145,.471,.487,z+.04,z+.51)
         for j in range(12):
-            b("525d59",u-.372,u+.141,.489,.497,z+.06+.035*j,z+.075+.035*j)
+            b("525d59",u-.372,u+.141,.491,.509,z+.063+.035*j,z+.077+.035*j)
         b("316c71",u+.236,u+.39,.474,.481,z+.34,z+.41)
         self.pipe("ccbb96",u+.42,.2,z+.19,u+.61,.068,z+.08,.034)
         self.pipe("ccbb96",u+.61,.068,z+.08,u+.66,.033,z-.68,.03)
@@ -215,8 +255,8 @@ class Front:
         b(darkwood,x+w-.079,x+w+.047,.021,.412,z,z+2.63)
         b(stone,x-.12,x+w+.126,.019,.51,z,z+.11,True)
         b(None,x,x+w,.012,.377,z,z+2.59,True)
-        if kind!=1:self.awning(x-.14,w+.28,z+2.86,.77,steel if kind==0 else "885337")
-        if kind!=3:self.plant(x+.07,.611,z,.224)
+        if kind!=1:self.awning(x-.14,w+.28,z+2.86,.77,steel if kind==0 or (kind==3 and self.a==0) else "885337")
+        if kind not in (2,3):self.plant(x+.07,.611,z,.224)
         if kind in (0,1):self.plant(x+w-.04,.67,z,.19)
 
 # Original sign strokes in a 10 x 10 em, top to bottom.
@@ -262,20 +302,7 @@ def turnhouse():
     f.B(limestone,-6.45,3.52,.009,.31,12.54,12.88)
     for i in [-5.11,-2.72,.04,2.24]:
         f.window(i,1.74,10.01,2,3,steel,limestone,i==.04)
-    f.window(-4.46,2.26,4.91,1.26,4)
-    f.window(-1.08,1.83,4.92,1.28)
     f.air(-2.74,5.06);f.stack(-5.96,3.43,9.17)
-    f.B(limestone,.11,3.37,.008,.83,4.38,4.62)
-    f.B(limestone,.11,3.37,.008,.85,6.36,6.5)
-    f.window(1.77,2.96,4.67,1.68,5)
-    f.B(stone,.31,3.18,.678,.744,4.63,5.25)
-    for j in range(23):
-        for k in range(3):
-            u=.38+j*.121
-            f.B("675748",u,u+.041,.743,.753,4.73+.151*k,4.786+.151*k)
-    for u in (.234,3.22):f.B(steel,u,u+.066,.69,.767,4.53,6.428)
-    for u in (.55,1.24,2.07,2.65):f.plant(u,.45,4.62,.252)
-    for u in (.64,1.26,2.76):f.plant(u,.67,5.25,.129)
     # Habitable rooms in front of the passage. Only its last bay crosses the river gap.
     f.B(brick,-6.33,-1.91,.143,.42,6.66,9.55)
     f.B(brick,1.392,3.32,.143,.42,6.66,9.55)
@@ -289,20 +316,33 @@ def turnhouse():
     f.B(limestone,-6.27,3.36,.302,.595,6.431,6.649)
     for j in range(3):
         f.plant(2.89-j*.52,.405,6.65,.164)
-    for u in (-1.987,1.013):
-        f.B(stone,u,u+.162,.167,.306,1.67,4.34)
+    # The roughcast surround returns under the bearing course and down to the landing.
+    surround=finish("b4a690",2,.89,1.27)
+    f.B(surround,-2.804,1.102,.241,.477,4.084,4.555)
+    f.B(dark,-2.792,1.106,.33,.505,4.538,4.578)
+    f.B(limestone,-2.838,1.124,.305,.55,4.577,4.628)
+    for a,b in ((-2.806,-1.796),(1.007,1.102)):
+        f.B(surround,a,b,.016,.417,1.291,4.096)
+        f.B(dark,a-.015,b+.014,.187,.428,1.472,1.952)
+        for h in (1.95,3.087,4.031):
+            f.B("85796a",a,b,.408,.421,h,h+.009)
+    for u in (-1.808,1.009):
+        f.B(stone,u-.019,u+.027,-.553,.406,1.373,4.085)
+    for a in (-2.178,.635):
+        f.B(ink,a,a+.073,.463,.489,4.151,4.216)
+    f.B(brass,-1.74,.953,.019,.388,4.069,4.111)
+    f.B(shine,-1.359,.564,.092,.121,4.058,4.072)
+    f.B(teak,-2.563,-2.066,.416,.461,2.182,3.013)
+    f=Front(0,8.04)
     # Deep shopfront against the landing. A separate post signs the public passage.
-    f.shop(1.59,1.583,M,1)
-    f.B(teak,1.118,1.55,.224,.397,2.016,4.07)
-    sign(f,"江湾装订",1.15,.409,3.922,.35,True)
-    f.light(-2.23,.103,3.48)
-    f.light(1.347,.418,4.057)
+    f.light(-2.302,-.043,3.382)
     f.B("767665",-2.67,-2.26,.007,.038,2.24,2.96)
     f.B("dbbd83",-2.62,-2.32,.042,.047,2.58,2.89)
     for j in range(8):
         f.B("7f5035",-2.6,-2.42+.077*cos(j),.047,.05,2.604+.031*j,2.612+.031*j)
     for j in (0,1,2):
         f.B(["769a95","d5d3ac","bc7051"][j],-2.652+j*.132,-2.535+j*.132,.05,.057,2.366+.012*j,2.533+.007*j)
+    f=Front(0,8.5)
     f.B("757069",-6.28,-6.163,.009,.29,3.6,12.59)
     for y in (9.31,11.75,13.85):
         box(steel,-1.84,1.045,y-.052,y+.057,4.102,4.326)
@@ -322,17 +362,23 @@ def turnhouse():
     # Painted industrial mullions and service lights. The west door stops at the P2 boundary.
     zone("Bridge")
     for y in (8.5,10.77):
-        for x in np.linspace(-9.66,5.071,19):
+        for x in np.linspace(-9.66,7.694,22):
             if y>9 or x< -1.9 or x>1.39:
                 box(steel,x-.036,x+.036,y-.073,y+.051,6.676,9.45)
-        for a,b in ([(-9.62,-1.89),(1.39,5.04)] if y<9 else [(-9.62,5.04)]):
+        for a,b in ([(-9.62,-1.89),(1.39,7.69)] if y<9 else [(-9.62,7.69)]):
             for h in (6.69,7.15,8.96,9.365):
                 box(steel,a,b,y-.076,y+.067,h,h+.078)
             tube(brass,(a,y+(.123 if y<9 else -.119),7.69),(b,y+(.123 if y<9 else -.119),7.69),.035)
-    for x in np.arange(-9.2,5,.287):
+    for x in np.arange(-9.2,7.51,.287):
         box(wood,x,x+.147,8.58,10.704,9.394,9.427)
-    for x in (-8.6,-5.8,-3.15,-.23,2.67,4.37):
+    for x in (-8.6,-5.8,-3.15,-.23,2.67,4.37,5.96,7.207):
         box(shine,x,x+.082,9.27,10.02,9.321,9.395)
+    # Bronze floor apron and rebated opening lights read from the landing below.
+    for l,r in [(-9.571,-6.401),(3.344,7.693)]:
+        box(stone,l,r,8.287,8.525,6.389,6.691)
+        box(brass,l,r,8.241,8.313,6.382,6.433)
+        box(steel,l,r,8.323,8.492,8.56,8.607)
+        box(shine,l,r,8.578,8.617,9.226,9.263)
     f=Front(-9.6,8.19,pi/2)
     f.window(1.47,1.93,6.91,2.12,2)
     f.B("884e42",-.053,2.84,.153,.23,9.39,9.71)
@@ -348,6 +394,9 @@ def turnhouse():
     tailor.B(None,.574,1.876,.26,.834,3.47,4.6,True)
     tailor.B(ink,.816,1.584,.421,.733,4.454,4.487)
     tailor.pipe(ink,1.399,.566,4.451,1.399,.566,4.839,.097)
+    tailor.pipe(brass,1.399,.566,4.506,1.399,.566,4.531,.102)
+    tailor.pipe(brass,1.243,.566,4.79,1.278,.566,4.79,.085)
+    tailor.pipe(zinc,1.399,.566,4.788,1.584,.566,4.788,.024)
     tailor.pipe(ink,.936,.566,4.79,1.408,.566,4.79,.081)
     tailor.pipe(ink,.936,.566,4.66,.936,.566,4.837,.067)
     tailor.pipe(zinc,.936,.566,4.48,.936,.566,4.66,.009)
@@ -364,6 +413,39 @@ def turnhouse():
     tailor.light(.11,.183,5.686)
     tailor.stack(3.708,3.694,8.166)
     tailor.shop(4.26,3.03,3.975,2)
+    tailor.B(finish("36594e",-8),-.004,.168,.001,.122,H+.008,H+3.471)
+    tailor.B(finish("36594e",-8),3.313,3.627,.001,.127,H+.264,H+3.465)
+    # Threshold follows the rise. Stone packing closes the gaps under both shopfronts.
+    for a,b,h in ((.187,3.322,3.637),(4.146,7.406,3.975)):
+        tailor.B(stone,a,b,.008,.485,H-.015,h+.02,True)
+    for k in range(4):
+        a=2.128+.207*k
+        for j in range(3):
+            z=4.663+j*.03
+            tailor.B("c8b188",a,a+.103,.533,.601,z,z+.01)
+    # Cleats, cloth shelf and an enamel lamp over the sewing machine.
+    tailor.pipe(ink,1.082,.499,6.414,1.082,.499,5.72,.011)
+    tube(steel,(-9.101,1.082,5.634),(-9.101,1.082,5.776),.214,18,.038)
+    tube(shine,(-9.101,1.082,5.586),(-9.101,1.082,5.635),.076,12,.143)
+    for j in range(4):
+        x=1.177+.164*j
+        tailor.pipe(["afd4d1","8e602b","b64138","49516d"][j],x,.757,4.456,x,.757,4.526,.027)
+    for j in range(5):
+        a=.184+j*1.408
+        tailor.pipe(zinc,a,.083,6.658,a+.034,.492,6.533)
+    tailor.pipe(steel,.125,.47,6.536,7.56,.47,6.536,.048)
+    for a in (4.93,7.667):
+        tailor.plant(a,.573,H+a*.084,.276)
+    for j in range(3):
+        y=.89+3.151*j
+        x=-7.904+.22*sin(j)
+        z=H+y*.084+.008
+        # Access covers pitched with the paving.
+        for w,m,t in ((.249,steel,.001),(.214,zinc,.005),(.191,ink,.008)):
+            face(m,[(x+u*w,y+v*w,z+t+v*w*.084) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))])
+        for k in range(7):
+            d=.046*k-.137
+            tube("615c53",(x+d,y-.16,z-.005),(x+d,y+.16,z+.026),.008,5)
     apartment(tailor,8.12,6.859,2,3)
     for x,z in ((.26,3.42),(4.56,3.768),(6.92,3.979)):
         tailor.B(stone,x,x+1.12,.002,.363,z-.049,z+.148)

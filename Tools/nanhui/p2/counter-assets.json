@@ -1,0 +1,185 @@
+{
+  "tea_set_01": {
+    "slot": "03 tea service",
+    "authors": [
+      "James Ray Cock",
+      "Jurita Burger",
+      "Rico Cilliers"
+    ],
+    "source": "https://polyhaven.com/a/tea_set_01",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "tea_set_01.bin": {
+        "size": 941776,
+        "md5": "9f26672d452e5d155da484951b6277ae",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tea_set_01/tea_set_01.bin"
+      },
+      "tea_set_01.gltf": {
+        "size": 15836,
+        "md5": "157b3a5ace1f2dfd4419789ff4180c59",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tea_set_01/tea_set_01_1k.gltf"
+      },
+      "textures/tea_set_01_arm_1k.jpg": {
+        "size": 559750,
+        "md5": "119115b0c556d85ec257f480b0dc58a6",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tea_set_01/tea_set_01_arm_1k.jpg"
+      },
+      "textures/tea_set_01_diff_1k.jpg": {
+        "size": 509631,
+        "md5": "e6a77ef283da8541a67cddc2ff698830",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tea_set_01/tea_set_01_diff_1k.jpg"
+      },
+      "textures/tea_set_01_nor_gl_1k.jpg": {
+        "size": 255598,
+        "md5": "5618e35b021585a23b2e2f04faa92f9b",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tea_set_01/tea_set_01_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "hamburger_buns": {
+    "slot": "03 breakfast display rolls",
+    "authors": [
+      "Alexander Shulha"
+    ],
+    "source": "https://polyhaven.com/a/hamburger_buns",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "hamburger_buns.bin": {
+        "size": 262744,
+        "md5": "cedac3719d1d401d48bec2315e88f072",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/hamburger_buns/hamburger_buns.bin"
+      },
+      "hamburger_buns.gltf": {
+        "size": 5815,
+        "md5": "d4564495c0c9dd9e1b73843aa7a08c56",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/hamburger_buns/hamburger_buns_1k.gltf"
+      },
+      "textures/hamburger_buns_arm_1k.jpg": {
+        "size": 720509,
+        "md5": "752299b55a4facea78153d5eb6e68258",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hamburger_buns/hamburger_buns_arm_1k.jpg"
+      },
+      "textures/hamburger_buns_diff_1k.jpg": {
+        "size": 639484,
+        "md5": "18c4c9acde99062c803e746bff409824",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hamburger_buns/hamburger_buns_diff_1k.jpg"
+      },
+      "textures/hamburger_buns_nor_gl_1k.jpg": {
+        "size": 684295,
+        "md5": "89a6e1ad646005c5cfd34662b7ee7cd2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hamburger_buns/hamburger_buns_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "vintage_electric_kettle": {
+    "slot": "03 breakfast counter",
+    "authors": [
+      "SV Garip"
+    ],
+    "source": "https://polyhaven.com/a/vintage_electric_kettle",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "textures/vintage_electric_kettle_arm_1k.jpg": {
+        "size": 756927,
+        "md5": "3b2f4b53442fa5d3fac05da5c529aeb8",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_electric_kettle/vintage_electric_kettle_arm_1k.jpg"
+      },
+      "textures/vintage_electric_kettle_diff_1k.jpg": {
+        "size": 584337,
+        "md5": "758b520b36cd419442d06fa5ea2b4924",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_electric_kettle/vintage_electric_kettle_diff_1k.jpg"
+      },
+      "textures/vintage_electric_kettle_nor_gl_1k.jpg": {
+        "size": 624432,
+        "md5": "a8d86ddd33e47a4781105f66582e4b7c",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_electric_kettle/vintage_electric_kettle_nor_gl_1k.jpg"
+      },
+      "vintage_electric_kettle.bin": {
+        "size": 416612,
+        "md5": "3e817b9bd20bad65c016e5464ee03bc3",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/vintage_electric_kettle/vintage_electric_kettle.bin"
+      },
+      "vintage_electric_kettle.gltf": {
+        "size": 4801,
+        "md5": "2b916b831d913ba1785a8b08ab2f0f61",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_electric_kettle/vintage_electric_kettle_1k.gltf"
+      }
+    }
+  },
+  "alarm_clock_01": {
+    "slot": "03 watch repair bench",
+    "authors": [
+      "James Ray Cock",
+      "Yann Kervran"
+    ],
+    "source": "https://polyhaven.com/a/alarm_clock_01",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "alarm_clock_01.bin": {
+        "size": 284408,
+        "md5": "276d0e4b0863c2d5ab976abaa5ea0451",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/alarm_clock_01/alarm_clock_01.bin"
+      },
+      "alarm_clock_01.gltf": {
+        "size": 10056,
+        "md5": "8b21feb17dbc39d8dda7a9cf2b12deea",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/alarm_clock_01/alarm_clock_01_1k.gltf"
+      },
+      "textures/alarm_clock_01_arm_1k.jpg": {
+        "size": 538163,
+        "md5": "cb2b21cf42ccda7f0c5e1f82d47b85bf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/alarm_clock_01/alarm_clock_01_arm_1k.jpg"
+      },
+      "textures/alarm_clock_01_diff_1k.jpg": {
+        "size": 404998,
+        "md5": "27a85fe476bc1c0debe34b37ac824ad8",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/alarm_clock_01/alarm_clock_01_diff_1k.jpg"
+      },
+      "textures/alarm_clock_01_nor_gl_1k.jpg": {
+        "size": 420026,
+        "md5": "7cd24fe02d79a68cce132650b6ede34b",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/alarm_clock_01/alarm_clock_01_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "potted_plant_04": {
+    "slot": "05B sunroom and bookbinder",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "source": "https://polyhaven.com/a/potted_plant_04",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "potted_plant_04.bin": {
+        "size": 241800,
+        "md5": "03774ca8e28e2aa30fb26cb68d5e0093",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_04/potted_plant_04.bin"
+      },
+      "potted_plant_04.gltf": {
+        "size": 7081,
+        "md5": "077d481764145f6e5e256593aab427bb",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_04/potted_plant_04_1k.gltf"
+      },
+      "textures/potted_plant_04_arm_1k.jpg": {
+        "size": 478413,
+        "md5": "ed0030c6085bba45b6f63f3043b0b237",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_04/potted_plant_04_arm_1k.jpg"
+      },
+      "textures/potted_plant_04_diff_1k.jpg": {
+        "size": 577545,
+        "md5": "4a72fb3667fd3686ca4014f6676f59c4",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_04/potted_plant_04_diff_1k.jpg"
+      },
+      "textures/potted_plant_04_nor_gl_1k.jpg": {
+        "size": 817786,
+        "md5": "1c0b87906fd92c7b7ce5508110976474",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_04/potted_plant_04_nor_gl_1k.jpg"
+      }
+    }
+  }
+}

@@ -1,0 +1,148 @@
+"""05B. A bookbinder, private rooms in a brick shell, and the rebuilt landing corner."""
+from street import *
+
+def shop_shell(data):
+    # Keep the bearing wall on the passage side. The service door faces the bench.
+    zone("Bindery")
+    box(brick,1.05,1.568,8.5,12.465,0,4.34,True)
+    box(brick,3.16,3.31,8.5,12.465,0,4.34,True)
+    box(brick,1.05,3.31,12.465,14.4,0,4.34,True)
+    box(brick,1.568,3.16,10.995,12.465,0,M+.011,True)
+    box(wood,1.569,3.159,8.406,12.465,M-.011,M+.025,True)
+    box(plaster,1.562,3.167,8.509,12.466,4.22,4.335)
+    end=Front(1.57,12.463)
+    end.B("8a714e",0,1.58,.003,.113,M,4.18)
+    end.B(wood,-.044,1.632,.013,.272,M+.18,M+.956)
+    paper=("9a4931","99724b","e3ba7f","c0bd93","6f886c","ced1b6","4c6763","436483","eddbbd")
+    rng=random.Random(841)
+    def shelves(f,u,d,count,z,levels):
+        for j in range(levels):
+            h=z+.355*j
+            f.B(teak,u,u+.456*count,d,d+.282,h,h+.037)
+            for k in range(count):
+                a=u+k*.456
+                f.B(wood,a,a+.029,d,d+.275,h,h+.357)
+                if (j+k)%3==1:
+                    b=h+.038
+                    for q in range(rng.randint(4,7)):
+                        t=rng.uniform(.018,.039);dx=rng.uniform(.054,.118)
+                        f.B(rng.choice(paper),a+dx,a+dx+.308,d+.02,d+.251,b,b+t)
+                        f.B("dbc9ae",a+dx+.014,a+dx+.306,d+.249,d+.258,b+.004,b+t-.003)
+                        b+=t+.002
+                else:
+                    for i in range(7):
+                        x=a+.047+i*.055
+                        top=h+rng.uniform(.24,.345)
+                        e=d+rng.uniform(.21,.268)
+                        f.B(rng.choice(paper),x,x+.052,d+.031,e,h+.039,top)
+                        f.B("d6c08a",x+.006,x+.046,e,e+.004,top-.073,top-.035)
+    shelves(end,.041,.129,3,M+.976,3)
+    side=Front(3.16,12.1,-pi/2)
+    side.B("65503e",0,3.541,.003,.07,M+.151,M+2.274)
+    shelves(side,.06,.07,7,M+.544,4)
+    side.B(wood,.02,3.38,.02,.366,M,M+.552,True)
+    # Fitted counter, paper, tools and screw press. Leave a full metre in front.
+    edge(wood,1.578,2.939,9.911,10.544,M+.815,M+.899)
+    box(teak,1.633,2.914,9.984,10.495,M,M+.816,True)
+    for z in (M+.198,M+.46,M+.713):
+        for x in (1.704,2.096,2.486):
+            edge(wood,x,x+.346,9.95,10,z-.16,z+.041)
+            tube(brass,(x+.157,9.951,z-.044),(x+.157,9.906,z-.044),.023)
+    for z in (.901,1.123,1.405):edge(ink,1.721,2.096,10.033,10.328,M+z,M+z+.052)
+    for x in (1.755,2.045):tube(ink,(x,10.211,M+.936),(x,10.211,M+1.458),.022)
+    tube(zinc,(1.907,10.211,M+1.171),(1.907,10.211,M+1.599),.021)
+    tube(wood,(1.754,10.211,M+1.574),(2.058,10.211,M+1.574),.018)
+    for j in range(6):
+        t=M+.899+j*.031
+        dx=.014*cos(j)
+        box(rng.choice(paper),2.191+dx,2.519+dx,9.99,10.284,t,t+.031)
+        box(cream,2.201+dx,2.509+dx,9.986,10.007,t+.004,t+.028)
+    for j in range(3):
+        x=2.625+.094*j
+        tube(rng.choice(paper),(x,10.117,M+.9),(x,10.117,M+1.01),.039,12)
+    for y in (8.96,11.74):
+        tube(ink,(2.334,y,3.772),(2.334,y,4.231),.014)
+        tube(steel,(2.334,y,3.69),(2.334,y,3.813),.18,20,.064)
+        tube(shine,(2.334,y,3.64),(2.334,y,3.691),.077,16,.135)
+    for x in (1.58,3.116):
+        box(wood,x,x+.053,8.412,8.609,M,4.237)
+        for i in range(3):
+            u=x+(.071 if x>2 else -.071)*(i+1)
+            box(teak,u,u+.031,8.112+i*.042,8.507,M+.01,3.81)
+            box(glass,u+.011,u+.02,8.096+i*.042,8.461,M+.741,3.669)
+    for j in range(8):
+        x=1.568+.2*j
+        box(teak,x,x+.031,8.441,8.521,3.741,4.238)
+    box(glass,1.59,3.15,8.47,8.493,3.812,4.184)
+    for h in (3.76,4.176):
+        box(teak,1.53,3.222,8.399,8.55,h,h+.056)
+    front=Front(0,8.5)
+    front.awning(1.512,1.766,4.223,.647,"5e6e57")
+    front.B(teak,1.107,1.544,.114,.343,2.017,4.109)
+    sign(front,"江湾装订",1.14,.354,3.882,.367,True)
+    front.light(1.322,.388,4.079)
+    inject(data,"Aloe",(1.282,7.831,M+.008),2.04,1.41)
+    front.B(stone,1.58,3.24,.016,.38,M-.022,M+.055)
+    for j in range(3):
+        tube(zinc,(1.773,8.193+j*.068,M+.06),(3.071,8.193+j*.068,M+.06),.008,5)
+
+def flats(data):
+    zone("Lodging")
+    # Real openings. The window sits behind the outer brick face, with a second
+    # plane of shutters and a lit interior one room-depth behind the frame.
+    box(brick,-6.33,3.31,10.064,14.4,4.33,6.65,True)
+    box(brick,-6.33,3.31,8.5,10.064,4.33,4.934,True)
+    box(plaster,-6.33,3.31,8.5,10.064,6.311,6.65,True)
+    for x,X in ((-6.33,-5.621),(-3.381,-2.048),(-.117,.181),(3.12,3.31)):
+        box(brick,x,X,8.5,10.064,4.927,6.32,True)
+    f=Front(0,8.5)
+    for j,(x,X) in enumerate(((-5.622,-3.38),(-2.049,-.116),(.18,3.122))):
+        f.B("8a775e",x,X,-1.541,-1.499,4.924,6.321)
+        f.B(wood,x+.04,X-.054,-1.494,-1.133,4.931,5.283)
+        for k in range(6):
+            a=x+.147+k*.063
+            f.B("695745",a,a+.051,-1.122,-.904,5.294,5.561+.082*sin(k))
+        f.B(stone,x-.053,X+.063,-.294,.139,4.856,4.969)
+        f.B(limestone,x-.049,X+.071,-.14,.057,6.244,6.345)
+        for h in (4.969,5.987,6.206):f.B(steel,x,X,-.145,-.053,h,h+.042)
+        f.B(glass,x,X,-.148,-.14,4.988,6.212)
+        for u in np.linspace(x,X,5):f.B(steel,u-.025,u+.024,-.147,-.049,4.969,6.24)
+        # Pleated cotton, individually drawn back.
+        for side in (0,1):
+            count=(6+j*2) if side==0 else 3+j
+            for i in range(count):
+                u=(x+.017+i*.056) if side==0 else X-.073-i*.056
+                d=-.341+.041*sin(i*2.3)
+                f.B(["a69470","86a3a1","bfab8d"][j],u,u+.062,d-.052,d,4.986+.024*sin(i),6.186)
+        if j==1:
+            f.awning(x-.08,X-x+.16,6.48,.52,"536b54")
+        if j==0:
+            for u in np.arange(x+.08,X,.139):f.pipe(steel,u,.094,4.963,u,.094,6.256,.011)
+            f.B(steel,x,X,.09,.12,5.427,5.471)
+    # Sunroom over the bookbinder, a solid pierced apron and an open return.
+    f.B(limestone,.05,3.457,.024,1.305,4.354,4.564)
+    f.B(stone,.07,3.481,.028,1.338,6.377,6.568)
+    f.B(steel,.042,3.506,.021,1.393,6.544,6.618)
+    f.B(wood,.134,3.394,.034,1.195,6.314,6.37)
+    for u in (.172,1.08,1.941,2.66,3.341):
+        f.B(steel,u-.031,u+.032,1.154,1.226,4.54,6.384)
+    for x in (.172,3.341):
+        for d in (.039,.601):
+            f.B(steel,x-.033,x+.036,d,d+.047,4.542,6.368)
+        for h in (4.594,5.212,6.051,6.284):f.B(steel,x-.033,x+.036,.022,1.181,h,h+.049)
+        f.B(glass,x-.004,x+.01,.043,1.153,4.59,6.293)
+    for h in (4.594,5.212,6.051,6.284):
+        f.B(steel,.169,3.379,1.16,1.211,h,h+.049)
+    f.B(glass,1.977,3.31,1.182,1.201,4.64,6.28)
+    f.B(glass,.193,1.972,1.183,1.2,6.098,6.267)
+    for i in range(5):
+        h=4.584+i*.121
+        f.B(limestone,.157,1.977,1.119,1.203,h,h+.057)
+        if i<4:
+            for x in np.arange(.159,1.9,.109):
+                f.B(limestone,x,x+.042,1.122,1.209,h+.055,h+.125)
+    f.B(limestone,.127,1.997,1.068,1.267,5.122,5.19)
+    for u,r in ((.34,.124),(.74,.168),(1.48,.203),(1.874,.101)):f.plant(u,1.147,5.19,r)
+    inject(data,"Aloe",(2.396,7.617,4.567),2.8,-1.366)
+    f.B(teak,2.791,3.079,.061,.791,4.563,5.354)
+    f.stack(3.268,2.01,2.27)

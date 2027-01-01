@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 import argparse,struct
 
-scans="rough_plaster_03 red_brick_03 concrete_pavement_02 wood_table_worn green_metal_rust painted_concrete_02 worn_asphalt cobblestone_pavement chinese_hackberry_bark wooden_crate_01 caged_hanging_light".split()
+scans="rough_plaster_03 red_brick_03 concrete_pavement_02 wood_table_worn green_metal_rust painted_concrete_02 worn_asphalt cobblestone_pavement chinese_hackberry_bark wooden_crate_01 caged_hanging_light tea_set_01 hamburger_buns vintage_electric_kettle alarm_clock_01 potted_plant_04".split()
 
 def pack(root,out):
     def read(key,channel):

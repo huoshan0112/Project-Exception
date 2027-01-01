@@ -10,7 +10,7 @@ def floor(x,X,y,Y,h,mat=paving,lo=-.6):
         # Omit the hidden lid, with a separate top for running joints and contact shadows.
         clip(x,X,y,Y,lo,h)
         poly=[(x,y,h),(X,y,h),(X,Y,h),(x,Y,h)]
-        face(finish(mat[0],12,mat[2],mat[3]),poly)
+        face(finish(mat[0],22,mat[2],mat[3]),poly)
         base=[(u,v,lo) for u,v,_ in poly]
         face(mat,base[::-1])
         for j in range(4):
@@ -20,6 +20,20 @@ def floor(x,X,y,Y,h,mat=paving,lo=-.6):
 
 def ramp(x,X,y,Y,z,Z,m=None,base=-.44):
     prism(m,[(x,y),(X,y),(X,Y),(x,Y)],base,[z,z,Z,Z],True)
+def return_bend(path,r):
+    # A welded pipe uses the same ring at adjacent segments, including the inside radius.
+    axis=(1,0,0)
+    for j,p in enumerate(path):
+        tangent=norm(sub(path[min(len(path)-1,j+1)],path[max(0,j-1)]))
+        side=cross(tangent,axis)
+        normals=[add(mul(axis,cos(i*pi/6)),mul(side,sin(i*pi/6))) for i in range(12)]
+        ring=[add(p,mul(n,r)) for n in normals]
+        if j:
+            for k in range(12):
+                face(zinc,[last[k-1],last[k],ring[k],ring[k-1]],
+                     normals=[previous[k-1],previous[k],normals[k],normals[k-1]])
+        last,previous=ring,normals
+
 def stair(x,X,y,n,z,drop=.168,run=.30):
     Y=y+run*n
     ramp(x,X,y,Y,z,z-drop*n)
@@ -28,11 +42,23 @@ def stair(x,X,y,n,z,drop=.168,run=.30):
         a=y+run*i
         edge(stone,x,X,a,a+run+.001,top-drop-.013,top,.012)
         box(limestone,x+.008,X-.008,a+run-.025,a+run+.012,top-.048,top-.012)
-    for u in (x+.104,X-.104):
-        tube(zinc,(u,y-.21,z+.84),(u,y+n*run+.21,z-n*drop+.84),.034,10)
+    for u in (x+.127,X-.127):
+        # Bend the ends back into the post rather than leaving a cut pipe at the approach.
         for i in range(0,n+1,5):
             p=y+run*i
-            tube(zinc,(u,p,z-drop*i-.12),(u,p,z-drop*i+.842),.024)
+            v=z-drop*i
+            tube(zinc,(u,p,v-.102),(u,p,v+.88),.027,10)
+            tube(brass,(u,p,v+.007),(u,p,v+.069),.046,12)
+            if i in (0,n):
+                side=-1 if i==0 else 1
+                path=[(u,p,v+.888),(u,p+side*.124,v+.888)]
+                path.extend((u,p+side*(.124+.067*sin(k*pi/9)),v+.821+.067*cos(k*pi/9)) for k in range(1,10))
+                path.append((u,p,v+.754))
+                return_bend(path,.032)
+                tube(brass,(u,p,v+.698),(u,p,v+.728),.031,12)
+                tube(zinc,(u,p,v+.814),(u,p,v+.892),.034,12)
+        tube(zinc,(u,y,z+.888),(u,Y,z-n*drop+.888),.033,12)
+        if n>10:tube(steel,(u,y,z+.47),(u,Y,z-n*drop+.47),.021,9)
 def rail(a,b,h,solid=True):
     length=hypot(b[0]-a[0],b[1]-a[1])
     for i in range(int(length/1.45)+2):
@@ -50,9 +76,10 @@ def section():
     zone("Fork")
     stair(-2.86,2.88,0,10,H)
     floor(-2.86,7.8,3,8,M)
-    box(stone,5.08,5.19,3.01,10.853,H-1.74,H-.23,True)
+    box(stone,5.116,5.19,3.042,10.821,M-.019,3.032,True)
     floor(-2.86,-1.85,8,11,M)
-    floor(1.05,7.8,8,11,M)
+    floor(1.081,7.8,8,11,M)
+    floor(1.05,1.081,8,8.495,M)
     stair(-1.85,1.05,8,10,M)
     stair(3.31,7.8,11,10,M)
     floor(-1.85,1.05,11,14.4,0)
@@ -63,7 +90,10 @@ def section():
     floor(2.88,7.8,0,3,H)
     # 2.4 m low tunnel, walls carry the brick dwelling independently of the bridge.
     for left,right,base in [(-6.33,-1.85,0),(1.05,3.31,0),(-1.85,1.05,4.32)]:
-        box(brick,left,right,8.5,14.4,base,U-.07,True)
+        if geometry.clay:
+            box(brick,left,right,8.5,14.4,base,U-.07,True)
+        elif left<0:
+            box(brick,left,right,8.5,14.4,base,4.333,True)
     box(brick,-6.33,3.31,10.81,14.4,U-.07,12.67,True)
     box(brick,-6.33,3.31,8.5,10.81,9.48,12.67,True)
     box(plaster,-2.04,1.23,8.32,8.54,4.16,4.62,True)
@@ -87,7 +117,11 @@ def section():
     box(plaster,-18,-9.6,.06,8.17,H,13.04,True)
     box(finish("b9c0ae",5,.18,3),-17,-9.6,8.17,18.5,0,14.68,True)
     prism(stone,[(-6.35,0),(-6.13,0),(-6.13,10),(-6.35,10)],H,[H+.09,H+.09,4.4,4.4],True)
-    prism(limestone,[(-6.37,0),(-6.1,0),(-6.1,10),(-6.37,10)],H+.041,[H+.116,H+.116,4.456,4.456])
+    # Keep the curb cap at a constant depth along the slope, including its exposed end.
+    a=[(-6.372,-.019,H+.116),(-6.102,-.019,H+.116),(-6.102,10.024,4.456),(-6.372,10.024,4.456)]
+    b=[(x,y,z-.058) for x,y,z in a]
+    face(limestone,a);face(limestone,b[::-1])
+    for i in range(4):face(limestone,[b[i-1],b[i],a[i],a[i-1]])
     floor(-18,-9.6,18.5,20,0)
     floor(-6.35,7.8,14.4,20,0)
     # Quay low lane, river wall. No public path depends on a turnstile.
@@ -137,9 +171,9 @@ def section():
     # Bridge reach over the court. Store landing is on the west, separated from the flats.
     zone("Concourse")
     floor(-9.84,5.045,8.52,10.77,U,steel,6.405)
-    box(glass,-9.63,5.09,10.77,10.8,U,U+2.72,True)
+    box(glass,-9.63,7.714,10.77,10.8,U,U+2.72,True)
     # Standing bay. Recess the jambs so the bench is visible through the lower pane.
-    for l,r in ((-9.63,-1.89),(1.39,5.09)):
+    for l,r in ((-9.63,-1.89),(1.39,7.714)):
         box(glass,l,r,8.5,8.53,U,U+2.72,True)
     floor(-1.9,1.39,7.81,8.52,U,steel,6.405)
     for x in (-1.91,1.366):
@@ -150,7 +184,7 @@ def section():
         box(steel,-1.89,1.391,7.766,7.92,h,h+.078)
     tube(brass,(-1.89,7.89,7.811),(1.39,7.89,7.811),.034)
     clip(-9.68,-9.54,8.5,10.85,U,U+2.8)
-    box(steel,-9.76,5.07,8.42,10.86,U+2.71,U+2.84)
+    box(steel,-9.76,7.766,8.42,10.86,U+2.71,U+2.84)
     # Upper public stair leads onto the bridge independently from staff rooms.
     ramp(9.45,12.03,-3.04,2.96,H,U,None,3.13)
     for i in range(20):
@@ -165,9 +199,9 @@ def section():
     rail((9.42,-3.06),(9.42,2.94),U)
     rail((12.07,-3.06),(12.07,2.94),U)
     rail((5.14,-3.43),(22.8,-3.43),U)
-    rail((5.14,10.91),(22.85,10.91),U)
+    rail((7.74,10.91),(22.85,10.91),U)
     rail((5.14,-3.4),(5.14,8.42),U)
-    rail((5.14,10.77),(5.14,10.91),U)
+
     rail((22.763,-3.46),(22.763,10.9),U)
     # Ice cafe frontage and station
     zone("Arcade")
@@ -177,7 +211,15 @@ def section():
         y=-20+j*3.45
         box(jade if geometry.clay else None,-4.9,-4.56,y,y+.39,H,H+3.595,True)
     box(plaster,8.6,23,-25,-6,H,14.23,True)
-    box(plaster,-18,23,-25,-23.1,H,11.71,True)
+    if geometry.clay:
+        box(plaster,-18,23,-25,-23.1,H,11.71,True)
+    else:
+        box(plaster,-18,-4.53,-29.81,-23.1,H,11.71,True)
+        box(plaster,5.23,8.606,-29.81,-23.1,H,11.71,True)
+        box(plaster,-4.53,5.23,-29.81,-23.1,H+4.763,11.71,True)
+        floor(-18,-9.6,0,.061,H)
+        box(steel,-17.86,-17.68,-22.96,.071,H,6.444,True)
+        box(plaster,-20.47,-17.818,-23.04,.081,6.438,12.271,True)
 
 if __name__=="__main__":
     arg=argparse.ArgumentParser()
@@ -191,11 +233,17 @@ if __name__=="__main__":
         import ferry
         data=np.load(a.out/"workshop.npz")
         street.finish_street(data)
+        import turning
+        turning.shop_shell(data)
+        turning.flats(data)
         ferry.terminal(data)
         import river
         river.shore(data)
         import arcade
-        arcade.arcade()
+        arcade.arcade(data)
+        import quayside
+        quayside.port()
+        quayside.arcade_side()
     from indirect import bake_views
     bake_views(a.out,a.samples)
     save(a.out,a.samples)

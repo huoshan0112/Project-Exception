@@ -1,6 +1,7 @@
 Shader "Nanhui/Landing" {
 Properties {
     _Sky ("Environment",2D)="gray" {}
+    _Daylight ("Static indirect and sun",2D)="white" {}
     _Coat ("Colour",2DArray)="" {}
     _Relief ("Normal and roughness",2DArray)="" {}
     _Class ("Surface",Float)=0
@@ -25,19 +26,20 @@ SubShader {
     #pragma multi_compile_fragment _ _SHADOWS_SOFT
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+    TEXTURE2D(_Daylight); SAMPLER(sampler_Daylight);
     TEXTURE2D(_Sky); SAMPLER(sampler_Sky);
     TEXTURE2D_ARRAY(_Coat); SAMPLER(sampler_Coat);
     TEXTURE2D_ARRAY(_Relief); SAMPLER(sampler_Relief);
     CBUFFER_START(UnityPerMaterial)
     float _Class;
     CBUFFER_END
-    struct In {float4 p:POSITION;float3 n:NORMAL;float4 tex:TEXCOORD0;half4 paint:COLOR;};
-    struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;half3 n:TEXCOORD1;float4 uv:TEXCOORD2;half4 paint:COLOR;};
+    struct In {float4 p:POSITION;float3 n:NORMAL;float4 tex:TEXCOORD0;float2 day:TEXCOORD1;half4 paint:COLOR;};
+    struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;half3 n:TEXCOORD1;float4 uv:TEXCOORD2;float2 day:TEXCOORD3;half4 paint:COLOR;};
     V vert(In i){
         V o;
         o.world=TransformObjectToWorld(i.p.xyz);
         o.n=TransformObjectToWorldNormal(i.n);
-        o.uv=i.tex;o.paint=i.paint;o.pos=TransformWorldToHClip(o.world);
+        o.uv=i.tex;o.day=i.day;o.paint=i.paint;o.pos=TransformWorldToHClip(o.world);
         return o;
     }
     float hash(float2 p){
@@ -52,9 +54,10 @@ SubShader {
     }
     float3 probe(float3 r,float3 p){
         float2 polar=float2(atan2(r.x,r.z)*.159155,asin(clamp(r.y,-1.,1.))*.31831+.5);
-        float band=(p.z< -2?1:p.z>12?2:0);
-        float2 st=float2(polar.x*.5+.5,(band+clamp(polar.y,.024,.976))*.25);
-        return SAMPLE_TEXTURE2D_LOD(_Sky,sampler_Sky,st,1.1).rgb;
+        float2 st=float2(polar.x*.5+.5,clamp(polar.y,.024,.976)*.25);
+        float3 home=SAMPLE_TEXTURE2D_LOD(_Sky,sampler_Sky,st,.62).rgb;
+        float3 other=SAMPLE_TEXTURE2D_LOD(_Sky,sampler_Sky,st+float2(0,p.z>6?.5:.25),.62).rgb;
+        return lerp(home,other,max(1-smoothstep(-4.,-.5,p.z),smoothstep(10.,14.,p.z)));
     }
     // Four walkable heights share the unused alpha of the reflection atlas.
     float groundAO(float3 p){
@@ -68,7 +71,7 @@ SubShader {
         float dist=length(_WorldSpaceCameraPos-p);
         float2 uv=i.uv.xy;
         int id=round(i.uv.z);
-        bool pavement=id==12;
+        bool pavement=id==22;
         if(pavement)id=2;
         float3 albedo=SRGBToLinear(i.paint.rgb);
         float ao=i.paint.a;
@@ -84,7 +87,7 @@ SubShader {
             float3 b=u*du.y+v*dv.y;
             float s=rsqrt(max(max(dot(t,t),dot(b,b)),1.e-14));
             float2 slope=(tex.xy*2-1);
-            N=normalize(N+(.56*strength*s)*(slope.x*t+slope.y*b));
+            N=normalize(N+(.82*strength*s)*(slope.x*t+slope.y*b));
             albedo*=lerp(1,col*(id>=9?1:2.35),strength);
             rough=lerp(.54,tex.a,.8);
         }
@@ -99,7 +102,7 @@ SubShader {
             ao=groundAO(p);
         }
         if(id==6)albedo=max(albedo,float3(.071,.076,.078)*.65+albedo*.625);
-        if(id==8)albedo*=1.75;
+        if(id==8)albedo*=2.17;
         if(id==-2)rough=.26;
         if(id==-3)rough=.34;
         Light sun=GetMainLight(TransformWorldToShadowCoord(p));
@@ -110,24 +113,84 @@ SubShader {
         float fresnel=pow(1-saturate(dot(N,Vdir)),4);
         float3 indirect=lerp(float3(.48,.393,.298),float3(.61,.73,.89),saturate(.58+.58*N.y))*ao;
         float attenuation=sun.shadowAttenuation;
+        if(i.day.x>.00001){
+            half4 daylight=SAMPLE_TEXTURE2D_LOD(_Daylight,sampler_Daylight,i.day,0);
+            indirect=lerp(indirect,daylight.rgb*1.55,.89);
+            attenuation=lerp(attenuation,daylight.a,.55);
+        }
         float3 irradiance=indirect+sun.color*(attenuation*saturate(ndl)*.84);
         float3 c=albedo*irradiance;
-        if(pavement)c*=.65+.38*ao;
+        if(pavement){
+            c*=.71+.31*ao;
+            c+=probe(R,p)*float3(.097,.088,.079)*(.18+.82*fresnel)*ao;
+        }
         // Shop spill is bounded to the service alcoves. No per-object lights.
         if(p.x< -6.74 && p.x> -11.52 && p.z< -2.11 && p.z> -20 && p.y<6.92){
             float3 d=p-float3(-7.8,5.89,clamp(p.z,-14.25,-3.1));
             c+=albedo*float3(1.28,.8,.38)*(.12+.86*saturate(dot(-normalize(d),N)))/(1+.58*dot(d,d));
         }
-        if(id==-4)c=albedo*(irradiance+float3(.31,.36,.17)+.59*sun.color*attenuation*saturate(-ndl));
+        // Constrain tungsten spill to the front desk and the alterations window.
+        if(p.y<4.24 && p.x>1.543 && p.x<3.181 && p.z>8.31 && p.z<12.48){
+            float3 d=p-float3(2.334,3.64,clamp(p.z,8.96,11.74));
+            c+=albedo*float3(2.34,1.32,.54)*(.142+.86*saturate(dot(-normalize(d),N)))/(1.+.91*dot(d,d));
+        }
+        if(p.y<5.82 && p.y>3.36 && p.x< -8.38 && p.x> -9.605 && p.z>.1 && p.z<3.2){
+            float3 d=p-float3(-9.101,5.6,1.082);
+            c+=albedo*float3(1.82,1.061,.53)*(.099+.86*saturate(dot(-normalize(d),N)))/(1.+1.14*dot(d,d));
+        }
+        if(id==-4){
+            float edge=saturate(abs(uv.x-.5)*2);
+            float rib=1-smoothstep(.01,.045+min(.1,fwidth(uv.x)),edge);
+            float veins=.5+.5*sin(59*(uv.y-.24*edge))*saturate(1.-14*fwidth(uv.y));
+            float tint=.846+.24*edge+.33*uv.y+.143*veins+.433*rib;
+            float glaze=pow(saturate(dot(N,H)),31.);
+            c=albedo*tint*(irradiance+float3(.207,.227,.078)+
+                 .94*sun.color*attenuation*saturate(-ndl)*float3(1.21,1,.48));
+            c+=float3(.089,.113,.129)*(.18+.82*ao)*(glaze+.61*fresnel)*saturate(.5+.5*N.y);
+            c+=sun.color*(.122*glaze*attenuation);
+        }
+        if(id==11 || id==13 || id==14){
+            float s=pow(1-saturate(dot(N,Vdir)),3);
+            c+=probe(R,p)*(.067+.24*s)*ao*(1-saturate(rough*.778));
+        }
         if(id==-5)c=albedo*strength;
+        if(id==-8){
+            float2 st=uv*1.1;
+            float2 v=st*float2(3.94,6.16);
+            float2 w=max(fwidth(v),.001);
+            float2 joint=1-smoothstep(.002,.015+.54*w,abs(frac(v+.5)-.5));
+            float edge=max(joint.x,joint.y)*saturate(1.2-max(w.x,w.y)*2);
+            float2 slope=SAMPLE_TEXTURE2D_ARRAY_GRAD(_Relief,sampler_Relief,uv,0,du,dv).xy-.5;
+            float3 ref=probe(normalize(R+.095*slope.xyx),p);
+            c=lerp((c*(.81+.44*hash(floor(v)))+ref*(.085+.33*fresnel)*ao),.32*irradiance,edge*.6);
+        }
+        if(id==-10 || id==-11){
+            float groove=p.z*(id==-10?17.54:18.05);
+            float w=max(fwidth(groove),.0001);
+            float metal=1.-smoothstep(.238-w*.5,.25+w*.5,abs(frac(groove)-.5));
+            metal=lerp(metal,.49,smoothstep(.22,.92,w));
+            c*=.121+.98*metal;
+            c+=probe(R,p)*ao*.072*metal;
+        }
+        if(id==-9){
+            float2 grain=uv*97.;
+            float chips=hash(floor(grain));
+            float2 center=frac(grain)-.5;
+            float size=.27+.191*hash(floor(grain)+15);
+            float w=clamp(max(fwidth(grain.x),fwidth(grain.y)),.01,1.4);
+            float flake=1.-smoothstep(size-w*.41,size+w*.46,length(center));
+            float speck=flake*smoothstep(.73,.981,chips);
+            c+=irradiance*(.009+.19*lerp(speck,.062,smoothstep(.27,1.12,w)));
+            c+=probe(R,p)*(.053+.27*fresnel)*ao;
+        }
         float spec=pow(saturate(dot(N,H)),lerp(124,7,rough));
         if(id!=-4 && id!=-5)c+=sun.color*attenuation*spec*(1-rough)*(.06+.31*fresnel)*saturate(ndl*5);
-        if(id==-2)c=lerp(c,albedo*(.18+.76*probe(R,p))*ao,.29+fresnel*.43)+spec*attenuation*.46;
+        if(id==-2)c=lerp(c,albedo*(.24+1.23*probe(R,p))*ao,.56+fresnel*.29)+spec*attenuation*.28;
         if(id==-3)c+=probe(R,p)*(.075+.24*fresnel)*ao;
         float alpha=1;
         if(_Class==1){
-            c=probe(R,p)*(.43+.39*ao)+sun.color*.29*spec*attenuation;
-            alpha=.30+.37*fresnel;
+            c=probe(R,p)*(.4+.46*ao)+sun.color*.22*spec*attenuation;
+            alpha=.185+.46*fresnel;
         }
         if(_Class==2){
             float2 a=p.xz*.085;
@@ -139,7 +202,7 @@ SubShader {
             c=lerp(float3(.024,.193,.193),sky(r)*float3(.57,.84,.95),saturate(.13+.66*fresnel+wave.x*.22));
             c+=pow(saturate(dot(r,L)),130)*sun.color*1.6;
         }
-        float haze=1-exp(-max(dist-8,0)*.0035);
+        float haze=1-exp(-max(dist-6,0)*.00215);
         return half4(lerp(c,float3(.88,1,1.17),haze),alpha);
     }
     ENDHLSL
