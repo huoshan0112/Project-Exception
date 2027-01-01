@@ -24,6 +24,7 @@ Shader "Nanhui/JiangwanHouse" {
                 float3 ws:TEXCOORD0;
                 half3 n:TEXCOORD1;
                 half4 paint:COLOR;
+                half grade:TEXCOORD2;
             };
             Varyings vert(float4 p:POSITION,float3 n:NORMAL,half4 paint:COLOR){
                 Varyings o;
@@ -31,6 +32,11 @@ Shader "Nanhui/JiangwanHouse" {
                 o.pos=TransformWorldToHClip(o.ws);
                 o.n=TransformObjectToWorldNormal(n);
                 o.paint=paint;
+                // The receiving shed follows the 8.4% cart incline. The
+                // lower quay has its own level. Both are planar per face.
+                float3 w=o.ws;
+                o.grade=w.x>34 && w.z>33?-3.36:step(10.4,w.z)*.39;
+                if(w.x>28.5 && w.z>11.84 && w.z<14.6)o.grade=(18.6-w.x)*.084;
                 return o;
             }
             half4 frag(Varyings i):SV_Target{
@@ -76,7 +82,7 @@ Shader "Nanhui/JiangwanHouse" {
                 // Lime salts and splashback follow each local pavement.
                 // The east quay stands 3.36 m below the main street.
                 if(p.z>2.45 && p.y<1.32){
-                    half above=p.x>34 && p.z>33?p.y+3.36:p.y-step(10.4,p.z)*.39;
+                    half above=p.y-i.grade;
                     half tide=1-smoothstep(.036,.362,above+grain.g*.15+stain.g*.37);
                     half salt=1-smoothstep(.02,.14,abs(above-.255+stain.g*.218));
                     base*=1-tide*half3(.38,.295,.322);

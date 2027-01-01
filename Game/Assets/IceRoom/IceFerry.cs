@@ -29,6 +29,11 @@ sealed partial class IceDistrict
                     if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0))
                         throw new InvalidOperationException("Missing street UVs "+r.name);
                     r.sharedMaterial=paving;
+                }else if(r.name=="Freight_Wood"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        throw new InvalidOperationException("Missing freight finishes");
+                    r.sharedMaterial=house;
+                    Debug.Log($"ICE_FREIGHT {mesh.GetIndexCount(0)/3}");
                 }else if(r.name=="Quay_Wood"){
                     if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
                         throw new InvalidOperationException("Missing quay finishes");
@@ -147,6 +152,8 @@ sealed partial class IceDistrict
             Label(fruit[i],31.581f,-2.277f,38.874f+.818f*i,.067f,-90);
         Label("江 湾 轮 渡",19.299f,3.137f,39.52f,.236f,90);
         Label("江 湾 货 运 站",42.742f,1.061f,10.887f,.239f,90);
+        Label("零  担  收  件",30.41f,1.304f,13.093f,.195f);
+        Label("托  运",36.86f,1.378f,13.264f,.177f);
         string[] windows={"问  询","市  区","南  涌","江  湾","寄  存"};
         for(int i=0;i<5;i++)
             Label(windows[i],24.6f+(2-i)*1.86f,-.766f,34.061f,.271f,180);

@@ -379,6 +379,43 @@ public sealed partial class IceRoomWalk
 
     // The lower street widens towards the river. Follow the four
     // setbacks in both directions, staying on the player's collision floor.
+    // The counter, bench and roller shutter are three separate heights
+    // on the incline. Approach on foot and return to the original route.
+    bool VisitFreight(Camera cam,RenderTexture rt,ref int pics){
+        Vector3 a=transform.position;
+        Vector3 Floor(float x,float z)=>new Vector3(x,-.084f*Mathf.Min(20,x-18.6f),z);
+        bool Reach(float x,float z){
+            Vector3 p=Floor(x,z);
+            for(int j=0;j<155;j++){
+                var delta=p-transform.position;
+                if(Mathf.Abs(delta.y+1.62f)>.62f)return false;
+                delta.y=0;
+                if(delta.magnitude<.033f)
+                    return Mathf.Abs(transform.position.y-p.y-1.62f)<.11f;
+                Walk(Vector3.ClampMagnitude(delta*24,1),1f/60);
+            }
+            return false;
+        }
+        for(int i=0;i<3;i++){
+            float x=30.358f+3.296f*i;
+            if(!Reach(x,10.04f))return false;
+            transform.rotation=Quaternion.Euler(i==1?3:i==0?-9:3,0,0);
+            pavement.Preview(false);
+            var frame=i==0?"clerk":i==1?"packing":"delivery";
+            if(!Capture(cam,rt,"ferry-"+frame))return false;
+            pics++;
+            if(!Reach(x,12.41f) || !Reach(x,10.04f))return false;
+        }
+        if(!Reach(39.26f,10.267f))return false;
+        transform.rotation=Quaternion.Euler(-16,-56,0);
+        pavement.Preview(false);
+        if(!Capture(cam,rt,"ferry-depot"))return false;
+        pics++;
+        if(!Reach(36.95f,11.08f) || !Reach(33.654f,11.08f) ||
+           !Reach(30.358f,11.08f) || !Reach(a.x,a.z))return false;
+        return PassPair("freight",Floor(28.74f,11.08f),Floor(38.54f,11.08f),1.24f);
+    }
+
     bool WalkQuayHomes(Camera cam,RenderTexture rt,ref int pics){
         var start=transform.position;
         var path=new[]{
@@ -500,6 +537,10 @@ public sealed partial class IceRoomWalk
                 SetLook(0);
                 pavement.Preview(false);
                 if(!CheckPierView(cam,rt,node.frame) || !Capture(cam,rt,"ferry-"+node.frame)){Application.Quit(52);yield break;}
+                if(node.frame=="market" && !VisitFreight(cam,rt,ref pics)){
+                    Debug.LogError($"Blocked freight inspection at {transform.position}");
+                    Application.Quit(79);yield break;
+                }
                 if(node.frame=="terrace" || node.frame=="crown"){
                     if(!StreetPlate(cam,rt,node.frame,node.heading,node.tilt,true)){Application.Quit(77);yield break;}
                     pics++;

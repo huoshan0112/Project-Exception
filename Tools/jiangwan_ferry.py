@@ -151,7 +151,8 @@ def approaches():
     box('Plaster',30.94,43.1,7.12,8.82,LOW-.4,3.997,True)
     box('Plaster',43.1,46,8.82,21.252,LOW-.4,3.74,True)
     box('Plaster',43.1,46,21.252,38,LOW-.4,.435,True)
-    box('Plaster',28.71,38.6,13.32,21,LOW-.4,4.12,True)
+    # The freight shed occupies the first 83 cm of this warehouse.
+    box('Plaster',28.71,38.6,14.15,21,LOW-.4,4.12,True)
     box('Tile',34.4,38.6,21,33.32,LOW-.4,5.477,True)
     box('Stone',17.6,34.4,21,34,LOW-.27,LOW,True)
     box('Stone',34.4,43.1,33.32,34,LOW-.27,LOW,True)
@@ -285,7 +286,6 @@ def approaches():
             tube('Jade',(-s-.054,.271,.136),(-s-.054,.271,5.58 if loft_floor else 3.037),.053)
     for j in range(3):
         x=30.358+j*3.296
-        frontage(x,13.32,LOW*(x-18.6)/40,-1,0,1.648,j,True)
         frontage(x,21,LOW,1,0,1.64,j+3,True)
     for j in range(2):
         frontage(28.71,15.24+3.84*j,0,0,1,1.917,j+1,True)
@@ -1742,8 +1742,9 @@ if __name__=='__main__':
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from jiangwan_quay import street
     from jiangwan_paving import bake
+    from jiangwan_freight import shed
     target = Path(sys.argv[sys.argv.index('--')+1])
     model = sys.modules[__name__]
-    surfaces = {'Quay_Wood':street(model)}
+    surfaces = {'Quay_Wood':street(model), 'Freight_Wood':shed(model)}
     surfaces.update(bake(model, target))
     export(target, surfaces=surfaces)
