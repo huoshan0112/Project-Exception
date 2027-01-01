@@ -11,13 +11,14 @@ param(
     [switch]$WarmOnly,
     [switch]$Canvas,
     [switch]$Crossing,
+    [switch]$NorthShops,
     [switch]$LegacyFront
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
-if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay,$Canvas,$Crossing | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
+if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay,$Canvas,$Crossing,$NorthShops | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
 if($LegacyFront -and !$Crossing){throw 'Use LegacyFront with Crossing for a paired measurement'}
 function Get-WalkTiming {
     param([string[]]$Rows,[int]$Frames,[switch]$Aisle)
@@ -71,7 +72,7 @@ function Get-WalkTiming {
     }
 }
 
-$frames=if($Crossing){1388}elseif($Canvas){4418}elseif($Quay){5673}elseif($Studio){3813}elseif($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
+$frames=if($NorthShops){1703}elseif($Crossing){1388}elseif($Canvas){4418}elseif($Quay){5673}elseif($Studio){3813}elseif($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
 $timeout=if($Ferry){340}else{240}
 # An interrupted warm pass can be repeated on the same build. Never
 # promote a warm-only log to a cold/first-launch measurement.
@@ -81,10 +82,11 @@ for($i=$first;$i -le $Repeats;$i++){
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
     if($Arrival){$flags+=' -iceArrival'}
     if($Quarter){$flags+=' -iceQuarter'}
-    if($Ferry -or $Tea -or $Studio -or $Quay -or $Canvas -or $Crossing){$flags+=' -iceFerry'}
+    if($Ferry -or $Tea -or $Studio -or $Quay -or $Canvas -or $Crossing -or $NorthShops){$flags+=' -iceFerry'}
     if($Quay){$flags+=' -iceQuay'}
     if($Canvas){$flags+=' -iceCanvas'}
     if($Crossing){$flags+=' -iceCrossing'}
+    if($NorthShops){$flags+=' -iceNorthShops'}
     if($LegacyFront){$flags+=' -iceLegacyFront'}
     if($Studio){$flags+=' -iceStudio'}
     if($Tea){$flags+=' -iceTea'}
@@ -101,7 +103,7 @@ for($i=$first;$i -le $Repeats;$i++){
     }
     Write-Output "Peak working set (bytes) $peak"
     $rows=Get-Content -LiteralPath $log
-    $rows | Where-Object {$_ -match '^ICE_(PACE|ROUTE|WINDOW|LOOP|DRAWS|GPU|COVERAGE)'}
+    $rows | Where-Object {$_ -match '^ICE_(PACE|ROUTE|WINDOW|FOCUS_RANGE|LOOP|DRAWS|GPU|COVERAGE)'}
     $cold=($i -eq 0).ToString()
     if($game.ExitCode -ne 0 -or ($rows -match 'Exception:|ERROR: Shader|TAA is disabled|Incomplete |Check IceDistance bounds') -or
        !($rows -match '^ICE_COVERAGE 1 TemporalAntiAliasing') -or
@@ -140,17 +142,26 @@ for($i=$first;$i -le $Repeats;$i++){
             $failed+=("$mode/aisle")
         }
     }
-    if($Quay){
-        # The route logs the first zero-based leg of each reach and the
-        # exclusive end. Check every measured frame before splitting it.
-        $range=@($rows -match '^ICE_QUAY_RANGE ')
-        if($range.Count -ne 1 -or $range[0] -ne 'ICE_QUAY_RANGE 7 18 23 45'){
-            throw "Check quay leg boundaries in $log"
+    if($Quay -or $NorthShops){
+        # Pairs of consecutive boundaries specify half-open leg ranges.
+        # The north-side counter walk has its own approach and never uses
+        # the section-2 reference samples from the ferry path.
+        if($NorthShops){
+            $key='ICE_SHOPS_RANGE'
+            $expected='3 9 13 15 20 23'
+            $names='stop','repair','bakery','outbound','upstairs','return'
+        }else{
+            $key='ICE_QUAY_RANGE'
+            $expected='7 18 23 45'
+            $names='station','freight','ramp','homes'
         }
-        $bounds=@(0)+@(($range[0] -split ' ')[1..4] | ForEach-Object {[int]$_})
-        $names='station','freight','ramp','homes'
+        $range=@($rows -match "^$key ")
+        if($range.Count -ne 1 -or $range[0] -ne "$key $expected"){
+            throw "Check $key leg boundaries in $log"
+        }
+        $bounds=@(0)+@(($expected -split ' ') | ForEach-Object {[int]$_})
         $samples=@{}
-        for($n=0;$n -lt 4;$n++){$samples[$n]=[System.Collections.Generic.List[double]]::new()}
+        for($n=0;$n -lt $names.Count;$n++){$samples[$n]=[System.Collections.Generic.List[double]]::new()}
         $frame=0
         $leg=0
         $n=0
@@ -158,18 +169,18 @@ for($i=$first;$i -le $Repeats;$i++){
             $fields=$row -split ' '
             $next=[int]$fields[2]
             if([int]$fields[1] -ne $frame -or $next -lt $leg -or $next -gt $leg+1 -or
-               $next -ge $bounds[4] -or (!$frame -and $next -ne 0)){throw "Quay frame order in $log"}
+               $next -ge $bounds[-1] -or (!$frame -and $next -ne 0)){throw "$key frame order in $log"}
             $leg=$next
             if($leg -ge $bounds[$n+1]){$n++}
             $samples[$n].Add([double]::Parse($fields[-1],$culture))
             $frame++
         }
-        if($leg -ne $bounds[4]-1){throw "Incomplete quay legs in $log"}
-        for($n=0;$n -lt 4;$n++){
+        if($leg -ne $bounds[-1]-1){throw "Incomplete $key legs in $log"}
+        for($n=0;$n -lt $names.Count;$n++){
             $times=$samples[$n]
             $times.Sort()
             $count=$times.Count
-            if(!$count){throw "Empty quay reach in $log"}
+            if(!$count){throw "Empty $key reach in $log"}
             $p95=$times[[int][Math]::Ceiling($count*.95)-1]
             $p99=$times[[int][Math]::Ceiling($count*.99)-1]
             $mean=($times|Measure-Object -Average).Average

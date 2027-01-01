@@ -13,6 +13,7 @@ sealed class IceFrameTrace : IDisposable
     {
         public double input,mirrors,main,total;
         public int section,draws,mask,fan,pixels,saved;
+        public byte windowFaults;
         public FrameTiming timing;
     }
     // Diagnostic only. A single native-format pixel identifies completion
@@ -142,8 +143,10 @@ sealed class IceFrameTrace : IDisposable
     }
     public double Finish(int frame){
         if(window){
-            if(!Application.isFocused)unfocused++;
-            if(Screen.width!=1280 || Screen.height!=720)resized++;
+            // Sample focus at the same instant as the original counters.
+            // Keep all Unity logging outside the measured loop.
+            if(!Application.isFocused){unfocused++;spans[frame].windowFaults|=1;}
+            if(Screen.width!=1280 || Screen.height!=720){resized++;spans[frame].windowFaults|=2;}
         }
         double elapsed=clock.Elapsed.TotalMilliseconds;
         spans[frame].total=elapsed;
@@ -170,6 +173,20 @@ sealed class IceFrameTrace : IDisposable
             var args=Environment.GetCommandLineArgs();
             bool cold=Array.IndexOf(args,"-iceCold")>=0;
             Debug.Log($"ICE_WINDOW {cold} {unfocused} {resized} {QualitySettings.vSyncCount}");
+            // Inclusive first and exclusive last frame of each bad interval.
+            // The peak is local to the interval. Focus is sampled at frame
+            // end, so this is a correlation, not a causal classification.
+            for(int first=0;first<expected;){
+                byte faults=spans[first].windowFaults;
+                if(faults==0){first++;continue;}
+                int end=first+1,worst=first;
+                while(end<expected && spans[end].windowFaults==faults){
+                    if(spans[end].total>spans[worst].total)worst=end;
+                    end++;
+                }
+                Debug.Log(FormattableString.Invariant($"ICE_FOCUS_RANGE {first} {end} {faults} {worst} {spans[worst].section} {spans[worst].total:F3}"));
+                first=end;
+            }
         }
         Debug.Log($"ICE_ROUTE_STATS {rendered} {late} {stall} {peak} {spans[peak].section} {gc} {memory} {allocated}");
         if(logRows){

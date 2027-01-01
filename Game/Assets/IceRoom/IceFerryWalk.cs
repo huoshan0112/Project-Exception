@@ -66,6 +66,12 @@ public sealed partial class IceRoomWalk
     float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false,bool quay=false,bool canvas=false){
         var args=System.Environment.GetCommandLineArgs();
         bool studio=System.Array.IndexOf(args,"-iceStudio")>=0;
+        if(System.Array.IndexOf(args,"-iceNorthShops")>=0){
+            if(studio || tea || quay || canvas || System.Array.IndexOf(args,"-iceCrossing")>=0 ||
+                System.Array.IndexOf(args,"-iceCanvas")>=0 || System.Array.IndexOf(args,"-iceQuay")>=0)
+                throw new System.InvalidOperationException("Choose one timed route");
+            return PlanWalk(NorthShopTrip(),out path,out frames);
+        }
         if(System.Array.IndexOf(args,"-iceCrossing")>=0)
             return PlanWalk(FerryPath().GetRange(0,5),out path,out frames);
         quay|=System.Array.IndexOf(args,"-iceQuay")>=0;
@@ -84,6 +90,43 @@ public sealed partial class IceRoomWalk
         }
         var route=tea?TeaTour():RoundTrip();
         return PlanWalk(route,out path,out frames);
+    }
+
+    // A separate out-and-back look at the boarding side. A named stop
+    // requests a gaze independent of the direction of movement. PlanWalk
+    // keeps yaw continuous across +/-180. No manual camera cuts or warps.
+    static List<Crossing> NorthShopTrip(){
+        var path=new List<Crossing>{new Crossing(ExitX,LandingZ,0)};
+        path.Add(new Crossing(3.91f,-14.794f,0,"street-dial",-96,2));
+        path.Add(new Crossing(1.214f,-14.56f,0,"grocer",-144,4));
+        path.Add(new Crossing(-1.65f,-14.55f,0,"clock",-92,-12));
+        int bench=path.Count-1;
+        path.Add(new Crossing(-3.32f,-14.56f,0,"bench",-152,9));
+        path.Add(new Crossing(-3.321f,-14.56f,0,"regulator",-184,-6));
+        path.Add(new Crossing(-3.84f,-14.56f,0,"felt",-151,26));
+        path.Add(new Crossing(-3.443f,-14.478f,0,"strap",-114,23));
+        path.Add(new Crossing(-4.565f,-14.53f,0,"counter",-177,-5));
+        path.Add(new Crossing(-5.834f,-14.31f,0,"west",-99,0));
+        int bakery=path.Count-1;
+        path.Add(new Crossing(-7.414f,-14.56f,0,"back-dial",90,-23));
+        path.Add(new Crossing(-7.205f,-14.53f,0,"case",-177,17));
+        path.Add(new Crossing(-7.414f,-14.56f,0,"tray",-153,14));
+        path.Add(new Crossing(-6.68f,-13.234f,0,"oven",-149,2));
+        int cross=path.Count-1;
+        path.Add(new Crossing(-3.32f,-14.56f,0,"zebra",-27,-5));
+        path.Add(new Crossing(-3.32f,-4.23f,0,"tea",14,-14));
+        int homes=path.Count-1;
+        path.Add(new Crossing(-3.32f,-4.23f,0,"repair",-175,-1));
+        path.Add(new Crossing(-3.948f,-4.31f,0,"brick",-157,-24));
+        path.Add(new Crossing(-3.32f,-4.23f,0,"homes",-175,-24));
+        path.Add(new Crossing(-1.874f,-4.23f,0,"balcony",-146,-22));
+        path.Add(new Crossing(-3.32f,-4.23f,0,"shopfront",-176,-2));
+        int back=path.Count-1;
+        path.Add(new Crossing(-3.32f,-14.56f,0,"return",178,1));
+        path.Add(new Crossing(1.16f,-14.783f,0,"east",87,-3));
+        path.Add(new Crossing(ExitX,LandingZ,0,"station",StartYaw,StartTilt));
+        Debug.Log($"ICE_SHOPS_RANGE {bench} {bakery} {cross} {homes} {back} {path.Count-1}");
+        return path;
     }
 
     static List<Crossing> RoundTrip(){
