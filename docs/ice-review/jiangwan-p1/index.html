@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>江湾旧城 · 沿路看十二个机位</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f3eb;color:#163a39;font:16px/1.65 system-ui,"Microsoft Yahei",sans-serif;margin:auto;padding:24px 4vw 60px;max-width:1620px}
+header,.bar,nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,.bar{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3.4vw,42px);letter-spacing:.05em}h2{font-size:24px}
+small,aside{letter-spacing:.08em;color:#546b65}button,a{font:inherit;background:none;color:inherit;text-underline-offset:4px}button{cursor:pointer;padding:6px 13px;border-radius:6px;border:1px solid #bdcbc2}
+button:hover,button:focus-visible{border-color:#14605f}button[aria-pressed=true]{background:#154441;color:white;border-color:#154441}
+nav{margin:16px 0 8px}article{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(275px,1fr);gap:24px;align-items:start;margin:16px 0}
+img{max-width:100%;width:100%;aspect-ratio:16/9;object-fit:contain;display:block;background:#1a3a39;border-radius:7px}
+#route{color:#42635d}section{border-top:3px solid #194640;padding-top:13px}#desc{margin:.6em 0 1.4em}
+#steps{gap:5px}#steps button{font-size:14px;padding:6px 9px}#count{font-size:14px;color:#a4431f}figure{margin:0}.bar{margin-top:12px}
+.strip{overflow:auto;border-top:1px solid #b8c6ba}svg{min-width:880px;display:block;width:100%}
+text{font-family:inherit;fill:#22423c;font-size:16px}svg .axis{fill:#57706e;font-size:14px}
+@media(max-width:870px){article{grid-template-columns:1fr;gap:12px}body{padding:15px}header{gap:0}nav{margin-top:10px}button{font-size:14px}#desc{margin-bottom:6px}}
+</style>
+<header><h1>江湾旧城</h1><small>未至之日　／　P1 概念研究　·　非实机</small></header>
+<nav id="tabs" aria-label="路线"></nav>
+<p id="route"></p>
+<article><figure><a id="full" target="_blank" rel="noopener"><img id="hero" alt=""></a>
+<div class="bar"><button id="prev">← 上一站</button><small>点击图片看原图</small><button id="next">下一站 →</button></div></figure>
+<section><small id="count"></small><h2 id="name"></h2><p id="desc"></p><nav id="steps" aria-label="机位"></nav><a href="prompts.md">查看制作提示</a></section></article>
+<div class="bar"><h2>从街心到岸线</h2><small>折线剖面示意　·　相对标高试值，横向不等比</small></div>
+<div class="strip">
+<svg viewBox="0 0 1160 256" role="img" aria-label="百货二层连轮渡夹层。上街过两段台阶下到码头，底部公共通道与票区分开。">
+<g fill="none" stroke="#c8cec1" stroke-dasharray="5 6"><path d="M86 56H1130M86 128H1130M86 166H1130M86 205H1130"/></g>
+<g><text class="axis" x="0" y="61">+6.72 m</text><text class="axis" x="0" y="133">+3.36 m</text><text class="axis" x="0" y="171">+1.68 m</text><text class="axis" x="0" y="210">±0.00 m</text></g>
+<path d="M90 128H360L422 166H532L595 205H1001V244H90Z" fill="#deded1"/>
+<path d="M90 128H360L422 166H532L595 205H1001" fill="none" stroke="#276b61" stroke-width="6"/>
+<path d="M355 56H731L806 128H928" fill="none" stroke="#bc592c" stroke-width="6"/>
+<path d="M722 131H939L1000 202" fill="none" stroke="#276b61" stroke-width="5"/>
+<path d="M1001 218H1150V244H1001Z" fill="#abcfce"/>
+<path d="M1001 205L1075 217H1142" fill="none" stroke="#936943" stroke-width="4"/>
+<g fill="#f7f4ed" stroke="#276b61" stroke-width="3"><circle cx="360" cy="128" r="6"/><circle cx="532" cy="166" r="6"/><circle cx="595" cy="205" r="6"/><circle cx="806" cy="128" r="6"/></g>
+<text x="92" y="108">站台 · 骑楼 · 冰室</text><text x="295" y="109">榕树埕</text>
+<text x="419" y="151">黄凳半平台</text><text x="568" y="189">穿楼下街</text>
+<text x="348" y="38">百货二层</text><text x="510" y="38">商业连廊</text><text x="674" y="38">公共桥厅</text>
+<text x="797" y="113">临江候船层</text><text x="751" y="188">公共外廊 ／ 内侧票口</text>
+<text x="1014" y="190">栈桥 · 浮趸</text><text x="108" y="228">上街可绕住宅回下街</text>
+</svg></div>
+<aside>各段之间可能还有转角、楼梯与门厅。此处对照视线和路线意图，门禁、层高和步行距离待白模验证。</aside>
+<script>
+const images=[{"id":"01","src":"jiangwan-01-district.png","title":"江上看旧城","desc":"从江上先认钟柱和榕树，再向上找百货、斜天窗与宿舍。这里能读出关系，不能直接量楼距。"},{"id":"02","src":"jiangwan-02-arrival.png","title":"江湾路北站","desc":"站在车门边，隔街先见冰室。钟柱只在树隙露头。站名按江湾路北站重排。"},{"id":"03","src":"jiangwan-03-arcade.png","title":"早餐骑楼","desc":"檐下让出一条净通道。早餐窗口和修表台错开，屏风漏出一点院里的光。"},{"id":"04","src":"jiangwan-04-banyan.png","title":"榕树埕望轮渡","desc":"树荫和钟柱帮助辨向。宽景只在临水侧出现，内侧按 05B 收窄，让江面迟一点展开。"},{"id":"05","src":"jiangwan-05-steps.png","title":"直阶旧案","desc":"旧案把台阶、下街、水面同时摊开。只保留台阶石材和排水细节，对照 05B。"},{"id":"05B","src":"jiangwan-05b-interlock.png","title":"错层街巷","desc":"黄凳是半层记号。左上绕住家，中间穿楼，右侧沿廊。装订铺旁听见船声，过门洞才看全船。"},{"id":"06","src":"jiangwan-06-ferry.png","title":"轮渡下层","desc":"票窗和候船入口在内侧。沿江侧留一条独立公共路。图中闸机移至登船前，避免重复检票。"},{"id":"07","src":"jiangwan-07-hall.png","title":"候船大厅","desc":"候船层能回望榕树与连桥。沿失物台后侧找职员梯，下楼才到登船口。航线牌不作剧情依据。"},{"id":"08","src":"jiangwan-08-tea.png","title":"冰室天井","desc":"收银台后穿屏风进入天井。左接厨房，右上环廊，送货从后巷进。书房可见，入口藏在转角。"},{"id":"09","src":"jiangwan-09-studio.png","title":"老照相馆","desc":"取件橱窗压低视线，进入斜天窗下才见大棚。沿侧廊分向干燥底片库与下沉暗房。"},{"id":"10","src":"jiangwan-10-store.png","title":"江湾老百货","desc":"玻璃砖把光引入粉色中庭。下层营业，上层逐渐安静，从桥头回望轮渡。楼号另排。"},{"id":"11","src":"jiangwan-11-court.png","title":"渡运职工宿舍","desc":"二楼从半开放厨房旁过浅绿钢桥，沿对楼外梯下到蓝门，穿院去市场。不要闯入住家。"},{"id":"12","src":"jiangwan-12-quay.png","title":"旧码头回望","desc":"在浮桥回看，钟柱和榕树之间可以辨出回程门洞。实际栈桥口对准候船楼下层。"}],routes=[["折巷下江","02 03 04 05B 12","从下车点到下街，沿黄凳平台穿楼。"],["候船与回程","04 06 07 12 06 05B","从上层看船，下到码头，沿外廊返回。"],["跨楼回访","08 11 09 10 07 05B","天井经后院接宿舍与照相馆，沿百货连廊回望岔口。"],["闭店后","12 06 05B 04 03 02","沿不检票的岸线回到石阶和骑楼，不穿封闭室内。"],["改前改后","05 05B","对照直阶与错层。光色相近，抵达江面的过程不同。"],["全部机位","01 02 03 04 05B 06 07 08 09 10 11 12","十二个正式观察点，05B 取代 05。"]];
+const $=id=>document.getElementById(id);
+let route=0,index=0;
+const ids=()=>routes[route][1].split(" ");
+const item=id=>images.find(i=>i.id===id);
+function button(parent,text,current,click){
+ const el=document.createElement("button");el.textContent=text;el.setAttribute("aria-pressed",String(current));el.onclick=click;$(parent).append(el);
+}
+function draw(){
+ const seq=ids(), photo=item(seq[index]);
+ $("tabs").replaceChildren();$("steps").replaceChildren();
+ routes.forEach((r,n)=>button("tabs",r[0],n===route,()=>{route=n;index=0;draw()}));
+ seq.forEach((id,n)=>button("steps",id+" "+item(id).title,index===n,()=>{index=n;draw()}));
+ $("route").textContent=routes[route][2];$("hero").src=$("full").href=photo.src;$("hero").alt=photo.title;
+ $("name").textContent=photo.id+"　"+photo.title;$("desc").textContent=photo.desc;
+ $("count").textContent=(index+1)+" / "+seq.length;
+}
+function move(n){index=(index+n+ids().length)%ids().length;draw()}
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1)});
+draw();
+</script></html>

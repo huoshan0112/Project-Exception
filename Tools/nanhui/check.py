@@ -46,15 +46,18 @@ def concepts(root):
     names="district arrival arcade banyan steps ferry hall tea studio store court quay".split()
     import hashlib
     hashes=set()
-    for i,slug in enumerate(names,1):
-        p=root/"01_Concepts"/("jiangwan-%02d-%s.png"%(i,slug))
+    files=["jiangwan-%02d-%s.png"%(i,s) for i,s in enumerate(names,1)]
+    files[4]="jiangwan-05b-interlock.png"
+    files.append("jiangwan-05-steps.png")
+    for slug in files:
+        p=root/"01_Concepts"/slug
         with Image.open(p) as im:
             check(im.width>=1280 and im.width>im.height,slug)
             im.verify()
         check(len(Path(str(p)+".txt").read_text(encoding="utf8"))>120,slug)
         hashes.add(hashlib.sha256(p.read_bytes()).hexdigest())
-    check(len(hashes)==len(names),"Duplicate image")
-    print("12 different landscape PNGs with prompts; composition reviewed separately")
+    check(len(hashes)==len(files),"Duplicate image")
+    print("12 active landscape PNGs plus the 05 comparison, all distinct with prompts; composition reviewed separately")
 
 if __name__=="__main__":
     a=argparse.ArgumentParser()

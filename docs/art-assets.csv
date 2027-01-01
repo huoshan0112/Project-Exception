@@ -65,8 +65,21 @@ JW-P0-cobblestone_pavement,P0/05 service alley,cobblestone_pavement,Charlotte Ba
 JW-P0-wood_table_worn,P0/08 wooden ledge,wood_table_worn,Dimitrios Savva / Rico Cilliers,https://polyhaven.com/a/wood_table_worn,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
 JW-P0-red_brick_03,P0/11 side wall and dormitory,red_brick_03,Rob Tuytel,https://polyhaven.com/a/red_brick_03,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
 JW-P0-painted_concrete_02,P0/07 lintel,painted_concrete_02,Rob Tuytel,https://polyhaven.com/a/painted_concrete_02,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
-JW-P0-chinese_hackberry_bark,04 bark study only, not tree species,chinese_hackberry_bark,Charlotte Baglioni,https://polyhaven.com/a/chinese_hackberry_bark,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,复用本地研究件
+JW-P0-chinese_hackberry_bark,04 树皮材料研究（不作为榕树树种）,chinese_hackberry_bark,Charlotte Baglioni,https://polyhaven.com/a/chinese_hackberry_bark,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,复用本地研究件
 JW-P0-worn_asphalt,02 bus lane,worn_asphalt,Amal Kumar,https://polyhaven.com/a/worn_asphalt,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,复用本地研究件
 JW-P0-wooden_crate_01,P0/12 freight,wooden_crate_01,James Ray Cock,https://polyhaven.com/a/wooden_crate_01,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
 JW-P0-caged_hanging_light,P0/07 covered ticket counter,caged_hanging_light,Ulan Cabanilla,https://polyhaven.com/a/caged_hanging_light,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,1K 原件校验与入库,是,是,无需,本地基础材质或代理件,开发自查,P0 离线样段
 JW-P0-BAY,轮渡材料实验,服务窗,未至之日团队,Tools/nanhui/bay.py,2027-01-01,项目自制及上述 CC0,Tools/nanhui/polyhaven.json,项目团队,米制样段与近远资产,是,是,按项目约定,白模,开发自查,离线样段
+JW-P1-01,江湾概念,江上看旧城,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-01-district.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-02,江湾概念,江湾路北站,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-02-arrival.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-03,江湾概念,早餐骑楼,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-03-arcade.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-04,江湾概念,榕树埕望轮渡,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-04-banyan.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-05,江湾概念,直阶旧案,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-05-steps.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,对照旧案
+JW-P1-05B,江湾概念,错层街巷,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-05b-interlock.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-06,江湾概念,轮渡下层,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-06-ferry.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-07,江湾概念,候船大厅,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-07-hall.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-08,江湾概念,冰室天井,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-08-tea.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-09,江湾概念,老照相馆,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-09-studio.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-10,江湾概念,江湾老百货,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-10-store.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-11,江湾概念,渡运职工宿舍,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-11-court.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P1-12,江湾概念,旧码头回望,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-12-quay.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
