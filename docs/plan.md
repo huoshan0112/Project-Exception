@@ -1,6 +1,6 @@
 # 《未至之日》项目构造书
 
-**当前美术制作**　[P0 工具与样段](audit/jiangwan-p0.md)、[P1 十二机位及纵深规划](audit/jiangwan-p1.md)已交付，停在 P1。按 [CITY-18 与 P0–P6](audit/roadmap.md) 保留 05B 错层方案，待白模验证。后续先做榕树埕与轮渡街角，保留 CITY-17 运动与核显检查。依[五大核心建筑与街巷总图](ice-review/jiangwan-five.svg)从旧轮渡楼内外开始，依次完成冰室、老照相馆、老百货和渡运职工宿舍。每阶段复盘，架构里程碑全验。江湾路北站承接开场公交，正式乘客与转场排在首片之后。[美术项目书](art-project.md) · [实机复验](ice-room.md) · [验收矩阵](verification.md)
+**当前美术制作**　[P0 工具与样段](audit/jiangwan-p0.md)、[P1 十二机位及纵深规划](audit/jiangwan-p1.md)已交付。[P2 独立街角](audit/jiangwan-p2.md)已按 05B 接通上街、穿楼与外廊，可到码头并折返。下一步继续校正近景植物、室内陈设、反射与轮渡入口，按 [CITY-19 与 P0–P6](audit/roadmap.md) 保留核显检查。依[五大核心建筑与街巷总图](ice-review/jiangwan-five.svg)从旧轮渡楼内外开始，依次完成冰室、老照相馆、老百货和渡运职工宿舍。每阶段复盘，架构里程碑全验。江湾路北站承接开场公交，正式乘客与转场排在首片之后。[美术项目书](art-project.md) · [实机复验](ice-room.md) · [验收矩阵](verification.md)
 
 **第 2.3 版 · 正篇设计与制作基线**　｜　[游戏概览](../README.md)　｜　[设计决策](decisions.md)　｜　[验收矩阵](verification.md)
 

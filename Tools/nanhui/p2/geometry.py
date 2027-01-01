@@ -1,0 +1,169 @@
+"""Metre-based mesh batches. +Y faces the river, +Z is up. No Unity dependencies."""
+from collections import defaultdict
+from math import sqrt,cos,sin,pi,hypot,atan2
+from pathlib import Path
+import struct,random
+import numpy as np
+
+groups=defaultdict(lambda:[[],[],[],[]])
+sector="Street"
+clay=False
+# sRGB, scan slot, detail strength, physical repeat in metres
+def finish(rgb,slot=-1,gain=1,pitch=1):
+    return (rgb,slot,gain,pitch)
+plaster=finish("e4dbc6",0,.19,2.9)
+limestone=finish("dfd7bf",2,.35,2.8)
+stone=finish("b4ad9e",2,.65,2.5)
+dark=finish("666763",5,.43,2.8)
+brick=finish("dfaa90",1,.9,2.35)
+wood=finish("b87544",3,.62,1.9)
+teak=finish("82452b",3,.6,1.55)
+steel=finish("254645",4,.19,2.2)
+ink="233639"
+brass=finish("c08846",-2)
+zinc=finish("a9b2ae",-2)
+cream="e7e2d2"
+jade=finish("176055",-3)
+orange=finish("c76829",-2)
+shine=finish("ffda93",-5,2.6)
+glass=finish("7aa1aa",-6)
+sea=finish("38878b",-7)
+bark=finish("79614e",8,.84,1.15)
+paving=finish("a9a396",2,.66,2.8)
+asphalt=finish("6b7072",6,.65,3.2)
+flood=finish("727371",7,.68,2.4)
+def zone(label):
+    global sector
+    sector=label
+
+def add(a,b):return (a[0]+b[0],a[1]+b[1],a[2]+b[2])
+def sub(a,b):return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
+def mul(a,k):return (a[0]*k,a[1]*k,a[2]*k)
+def cross(a,b):return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+def norm(v):
+    d=sqrt(sum(x*x for x in v))
+    if d<1e-9:raise ValueError(v)
+    return mul(v,1/d)
+def batch(kind):
+    return groups[("Collision" if kind==3 else sector,kind)]
+def face(m,pts,solid=False,uv=None,normals=None):
+    if m is None and not solid:return
+    if isinstance(m,str):m=finish(m)
+    for k in ([3] if m is None else ([0,3] if solid else [0])):
+        if k==0:
+            c,slot,gain,period=m
+            if slot==-6:k=1
+            if slot==-7:k=2
+        p,n,attrs,idx=batch(k)
+        start=len(p)
+        p.extend(pts)
+        for j in range(1,len(pts)-1):idx.extend((start,start+j,start+j+1))
+        if k==3:continue
+        normal=norm(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])))
+        n.extend(normals or [normal]*len(pts))
+        if uv is None:
+            ax=max(range(3),key=lambda i:abs(normal[i]))
+            uv=[((y if ax==0 else x)/period,(y if ax==2 else z)/period) for x,y,z in pts]
+        tint=bytes.fromhex(c)
+        if len(tint)!=3:raise ValueError(c)
+        attrs.extend((u,v,slot,gain,*tint) for u,v in uv)
+
+def prism(mat,poly,lo,hi,solid=False):
+    h=hi if isinstance(hi,(tuple,list)) else [hi]*len(poly)
+    bot=[(x,y,lo) for x,y in poly]
+    top=[(x,y,z) for (x,y),z in zip(poly,h)]
+    face(mat,top,solid)
+    face(mat,bot[::-1],solid)
+    for i in range(len(poly)):
+        face(mat,[bot[i-1],bot[i],top[i],top[i-1]],solid)
+
+def box(m,x,X,y,Y,z,Z,solid=False):
+    if not (x<X and y<Y and z<Z):raise ValueError((m,x,X,y,Y,z,Z))
+    prism(m,[(x,y),(X,y),(X,Y),(x,Y)],z,Z,solid)
+def clip(x,X,y,Y,z,Z):box(None,x,X,y,Y,z,Z,True)
+def beam(m,a,b,w,lo,hi,solid=False):
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    v=.5*w/hypot(dx,dy)
+    u,t=-dy*v,dx*v
+    prism(m,[(a[0]-u,a[1]-t),(b[0]-u,b[1]-t),(b[0]+u,b[1]+t),(a[0]+u,a[1]+t)],lo,hi,solid)
+
+def tube(m,a,b,r,sides=8,r2=None,caps=True):
+    axis=norm(sub(b,a))
+    h=norm(cross(axis,(0,0,1) if abs(axis[2])<.9 else (0,1,0)))
+    t=cross(axis,h)
+    ns=[add(mul(h,cos(i*2*pi/sides)),mul(t,sin(i*2*pi/sides))) for i in range(sides)]
+    u=[add(a,mul(n,r)) for n in ns]
+    v=[add(b,mul(n,r if r2 is None else r2)) for n in ns]
+    if caps:
+        face(m,u[::-1]);face(m,v)
+    for i in range(sides):
+        face(m,[u[i-1],u[i],v[i],v[i-1]],normals=[ns[i-1],ns[i],ns[i],ns[i-1]])
+def pad(m,x,X,y,Y,z,Z,r=.035,solid=False):
+    prism(m,[(x+r,y),(X-r,y),(X,y+r),(X,Y-r),(X-r,Y),(x+r,Y),(x,Y-r),(x,y+r)],z,Z,solid)
+def edge(m,x,X,y,Y,z,Z,r=.014):
+    # A continuous sloping bevel on the top of stone, free of coplanar caps.
+    base=[(x,y),(X,y),(X,Y),(x,Y)]
+    p=[(a,b,z) for a,b in base]
+    q=[(a,b,Z-r) for a,b in base]
+    t=[(x+r,y+r,Z),(X-r,y+r,Z),(X-r,Y-r,Z),(x+r,Y-r,Z)]
+    for i in range(4):
+        face(m,[p[i-1],p[i],q[i],q[i-1]])
+        face(m,[q[i-1],q[i],t[i],t[i-1]])
+    face(m,t);face(m,p[::-1])
+
+def bake(samples):
+    if not samples:return {}
+    from embreex.rtcore_scene import EmbreeScene
+    from embreex.mesh_construction import TriangleMesh
+    scene=EmbreeScene()
+    refs=[]
+    for key,(p,n,attr,idx) in groups.items():
+        if key[1]==0 and not key[0].startswith("Far"):
+            refs.append(TriangleMesh(scene,np.array(p,"f"),np.array(idx,"i").reshape(-1,3)))
+    out={}
+    for key,(p,n,attr,idx) in groups.items():
+        if key[1] in (2,3) or key[0].startswith("Far"):continue
+        # Incoming hemispherical sky and short-range contact on static vertices.
+        a=np.array(p,"f");normal=np.array(n,"f")
+        start=a+.025*normal
+        value=np.zeros(len(a),"f")
+        weight=np.zeros(len(a),"f")
+        for i in range(samples):
+            z=(i+.5)*2/samples-1
+            w=sqrt(1-z*z); phi=i*2.39996
+            d=np.array([cos(phi)*w,sin(phi)*w,z],"f")
+            cosine=(normal*d).sum(axis=1)
+            mask=cosine>.001
+            if not mask.any():continue
+            origin=start[mask]
+            rays=np.broadcast_to(d,origin.shape).copy()
+            length=scene.run(origin,rays,query="DISTANCE")
+            light=.24+.32*(1-np.exp(-length*2.55))+.44*(1-np.exp(-length*.17))
+            value[mask]+=cosine[mask]*light
+            weight[mask]+=cosine[mask]
+        out[key]=np.uint8(np.clip(value/np.maximum(.01,weight),.26,1)*255)
+    return out
+
+def save(folder,samples):
+    occ=bake(samples)
+    count=0
+    with (folder/"landing.bin").open("wb") as f:
+        f.write(struct.pack("<ii",1804,len(groups)))
+        for key,(p,n,attrs,idx) in groups.items():
+            name,kind=key
+            f.write(struct.pack("<i",len(name))+name.encode("ascii"))
+            f.write(struct.pack("<3i",kind,len(p),len(idx)))
+            count+=len(idx)//3
+            if kind==3:f.write(np.array(p,"<f").tobytes())
+            else:
+                a=np.empty((len(p),11),dtype="<f")
+                at=np.asarray(attrs,"f")
+                a[:,:3]=p;a[:,3:6]=n;a[:,6:10]=at[:,:4]
+                col=a.view("uint8").reshape(len(a),44)
+                col[:,40:43]=at[:,4:7]
+                col[:,43]=occ.get(key,230)
+                if clay and kind==0:
+                    col[:,40:43]=[196,195,185];a[:,8]=-1
+                f.write(a.tobytes())
+            f.write(np.asarray(idx,"<i").reshape(-1,3)[:,::-1].tobytes())
+    print("Landing",len(groups),"batches",count,"triangles",samples,"sky samples")

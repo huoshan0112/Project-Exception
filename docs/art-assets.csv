@@ -83,3 +83,6 @@ JW-P1-09,江湾概念,老照相馆,未至之日项目对话生成,docs/ice-revie
 JW-P1-10,江湾概念,江湾老百货,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-10-store.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
 JW-P1-11,江湾概念,渡运职工宿舍,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-11-court.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
 JW-P1-12,江湾概念,旧码头回望,未至之日项目对话生成,docs/ice-review/jiangwan-p1/jiangwan-12-quay.png,2027-01-01,项目原创概念参考,CITY-18C 图册与提示记录,项目团队,内置图像生成原图,是,仅概念文档,标明概念图,街区剖面,开发自查,非实机
+JW-P2-sky,江湾清晨天光,Kloofendal 38d Partly Cloudy PureSky,Greg Zaal / Jarod Guest,https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky,2027-01-01,CC0 1.0,https://polyhaven.com/license,不限,复核本地2K原件并抽取上半球,是,是,无需,本地天空渐变,开发自查,仅发布重建配方
+JW-P2-street,05B可走街角,街屋轮渡与榕树,未至之日团队,Tools/nanhui/p2/district.py,2027-01-01,项目自制与CC0,docs/audit/jiangwan-p2.md,项目团队,原创米制网格与榕根并复用JW-P0登记的扫描和两件道具,是,是,按项目约定,灰模,开发自查,独立场景
+JW-P2-views,实机验收,街角与桥上回望,未至之日团队,docs/audit/jiangwan-p2.md,2027-01-01,项目自制与CC0,同批实机图及P0台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
