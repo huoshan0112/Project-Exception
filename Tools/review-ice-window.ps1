@@ -9,14 +9,57 @@ param(
     [switch]$Studio,
     [switch]$Quay,
     [switch]$WarmOnly,
-    [switch]$Canvas
+    [switch]$Canvas,
+    [switch]$Crossing,
+    [switch]$LegacyFront
 )
 $ErrorActionPreference='Stop'
 $player=(Resolve-Path -LiteralPath (Join-Path $Folder 'IceRoom.exe')).Path
 $run=Join-Path $env:TEMP ('IceWindow-'+[guid]::NewGuid().ToString('N'))
 $failed=@()
-if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay,$Canvas | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
-$frames=if($Canvas){4418}elseif($Quay){5673}elseif($Studio){3813}elseif($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
+if(@($Arrival,$Quarter,$Ferry,$Tea,$Studio,$Quay,$Canvas,$Crossing | Where-Object {$_}).Count -gt 1){throw 'Choose a single route'}
+if($LegacyFront -and !$Crossing){throw 'Use LegacyFront with Crossing for a paired measurement'}
+function Get-ArcadeTiming {
+    param([string[]]$Rows,[int]$Frames)
+    $spans=@($Rows -match '^ICE_SPAN ')
+    $planes=@($Rows -match '^ICE_PLANES ')
+    if($spans.Count -ne $Frames -or $planes.Count -ne $Frames){throw 'Incomplete street trace'}
+    $times=[System.Collections.Generic.List[double]]::new()
+    $draws=0
+    $pixels=0L
+    $over=0
+    $culture=[cultureinfo]::InvariantCulture
+    # Different routes diverge after the fork. Check both exact boundaries.
+    if($spans[509] -notmatch '^ICE_SPAN 509 1 ' -or $spans[1053] -notmatch '^ICE_SPAN 1053 3 '){
+        throw 'Street approach or exit changed'
+    }
+    for($f=510;$f -le 1052;$f++){
+        $s=$spans[$f] -split ' '
+        $p=$planes[$f] -split ' '
+        if($s.Length -ne 8 -or $p.Length -ne 6 -or [int]$s[1] -ne $f -or [int]$p[1] -ne $f -or
+           $s[2] -ne '2' -or [int]$s[3] -lt 0 -or [long]$p[4] -lt 0){throw "Street frame $f out of sequence"}
+        $ms=[double]::Parse($s[-1],$culture)
+        if($ms -le 0 -or [double]::IsNaN($ms) -or [double]::IsInfinity($ms)){throw "Invalid duration at $f"}
+        $times.Add($ms)
+        if($ms -gt 20){$over++}
+        $draws+=[int]$s[3]
+        $pixels+=[long]$p[4]
+    }
+    if(!$draws -or !$pixels){throw 'Missing shopfront reflection'}
+    $times.Sort()
+    [pscustomobject]@{
+        CountFrames=$times.Count
+        Draws=$draws
+        Pixels=$pixels
+        Mean=($times|Measure-Object -Average).Average
+        P95=$times[[int][Math]::Ceiling($times.Count*.95)-1]
+        P99=$times[[int][Math]::Ceiling($times.Count*.99)-1]
+        Peak=$times[$times.Count-1]
+        Over20=$over
+    }
+}
+
+$frames=if($Crossing){1388}elseif($Canvas){4418}elseif($Quay){5673}elseif($Studio){3813}elseif($Tea){9953}elseif($Ferry){12953}elseif($Quarter){7068}elseif($Arrival){2010}else{1620}
 $timeout=if($Ferry){340}else{240}
 # An interrupted warm pass can be repeated on the same build. Never
 # promote a warm-only log to a cold/first-launch measurement.
@@ -26,9 +69,11 @@ for($i=$first;$i -le $Repeats;$i++){
     $flags='-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -iceReview -iceTour -iceDay -icePace -ice60 -iceTrace -iceWindow'
     if($Arrival){$flags+=' -iceArrival'}
     if($Quarter){$flags+=' -iceQuarter'}
-    if($Ferry -or $Tea -or $Studio -or $Quay -or $Canvas){$flags+=' -iceFerry'}
+    if($Ferry -or $Tea -or $Studio -or $Quay -or $Canvas -or $Crossing){$flags+=' -iceFerry'}
     if($Quay){$flags+=' -iceQuay'}
     if($Canvas){$flags+=' -iceCanvas'}
+    if($Crossing){$flags+=' -iceCrossing'}
+    if($LegacyFront){$flags+=' -iceLegacyFront'}
     if($Studio){$flags+=' -iceStudio'}
     if($Tea){$flags+=' -iceTea'}
     if($i -eq 0){$flags+=' -iceCold'}
@@ -65,6 +110,16 @@ for($i=$first;$i -le $Repeats;$i++){
         $sum+=[double]::Parse(($row -split ' ')[-1],$culture)
     }
     Write-Output ("Mean {0:F3} ms" -f ($sum/$frames))
+    # Section 2 is the same 543-frame walk past the tea house on all four
+    # routes. Do not hide this interval inside a long route average.
+    if($Crossing -or $Canvas -or $Ferry -or $Quay){
+        $segment=Get-ArcadeTiming -Rows $rows -Frames $frames
+        Write-Output ("ICE_CROSSING {0} frames {1} captures {2} pixels mean {3:F3} P95 {4:F3} P99 {5:F3} max {6:F3} over20 {7}" -f
+            $segment.CountFrames,$segment.Draws,$segment.Pixels,$segment.Mean,$segment.P95,$segment.P99,$segment.Peak,$segment.Over20)
+        if($segment.Mean -gt 18 -or $segment.P95 -gt 20 -or $segment.P99 -gt 25){
+            $failed+=("$mode/crossing")
+        }
+    }
     if($Quay){
         # The route logs the first zero-based leg of each reach and the
         # exclusive end. Check every measured frame before splitting it.

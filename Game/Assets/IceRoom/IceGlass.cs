@@ -27,6 +27,7 @@ sealed class IceGlass
     readonly Transform fan;
     readonly bool original;
 
+    readonly bool streetBelt;
     Color lastSky;
     int lastMask;
     float lastFov,lastAspect;
@@ -53,6 +54,7 @@ sealed class IceGlass
         side=new Material(curved);
         var args=System.Environment.GetCommandLineArgs();
         original=System.Array.IndexOf(args,"-iceReview")>=0 && System.Array.IndexOf(args,"-iceStockMirror")>=0;
+        streetBelt=System.Array.IndexOf(args,"-iceLegacyFront")<0 || System.Array.IndexOf(args,"-iceReview")<0;
         bool raw=System.Array.IndexOf(args,"-iceMirror")>=0 &&
                  System.Array.IndexOf(args,"-iceMirrorRaw")>=0;
         // Only RGB is sampled. Use the same HDR target as the main eye on
@@ -283,14 +285,17 @@ sealed class IceGlass
             if(s.frontage || s.silvered){
                 bool distant,band=false;
                 if(s.frontage){
-                    // Match at least the original texels per metre. Keep
-                    // the entrance and the outside glazing on the old path.
+                    // Bound the density at the pane for either viewing side.
                     float ppu=.5f*s.full.height/Mathf.Tan(.5f*mirror.fieldOfView*Mathf.Deg2Rad);
                     float minimum=ppu*Mathf.Max((bounds.size.x+.032f)/s.far.width,(bounds.size.y+.032f)/s.far.height);
                     distant=!fullWindow && distance>Mathf.Max(4.85f,minimum)*(s.texture==s.far?1:1.12f);
                     if(!distant && !fullWindow && s.band){
                         float fit=ppu*Mathf.Max((bounds.size.x+.032f)/s.band.width,(bounds.size.y+.032f)/s.band.height);
-                        band=distance>fit*(s.texture==s.full?1.07f:1);
+                        // Outside the shop, clip the capture to the windows instead
+                        // of drawing a full view of the opposite street. Leave
+                        // close approaches and the doorway on the full target.
+                        float depth=streetBelt?Mathf.Abs(distance):distance;
+                        band=depth>fit*(s.texture==s.full?1.07f:1);
                     }
                 }else{
                     // Vertical focal length times width bounds the projected

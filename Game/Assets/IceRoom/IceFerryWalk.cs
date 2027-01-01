@@ -66,6 +66,8 @@ public sealed partial class IceRoomWalk
     float[] FerryTour(out Vector4[] path,out int[] frames,bool tea=false,bool quay=false,bool canvas=false){
         var args=System.Environment.GetCommandLineArgs();
         bool studio=System.Array.IndexOf(args,"-iceStudio")>=0;
+        if(System.Array.IndexOf(args,"-iceCrossing")>=0)
+            return PlanWalk(FerryPath().GetRange(0,5),out path,out frames);
         quay|=System.Array.IndexOf(args,"-iceQuay")>=0;
         canvas|=System.Array.IndexOf(args,"-iceCanvas")>=0;
         if(canvas){
@@ -583,6 +585,42 @@ public sealed partial class IceRoomWalk
         return true;
     }
 
+    bool ReviewStreetGlass(Camera cam,RenderTexture rt){
+        // Follow timed positions and turns across the street. Record the
+        // two sides of the facade and the moment the last pane exits.
+        var levels=PlanWalk(FerryPath().GetRange(0,5),out var path,out var frames);
+        int frame=0,elapsed=0,pics=0;
+        var from=new Vector2(ExitX,LandingZ);
+        float heading=StartYaw,tilt=StartTilt;
+        SetLook(0);
+        for(int s=0;s<path.Length;s++){
+            elapsed+=frames[s];
+            int count=(elapsed*5+1)/2-frame;
+            var point=path[s];
+            var to=new Vector2(point.x,point.y);
+            for(int k=1;k<=count;k++,frame++){
+                float t=k/(float)count;
+                var goal=Vector2.Lerp(from,to,t);
+                var pos=transform.position;
+                var delta=new Vector3(goal.x-pos.x,0,goal.y-pos.z);
+                Walk(Vector3.ClampMagnitude(delta*25,1),1f/60);
+                if(delta.magnitude>.19f || !FerryHeight(levels,s,t))return false;
+                transform.rotation=Quaternion.Euler(Mathf.SmoothStep(tilt,point.w,t),Mathf.SmoothStep(heading,point.z,t),0);
+                if((frame>=300 && frame<=785 && frame%18==0) || frame==510 || frame==628){
+                    pavement.Preview(false);
+                    if(!Capture(cam,rt,"street-"+frame))return false;
+                    Debug.Log($"ICE_STREET_GLASS {frame} {glass.PassMask} {glass.Pixels}");
+                    pics++;
+                }
+            }
+            from=to;
+            heading=point.z;
+            tilt=point.w;
+        }
+        Debug.Log($"ICE_STREET_PANES {pics} {frame}");
+        return true;
+    }
+
     IEnumerator FerryReview(){
         yield return null;
         var cam=GetComponent<Camera>();
@@ -591,6 +629,12 @@ public sealed partial class IceRoomWalk
         cam.targetTexture=rt;
         Physics.SyncTransforms();
         var path=FerryPath();
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-iceStreetGlass")>=0){
+            bool ok=ReviewStreetGlass(cam,rt);
+            cam.targetTexture=null;
+            Destroy(rt);
+            Application.Quit(ok?0:82);yield break;
+        }
         int steps=0,pics=0;
         for(int trip=0;trip<2;trip++){
             for(int i=0;i<path.Count;i++){
