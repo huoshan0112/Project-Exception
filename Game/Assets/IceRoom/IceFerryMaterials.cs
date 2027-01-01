@@ -2,7 +2,7 @@ using UnityEngine;
 
 sealed partial class IceDistrict
 {
-    Material aggregate, oldGlass, dial, counter, house, bark, leaves, steel;
+    Material aggregate, oldGlass, dial, counter, house, bark, leaves, steel, paving;
     readonly Material[] court=new Material[4];
     Texture2D grain;
 
@@ -38,6 +38,14 @@ sealed partial class IceDistrict
         aggregate=new Material(Resources.Load<Shader>("JiangwanRender"));
         oldGlass=new Material(Resources.Load<Shader>("JiangwanPane"));
         aggregate.SetTexture("_Grain",grain);
+        var flags=Resources.Load<Shader>("JiangwanFlags");
+        var slabs=Resources.Load<Texture2D>("JiangwanPaving");
+        if(!flags || !flags.isSupported || !slabs || slabs.width!=2048 || slabs.height!=2048 || slabs.mipmapCount!=12)
+            throw new System.InvalidOperationException("Check ferry paving and mip levels");
+        paving=new Material(flags);
+        paving.SetTexture("_BaseMap",slabs);
+        paving.SetTexture("_Grain",grain);
+        Debug.Log($"ICE_PAVING {slabs.width} {slabs.mipmapCount} {slabs.format}");
         // The old enamel is matte. Its dial shares the stone shader's
         // sampling and avoids the white glint of glossy table china.
         dial=new Material(aggregate);
@@ -69,6 +77,7 @@ sealed partial class IceDistrict
         if(printroom)Object.Destroy(printroom);
         if(prints)Object.Destroy(prints);
         if(grain)Object.Destroy(grain);
+        if(paving)Object.Destroy(paving);
         if(aggregate)Object.Destroy(aggregate);
         if(oldGlass)Object.Destroy(oldGlass);
         if(dial)Object.Destroy(dial);

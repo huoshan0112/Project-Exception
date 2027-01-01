@@ -377,6 +377,46 @@ public sealed partial class IceRoomWalk
         }
     }
 
+    // The lower street widens towards the river. Follow the four
+    // setbacks in both directions, staying on the player's collision floor.
+    bool WalkQuayHomes(Camera cam,RenderTexture rt,ref int pics){
+        var start=transform.position;
+        var path=new[]{
+            new Crossing(32.77f,38.57f,0,"bend",37,-16),
+            new Crossing(35.08f,38.57f,0),new Crossing(35.08f,41.81f,0),
+            new Crossing(36.22f,41.81f,0),new Crossing(36.22f,45.02f,0),
+            new Crossing(37.34f,45.02f,0),new Crossing(37.34f,48.95f,0),
+            new Crossing(38.44f,48.95f,0),new Crossing(38.44f,52.98f,0),
+            new Crossing(35.17f,54.08f,0,"returns",153,-17),
+            new Crossing(32.77f,47.46f,0,"homes",92,-20)
+        };
+        bool Visit(Vector3 target){
+            var from=transform.position;
+            target.y=start.y;
+            int spans=Mathf.Max(1,Mathf.CeilToInt(Vector3.Distance(from,target)/2.85f));
+            for(int i=1;i<=spans;i++){
+                var p=Vector3.Lerp(from,target,(float)i/spans);
+                if(ApproachLevel(p) && Mathf.Abs(transform.position.y-start.y)<.09f)continue;
+                Debug.LogError($"Blocked east quay at {transform.position} toward {p}");
+                return false;
+            }
+            return true;
+        }
+        foreach(var stop in path){
+            if(!Visit(stop.floor))return false;
+            if(stop.frame==null)continue;
+            transform.rotation=Quaternion.Euler(stop.tilt,stop.heading,0);
+            pavement.Preview(false);
+            if(!Capture(cam,rt,"ferry-"+stop.frame))return false;
+            pics++;
+        }
+        for(int i=path.Length-2;i>=0;i--)if(!Visit(path[i].floor))return false;
+        if(!Visit(start))return false;
+        Debug.Log($"ICE_QUAY_WALK {path.Length} 2");
+        return PassPair("quay",new Vector3(35.02f,-3.36f,38.52f),
+                        new Vector3(35.02f,-3.36f,52.66f),.76f);
+    }
+
     bool WalkCounters(Camera cam,RenderTexture rt,ref int pics){
         var start=transform.position;
         var corner=new Vector3(start.x,start.y,43.702f);
@@ -464,7 +504,7 @@ public sealed partial class IceRoomWalk
                     if(!StreetPlate(cam,rt,node.frame,node.heading,node.tilt,true)){Application.Quit(77);yield break;}
                     pics++;
                 }
-                if(node.frame=="wharf" && !WalkCounters(cam,rt,ref pics)){
+                if(node.frame=="wharf" && (!WalkQuayHomes(cam,rt,ref pics) || !WalkCounters(cam,rt,ref pics))){
                     Debug.LogError("Blocked counter pass");Application.Quit(73);yield break;
                 }
                 if(node.frame=="clock"){

@@ -25,6 +25,15 @@ sealed partial class IceDistrict
                     BindRoom(r,mesh);
                 }else if(r.name=="Album_Porcelain"){
                     BindPrints(r,mesh);
+                }else if(r.name=="HighStreet_Stone" || r.name=="LowerMarket_Stone" || r.name=="CurvedSteps_Stone"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0))
+                        throw new InvalidOperationException("Missing street UVs "+r.name);
+                    r.sharedMaterial=paving;
+                }else if(r.name=="Quay_Wood"){
+                    if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                        throw new InvalidOperationException("Missing quay finishes");
+                    r.sharedMaterial=house;
+                    Debug.Log($"ICE_QUAY {mesh.GetIndexCount(0)/3}");
                 }else if(r.name=="PhotoFront_Wood"){
                     if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
                         throw new InvalidOperationException("Missing daylight loft colours");

@@ -73,10 +73,10 @@ Shader "Nanhui/JiangwanHouse" {
                     half fade=1-smoothstep(.21,.65,max(width.x,width.y));
                     base*=1-.29*max(grout.x,grout.y)*fade;
                 }
-                // Lime salts and splashback concentrate at the two alley
-                // datums. Keep signs, upstairs and the street facade clean.
+                // Lime salts and splashback follow each local pavement.
+                // The east quay stands 3.36 m below the main street.
                 if(p.z>2.45 && p.y<1.32){
-                    half above=p.y-step(10.4,p.z)*.39;
+                    half above=p.x>34 && p.z>33?p.y+3.36:p.y-step(10.4,p.z)*.39;
                     half tide=1-smoothstep(.036,.362,above+grain.g*.15+stain.g*.37);
                     half salt=1-smoothstep(.02,.14,abs(above-.255+stain.g*.218));
                     base*=1-tide*half3(.38,.295,.322);

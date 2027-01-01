@@ -15,6 +15,10 @@ DROP = 3.36
 LOW = -DROP
 RIDGE = 5.32
 WEST, EAST = CX-R, CX+R
+# Four existing households on the east quay. X moves inland between
+# successive party walls. Keep shop fittings and collision in agreement.
+QUAY_HOMES = ((36.30,37.80,40.95,2,1),(37.42,40.95,44.10,2,2),
+              (38.54,44.10,48.004,3,3),(39.65,48.004,51.91,3,4))
 ZONE = 'Street'
 SOLID = 'Ferry_Collision'
 parts = defaultdict(lambda: ([], []))
@@ -153,8 +157,10 @@ def approaches():
     box('Stone',34.4,43.1,33.32,34,LOW-.27,LOW,True)
     box('Stone',EAST,43.1,34,52,LOW-.27,LOW,True)
     box('Stone',15.35,43.1,52,56,LOW-.27,LOW,True)
-    box('Paint',36.3,43.1,37.8,44.1,LOW-.27,2.564,True)
-    box('Tile',37.92,43.1,44.1,51.91,LOW-.27,5.421,True)
+    for x,a,b,levels,_ in QUAY_HOMES:
+        assert 43.1-x>=3.44
+        box(None,x,43.1,a,b,LOW-.27,
+            2.564 if levels==2 else 5.421,True)
     box('Lime',43.05,43.47,37.75,56,LOW-.27,LOW+1.17,True)
     box('Lime',15.13,15.46,52,56,LOW-.27,LOW+1.17,True)
     box('Stone',15.35,43.1,55.65,56,LOW,LOW+.31,True)
@@ -659,9 +665,6 @@ def arcade_return():
         bay(34.4,23.05+j*4.1,LOW,-1,2.05,j+2,3)
     for j in range(4):
         bay(15.35,34.05+j*4.10,0,1,2.05,j+3,2)
-    for j in range(2):
-        bay(36.3,39.38+j*3.15,LOW,-1,1.575,1+j,2)
-        bay(37.92,46.052+j*3.904,LOW,-1,1.952,j,3)
     # Ferry office awning follows the arc into the lower street; it
     # clears the lower landing by more than two metres.
     ZONE='LowerOffice'
@@ -1736,4 +1739,11 @@ if __name__=='__main__':
     if '--headhouse' not in sys.argv:landing_portico()
     hall()
     ticket_hall()
-    export(Path(sys.argv[sys.argv.index('--')+1]))
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from jiangwan_quay import street
+    from jiangwan_paving import bake
+    target = Path(sys.argv[sys.argv.index('--')+1])
+    model = sys.modules[__name__]
+    surfaces = {'Quay_Wood':street(model)}
+    surfaces.update(bake(model, target))
+    export(target, surfaces=surfaces)

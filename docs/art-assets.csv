@@ -37,3 +37,5 @@ JW-16-LOFT,江湾旧城,照相馆斜顶与陶花格,未至之日团队,Tools/jia
 JW-16-PRINTS,江湾旧城,照相馆八幅相片,未至之日团队,Game/Assets/IceRoom/IceStudioWalk.cs,2027-01-01,项目自制,Unity 场景离线取景,项目团队,橱窗和前厅与日光棚的八个位置共用 JiangwanPrints,是,是,按项目约定,旧版白塔和渡船图案,开发自查,精制中
 JW-16-LAB,江湾旧城,照相馆墙地面,未至之日团队,Tools/jiangwan_printroom.py,2027-01-01,项目自制,Blender 程序贴图,项目团队,17 面墙地共用 JiangwanPrintroom 并按实物烘焙,是,是,按项目约定,原水磨石与墙灰,开发自查,精制中
 JW-16-SITE,江湾旧城,04与05冰室原址和移位试排,未至之日团队,Tools/jiangwan_sightlines.py,2027-01-01,项目自制,Blender 工作台透视图,项目团队,既有 FBX 相同眼位与视角四张测量图,是,是,按项目约定,实机街角,开发自查,设计参考
+JW-16-QUAY,江湾旧城,下街临江四户及装卸巷侧墙,未至之日团队,Tools/jiangwan_quay.py,2027-01-01,项目自制,Blender 程序建模与遮蔽烘焙,项目团队,沿低街退进的四户合用一份顶点颜色网格,是,是,按项目约定,原下街临江住家,开发自查,精制中
+JW-16-PAVE,江湾旧城,上下街石板与弧梯砌石图集,未至之日团队,Tools/jiangwan_paving.py,2027-01-01,项目自制,Blender 程序纹理与近距离遮蔽,项目团队,与 JiangwanFerry 的三个石材网格成对生成,是,是,按项目约定,原方格铺装,开发自查,精制中

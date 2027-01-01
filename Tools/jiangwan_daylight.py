@@ -190,13 +190,18 @@ def make_front():
             hits+=1
     g.put('PhotoFront_Wood',vertices,faces)
 
+    print('Studio roof',hits,'clearance checks')
+    return contact_colours(bvh,keys,palette,'Loft')
+
+
+def contact_colours(bvh,keys,palette,layer):
     def bake(mesh):
         samples=[]
         for k in range(12):
             t=(k+.5)/12
             a=k*2.399963
             samples.append((cos(a)*sqrt(t),sin(a)*sqrt(t),sqrt(1-t)))
-        attr=mesh.color_attributes.new(name='Loft',type='BYTE_COLOR',domain='CORNER')
+        attr=mesh.color_attributes.new(name=layer,type='BYTE_COLOR',domain='CORNER')
         assert len(mesh.polygons)==len(keys)
         for face,key in zip(mesh.polygons,keys):
             rgb,rough=palette[key]
@@ -214,5 +219,5 @@ def make_front():
                         shade+=1-d/.39
                 factor=max(.253,1-.078*shade)
                 attr.data[idx].color=tuple(c*factor for c in color)+(rough,)
-        print('Studio loft',len(mesh.loop_triangles),'triangles,',hits,'roof rays')
+        print(layer,len(mesh.loop_triangles),'triangles')
     return bake
