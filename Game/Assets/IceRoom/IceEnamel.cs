@@ -222,9 +222,12 @@ sealed partial class IceEnamel : IDisposable
         }
         // The original metal hood projects 60 cm. A retractable cotton
         // extension slopes from it and has a sewn scalloped hem.
+        // Fold the articulated arms up above the line of sight to the
+        // clock. Leave the original standalone study intact.
+        bool raised=JiangwanStudy.Active;
         for(int i=0;i<19;i++){
             float x=(i-9)*20,l=x-10,r=x+10;
-            float EdgeY(float v){return 254+2*v*v/36100;}
+            float EdgeY(float v){return (raised?272:254)+2*v*v/36100;}
             int color=i%2==0?Red:Smoke;
             var tl=Point(l,291,58);var tr=Point(r,291,58);
             var bl=Point(l,EdgeY(l),123);var br=Point(r,EdgeY(r),123);
@@ -237,10 +240,10 @@ sealed partial class IceEnamel : IDisposable
                      Point(b,Hem(b),124),Point(a,Hem(a),124),color);
             }
         }
-        Box(0,255,123,381,3,4,Edge);
+        Box(0,raised?273:255,123,381,3,4,Edge);
         foreach(int side in new[]{-1,1}){
             float x=side*181;
-            var a=Point(x,202,0);var b=Point(x,253,122);
+            var a=Point(x,raised?279:202,0);var b=Point(x,raised?271:253,122);
             var d=Vector3.up*.035f;
             Quad(a,b,b+d,a+d,Ink);Quad(a+d,b+d,b,a,Ink);
             Box(x,145,6,6,289,10,Ink);

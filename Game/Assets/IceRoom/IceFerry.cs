@@ -85,6 +85,22 @@ sealed partial class IceDistrict
         int trees=0;
         int treeParts=0, fronts=0;
         foreach(var r in shop.GetComponentsInChildren<MeshRenderer>()){
+            if(r.name=="Homes_Paint" || r.name=="StreetBackdrop_Ink" || r.name=="StreetBackdrop_WarmPane"){
+                var upper=r.GetComponent<MeshFilter>().sharedMesh;
+                if(!upper.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                    throw new InvalidOperationException("Missing north pigments "+r.name);
+                r.sharedMaterial=house;
+                if(r.name=="Homes_Paint")Debug.Log($"ICE_HOMES {upper.GetIndexCount(0)/3}");
+                continue;
+            }
+            if(r.name=="Watch_Wood"){
+                var bench=r.GetComponent<MeshFilter>().sharedMesh;
+                if(!bench.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                    throw new InvalidOperationException("Unpainted watch shop");
+                r.sharedMaterial=house;
+                Debug.Log($"ICE_BENCH {bench.GetIndexCount(0)/3}");
+                continue;
+            }
             if(r.name.StartsWith("Frontage_",StringComparison.Ordinal) ||
                r.name.StartsWith("FarBlocks_",StringComparison.Ordinal) ||
                r.name=="Trees_Lime" || r.name=="Trees_Tea"){
@@ -143,6 +159,9 @@ sealed partial class IceDistrict
         TeaRoom(shop,model.transform.localRotation);
         Studio(model.transform.localRotation);
         Cell("West arcade");
+        Label("修 表   ·   换 带",-3.552f,2.409f,-15.436f,.121f,180);
+        Label("蛋 挞    ·    鸡 仔 饼    ·    莲 蓉 酥",-7.591f,1.681f,-15.461f,.112f,180);
+        Label("现 烤 出 炉",-9.308f,2.352f,-15.554f,.142f,180);
         Label("桥  西  缝  补",-17.592f,3.466f,-2.51f,.347f);
         Cell("Dispatch boards");
         string[] trades={"钟 表 修 理","时 令 鲜 果","渡 口 早 点"};

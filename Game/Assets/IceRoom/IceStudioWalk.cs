@@ -261,7 +261,17 @@ public sealed partial class IceRoomWalk
                     if(view!=null){
                         if(!StreetPlate(cam,rt,view,yaw,pitch)){Application.Quit(76);yield break;}
                         count+=2;
+                        if(view=="station"){
+                            transform.rotation=Quaternion.Euler(2,-96,0);
+                            if(!Capture(cam,rt,"studio-stop-return")){Application.Quit(63);yield break;}
+                            count++;
+                        }
                         if(view=="soffit"){
+                            if(!StreetPlate(cam,rt,"repair",-175,-1) ||
+                               !StreetPlate(cam,rt,"upstairs",-175,-24)){
+                                Application.Quit(76);yield break;
+                            }
+                            count+=4;
                             // Same foot position as the upward view, now
                             // checking the west pit and the arcaded walk.
                             transform.rotation=Quaternion.Euler(23,-119,0);
@@ -271,6 +281,25 @@ public sealed partial class IceRoomWalk
                         if(view=="house"){
                             if(!StreetPlate(cam,rt,"west",-41,-21)){Application.Quit(76);yield break;}
                             count+=2;
+                            transform.rotation=Quaternion.Euler(9,-152,0);
+                            if(!Capture(cam,rt,"studio-bench")){Application.Quit(63);yield break;}
+                            transform.rotation=Quaternion.Euler(27,-138,0);
+                            if(!Capture(cam,rt,"studio-tray")){Application.Quit(63);yield break;}
+                            count+=2;
+                            // Walk past the bracket and read the opposing dial,
+                            // then return to the zebra crossing on foot.
+                            if(!Approach(body,-7.414f,-14.56f)){Application.Quit(76);yield break;}
+                            transform.rotation=Quaternion.Euler(-23,90,0);
+                            if(!Capture(cam,rt,"studio-return-dial")){Application.Quit(76);yield break;}
+                            transform.rotation=Quaternion.Euler(14,-153,0);
+                            if(!Capture(cam,rt,"studio-bakery") || !Approach(body,-6.68f,-13.234f)){
+                                Application.Quit(76);yield break;
+                            }
+                            transform.rotation=Quaternion.Euler(2,-149,0);
+                            if(!Capture(cam,rt,"studio-oven") || !Approach(body,p.floor.x,p.floor.z)){
+                                Application.Quit(76);yield break;
+                            }
+                            count+=3;
                             // Look along both approaches from the zebra crossing.
                             foreach(int sign in new[]{-1,1}){
                                 transform.rotation=Quaternion.Euler(-4,sign*81,0);

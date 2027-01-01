@@ -31,13 +31,23 @@ sealed class IceStreetDetail
                name.StartsWith("Trees_",System.StringComparison.Ordinal);
     }
 
-    static void InstallStudioStreet(Transform shop){
+    static HashSet<string> InstallStudioStreet(Transform shop){
         var walls=Resources.Load<GameObject>("StudioStreet");
         if(!walls)throw new System.InvalidOperationException("Missing StudioStreet");
-        int replaced=0;
+        int replaced=0,oldCount=0,newCount=0;
+        var north=new HashSet<string>();
+        Transform parent=null;
         foreach(var part in shop.GetComponentsInChildren<MeshFilter>()){
-            if(!StreetGroup(part.name))continue;
+            bool backdrop=part.name.StartsWith("StreetBackdrop_",System.StringComparison.Ordinal);
+            if(!StreetGroup(part.name) && !backdrop)continue;
             var target=walls.transform.Find(part.name);
+            if(backdrop){
+                if(!target)continue;
+                parent=part.transform.parent;
+                north.Add(part.name);
+                oldCount+=(int)part.sharedMesh.GetIndexCount(0)/3;
+                newCount+=(int)target.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)/3;
+            }
             if(target){
                 part.sharedMesh=target.GetComponent<MeshFilter>().sharedMesh;
                 replaced++;
@@ -46,8 +56,24 @@ sealed class IceStreetDetail
                 part.GetComponent<MeshRenderer>().enabled=false;
             }
         }
-        if(replaced!=walls.GetComponentsInChildren<MeshFilter>().Length || replaced==0)
-            throw new System.InvalidOperationException("Studio frontage mismatch");
+        // The service bench is its own small LOD pair. Other north-side
+        // meshes replace the original groups, including the old solid bay.
+        var bench=walls.transform.Find("Watch_Wood");
+        var homes=walls.transform.Find("Homes_Paint");
+        if(!parent || !bench || !homes || north.Count!=18 || replaced+2!=walls.GetComponentsInChildren<MeshFilter>().Length)
+            throw new System.InvalidOperationException("Studio frontage mismatch "+north.Count+" "+replaced);
+        var bay=Object.Instantiate(bench,parent,false);
+        bay.name=bench.name;
+        var bounds=bay.GetComponent<MeshRenderer>().bounds;
+        if(Mathf.Abs(bounds.max.z+14.202f)>.055f || Mathf.Abs(bounds.center.x+4.14f)>.04f || bounds.size.z<4.7f)
+            throw new System.InvalidOperationException("Misaligned watch shop "+bounds);
+        var upper=Object.Instantiate(homes,parent,false);
+        upper.name=homes.name;
+        var limits=upper.GetComponent<MeshRenderer>().bounds;
+        if(limits.max.z> -14.4f || limits.min.y<0 || limits.max.y<15 || limits.size.x<12)
+            throw new System.InvalidOperationException("North terrace "+limits);
+        Debug.Log($"ICE_NORTH_BAYS {north.Count} {oldCount} {newCount}");
+        return north;
     }
 
     public IceStreetDetail(Transform shop,Camera camera){
@@ -55,7 +81,7 @@ sealed class IceStreetDetail
         var args=System.Environment.GetCommandLineArgs();
         bool review=System.Array.IndexOf(args,"-iceReview")>=0;
         bool studio=System.Array.IndexOf(args,"-iceFerry")>=0;
-        if(studio)InstallStudioStreet(shop);
+        var north=studio?InstallStudioStreet(shop):null;
         if(review && System.Array.IndexOf(args,"-iceFullGeometry")>=0)return;
         var model=Resources.Load<GameObject>("IceDistance");
         if(!model){
@@ -64,7 +90,8 @@ sealed class IceStreetDetail
         }
         var meshes=new Dictionary<string,Mesh>();
         foreach(var target in model.GetComponentsInChildren<MeshFilter>())
-            if(!studio || !StreetGroup(target.name))meshes.Add(target.name,target.sharedMesh);
+            if(!studio || (!StreetGroup(target.name) && !north.Contains(target.name)))
+                meshes.Add(target.name,target.sharedMesh);
         if(studio){
             var alternate=Resources.Load<GameObject>("StudioStreetLow");
             if(!alternate)throw new System.InvalidOperationException("Missing StudioStreetLow");

@@ -1803,7 +1803,7 @@ for i in range(-7,8):
         # The grocer is visible from the landing and the till. Cut back the
         # ground floor, leaving a deep, shaded bay under the occupied floors.
         # Keep all pieces in the existing material groups, including the LOD.
-        box(x,-18.521,(height+2.98)*.5,4.139,5.19,height-2.98,m)
+        if not studio:box(x,-18.521,(height+2.98)*.5,4.139,5.19,height-2.98,m)
         box(x,-19.86,1.49,4.139,2.51,2.98,'Paint')
         box(x,-17.25,.018,4.12,3.24,.072,'Stone')
         box(x,-17.18,2.96,4.12,3.19,.076,'Ceiling')
@@ -1855,6 +1855,11 @@ for i in range(-7,8):
             box(x0,-15.86,1.27,.006,.382,.522,'Glass')
         box(0,-15.401,2.877,3.794,.964,.115,trim)
         box(0,-15.225,2.799,1.881,.122,.066,'Lamp')
+    elif studio and i==-1:
+        # Leave 3.2 metres behind the open watchmaker's counter.
+        box(x,-19.978,1.481,4.139,2.277,2.963,m)
+    elif studio and i==-2:
+        box(x,-20.42,1.84,4.139,1.392,3.68,m)
     else:
         box(x,-18.521,height/2,4.139,5.19,height,m)
         box(x,-15.846,1.54,3.77,.192,3.08,'Dark')
@@ -1863,6 +1868,18 @@ for i in range(-7,8):
         box(x,-15.537,z,3.963,.018,.021,'Canvas')
     if i==0:
         pass  # Open hatch above.
+    elif studio and i==-1:
+        box(x,-15.401,2.877,3.794,.964,.115,trim)
+        box(x,-15.225,2.799,1.881,.122,.066,'Lamp')
+        box(-4.147,-15.962,1.462,.125,.129,.018,'Lamp')
+    elif studio and i==-2:
+        # Existing glass, lamp and awning groups keep the renderer count.
+        box(x,-15.402,2.886,3.895,.904,.092,trim)
+        box(x,-15.221,2.798,1.019,.182,.043,'Lamp')
+        box(-7.578,-15.49,1.218,1.951,.014,.724,'Glass')
+        box(-7.578,-15.789,1.586,1.958,.616,.008,'Glass')
+        box(-7.594,-16.016,1.511,1.862,.051,.028,'Lamp')
+        box(-8.471,-17.98,2.783,1.534,.177,.042,'Lamp')
     elif i%4==1:
         box(x,-15.677,1.476,3.626,.146,2.95,'Shutter')
         box(x,-15.59,.158,.246,.05,.103,'Dark')
@@ -1889,6 +1906,10 @@ for i in range(-7,8):
             box(x+j*.29,-15.531,1.4,.031,.072,.507,'Brass')
         box(x,-15.401,2.877,3.794,.964,.115,trim)
         box(x,-15.225,2.799,1.881,.122,.066,'Lamp')
+    if studio and i in (-2,-1,0):
+        # The three occupied upper floors are generated around open
+        # verandas, through a separate set of openings in each house.
+        continue
     box(x,-15.821,3.698,4.138,.62,.189,'Lime')
     for level in range(levels):
         z=5.075+level*2.835
@@ -2077,7 +2098,10 @@ if not distance and not tea_wall and not studio:
     import runpy
     runpy.run_path(str(Path(__file__).with_name('ice_occlusion.py')))['bake'](parts,dest)
 for (group,m),bm in parts.items():
-    if studio and group not in ('Frontage','Tenants','Fascia','FarBlocks','Trees'):
+    north=group=='StreetBackdrop' and m in ('Dark','Ink','Paint','WarmPane','Cotton','Glass',
+                                             'Wood','Tea','Linen','Canvas','Jade','Brass','Lamp',
+                                             'Ceiling','Chrome','Lime','Rose','Tile')
+    if studio and not north and group not in ('Frontage','Tenants','Fascia','FarBlocks','Trees'):
         bm.free()
         continue
     if tea_wall and group!='Shell':
@@ -2097,6 +2121,8 @@ for (group,m),bm in parts.items():
             group not in ('Arch','Cloth','Trees','Cycle','Laundry') and
             not (studio and group=='FarBlocks')):
         edges=[e for e in bm.edges if e.is_manifold and not any(f.smooth for f in e.link_faces) and e.calc_face_angle()>.65]
+        if studio and north:
+            edges=[e for e in edges if all(-12.48<v.co.x<12.48 and v.co.z<3.7 for v in e.verts)]
         if studio and group=='Frontage':
             # Upper sashes use their own depth, and do not need the tiny
             # rounds on the lettering and stalls at walking height.
@@ -2123,6 +2149,10 @@ for (group,m),bm in parts.items():
 if studio:
     from jiangwan_avenue import bake_fronts,grow
     bake_fronts()
+    from jiangwan_clockwork import build as bench
+    bench(materials['Wood'],distance)
+    from jiangwan_north import build as homes
+    homes(materials['Paint'],distance)
     if not distance:grow(materials)
 stem = 'TeaShell' if tea_wall else ('IceDistance' if distance else 'IceRoom')
 if studio:
