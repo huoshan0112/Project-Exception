@@ -8,8 +8,14 @@ def inject(data,key,where,size=1,spin=0,delta=(0,0,0)):
     if key.startswith("Fig_") and size<.9:
         a=a[:faces.max()+1]
     if key.startswith("Fig_") and size>.9:
-        a[:,2]*=.764
-        a[:,5]/=.764
+        # Lift the fan above the shop window, opening a view under the crown.
+        # Lean the lower bole slightly outwards while preserving its footing.
+        h=a[:,2].copy()
+        a[:,0]+=.375*np.clip((h-.35)/3.,0,1)
+        a[:,1]-=.331*np.clip(h/2.3,0,1)
+        a[:,2]*=.914
+        a[:,5]-=(.125*a[:,3]*((h>.35)&(h<3.35))-.144*a[:,4]*((h>0)&(h<2.3)))
+        a[:,5]/=.914
         a[:,3:6]/=np.linalg.norm(a[:,3:6],axis=1,keepdims=True)
     co,si=cos(spin),sin(spin)
     rot=np.array([[co,si,0],[-si,co,0],[0,0,1]],dtype="f")
@@ -85,9 +91,14 @@ def fig(data):
                     face(blade,[prev[d],row[d],row[d+1],prev[d+1]],
                         uv=[(d*.5,q-.125),(d*.5,q),(d*.5+.5,q),(d*.5+.5,q-.125)])
             prev=row
-    for x,y in [(-5.41,1.79),(-3.62,1.84),(-5.27,4.61),(-3.52,4.42)]:
-        foliage(x,y,H+.16,.78)
-    for i in range(11):
+    zone("Fern-Tree")
+    for j,(x,y,s) in enumerate(((-5.427,1.671,1.206),(-4.987,1.841,1.03),
+                             (-3.721,1.761,1.126),(-3.39,2.49,1.031),
+                             (-5.352,4.51,1.33),(-3.67,4.341,1.081),
+                             (-4.587,1.418,.783),(-3.39,3.053,1.262))):
+        inject(data,"Fern"+"abcd"[j%4],(x,y,H+.157),s,j*2.39)
+    zone("Fig")
+    for i in range(6):
         a=2.4*i
         foliage(-4.52+1.08*cos(a),3.261+1.381*sin(a),H+.165,.46+.23*sin(i*2.2))
     foliage(-3.82,2.312,H+.165,1.105,("632723","872731","89432b","59262f","8a3341"))
@@ -120,7 +131,7 @@ def fig(data):
         for j,(a,b) in enumerate(zip(joints,joints[1:])):
             if H-.56*b>z+.26:continue
             tone=("958c7d","a69e8c","968e81","a29c8c","999389")[(7*i+j)%5]
-            edge(finish(tone,2,.86,1.06),-2.823,-2.8+.003*sin(7*j+i),a+.004,b-.004,z+.003,z+.255,.004)
+            edge(finish(tone,17,.937,1.622),-2.823,-2.8+.003*sin(7*j+i),a+.004,b-.004,z+.003,z+.255,.004)
     # Flush drain and trapped leaves at the heel of the retaining wall.
     for x,y,Y in ((-2.187,3.05,7.79),(4.83,3.19,7.92)):
         box(finish("828b84",-10),x,x+.116,y,Y,M+.003,M+.01)
@@ -385,8 +396,7 @@ def turnhouse():
     f.B(limestone,-6.38,3.35,.004,.23,4.34,4.63)
     f.B(stone,-6.38,3.35,.002,.177,6.42,6.705)
     f.B(limestone,-6.45,3.52,.009,.31,12.54,12.88)
-    for i in [-5.11,-2.72,.04,2.24]:
-        f.window(i,1.74,10.01,2,3,steel,limestone,i==.04)
+    # Upper workshop openings and side lights are installed by printworks.py.
     # The condenser is visible across the square and at arm's length from the
     # upper window. Use a recessed fan guard instead of 12 distant slits.
     condenser(f,-2.74,5.06)
@@ -405,7 +415,7 @@ def turnhouse():
     for j in range(3):
         f.plant(2.89-j*.52,.405,6.65,.164)
     # The roughcast surround returns under the bearing course and down to the landing.
-    surround=finish("b4a690",2,.89,1.27)
+    surround=finish("b4a690",17,.918,1.917)
     f.B(surround,-2.804,1.102,.241,.477,4.084,4.555)
     f.B(dark,-2.792,1.106,.33,.505,4.538,4.578)
     f.B(limestone,-2.838,1.124,.305,.55,4.577,4.628)
@@ -420,16 +430,7 @@ def turnhouse():
         f.B(ink,a,a+.073,.463,.489,4.151,4.216)
     f.B(brass,-1.74,.953,.019,.388,4.069,4.111)
     f.B(shine,-1.359,.564,.092,.121,4.058,4.072)
-    f.B(teak,-2.563,-2.066,.416,.461,2.182,3.013)
-    f=Front(0,8.04)
-    # Deep shopfront against the landing. A separate post signs the public passage.
-    f.light(-2.302,-.043,3.382)
-    f.B("767665",-2.67,-2.26,.007,.038,2.24,2.96)
-    f.B("dbbd83",-2.62,-2.32,.042,.047,2.58,2.89)
-    for j in range(8):
-        f.B("7f5035",-2.6,-2.42+.077*cos(j),.047,.05,2.604+.031*j,2.612+.031*j)
-    for j in (0,1,2):
-        f.B(["769a95","d5d3ac","bc7051"][j],-2.652+j*.132,-2.535+j*.132,.05,.057,2.366+.012*j,2.533+.007*j)
+    f.B(teak,-2.623,-2.028,.415,.465,2.153,2.904)
     f=Front(0,8.5)
     f.B("757069",-6.28,-6.163,.009,.29,3.6,12.59)
     for y in (9.31,11.75,13.85):

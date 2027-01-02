@@ -177,7 +177,7 @@ def shop_shell(data):
             front.pipe(brass,x,.341,h+.055 if h<3 else h-.041,x,.368,h+.055 if h<3 else h-.041,.015)
     sign(front,"江湾装订",1.14,.367,3.882,.367,True)
     front.light(1.322,.388,4.079)
-    inject(data,"Aloe",(1.282,7.831,M+.008),2.04,1.41)
+    # The larger earthenware pot stands beside the downriver jamb.
     front.B(stone,1.58,3.24,.016,.38,M-.022,M+.055)
     # The former 16 mm polished rods flashed at the fork. Use broad, brushed
     # grip inlays set flush into the sill with no tubular reflection.
@@ -294,6 +294,6 @@ def flats(data):
                 f.B(limestone,x,x+.042,1.122,1.209,h+.055,h+.125)
     f.B(limestone,.127,1.997,1.068,1.267,5.122,5.19)
     for u,r in ((.34,.124),(.74,.168),(1.48,.203),(1.874,.101)):f.plant(u,1.147,5.19,r)
-    inject(data,"Aloe",(2.396,7.617,4.567),2.8,-1.366)
+    # Creeper and the reading table are placed in the overhanging bay.
     f.B(teak,2.791,3.079,.061,.791,4.563,5.354)
     f.stack(3.268,2.01,2.27)

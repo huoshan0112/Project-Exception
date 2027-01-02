@@ -36,6 +36,10 @@ try {
     if ($FetchProps) { $fetchArgs+='--fetch' }
     python "$PSScriptRoot/collection.py" --root $root @fetchArgs
     if ($LASTEXITCODE) { throw 'Check P2 counter assets or use -FetchProps' }
+    python "$PSScriptRoot/landing_assets.py" --root $root @fetchArgs
+    if ($LASTEXITCODE) { throw 'Check P2 landing scans or use -FetchProps' }
+    python "$PSScriptRoot/street_assets.py" --root $root @fetchArgs
+    if ($LASTEXITCODE) { throw 'Check P2 street fixtures or use -FetchProps' }
     if (!(Test-Path -LiteralPath "$root/08_GameReady/CounterLite.fbx")) { throw 'Generate the P0 bay first' }
     $argsWorkshop = "--background --factory-startup --python-exit-code 1 --python ""$PSScriptRoot/workshop.py"" -- ""$root"""
     $p = Start-Process -FilePath $Blender -ArgumentList $argsWorkshop -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$work/tree.log" -RedirectStandardError "$work/tree.err"
@@ -51,7 +55,13 @@ try {
     if ($Build) {
         $argsBuild = "-batchmode -quit -projectPath ""$repo/Game"" -executeMethod JiangwanLandingBuild.Build -logFile ""$work/build.log"""
         $player = Start-Process -FilePath $Unity -ArgumentList $argsBuild -WindowStyle Hidden -Wait -PassThru
-        if ($player.ExitCode) { throw "Build failed, inspect $work/build.log" }
+        # A shader error can still leave the previous player on disk with
+        # a zero Unity process code. Never pair it with a new lighting atlas.
+        if ($player.ExitCode -or
+            (Select-String -LiteralPath "$work/build.log" -Pattern 'Shader error in|error CS[0-9]' -Quiet) -or
+            !(Select-String -LiteralPath "$work/build.log" -Pattern 'Build Finished, Result: Success' -SimpleMatch -Quiet)) {
+            throw "Build failed, inspect $work/build.log"
+        }
         $dest = "$repo/Game/Builds/Jiangwan/Landing"
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         foreach ($item in ($manifest + @('ambient.bin','river.bin','coatings.bin','daylight.bin','landing.bin'))) {

@@ -13,7 +13,7 @@ def bake_views(folder,samples):
     data=np.zeros((1024,1024,4),'<f2')
     data[768:]=rgba(gamma)
     world=EmbreeScene()
-    position=[];faces=[];tones=[]
+    position=[];faces=[];tones=[];solid=[]
     base=0
     for (name,k),(p,n,t,idx) in groups.items():
         if k or name.startswith("Far"):continue
@@ -23,10 +23,14 @@ def bake_views(folder,samples):
         paint=(np.array(t,'f')[ff[:,0],4:7]/255)**2.2
         paint*= (.425+light*1.07)[:,None]
         tones.append(paint)
+        if not name.startswith(("Leaves-","Fern-")):solid.append(ff+base)
         position.append(pp);faces.append(ff+base);base+=len(p)
-    triangles=TriangleMesh(world,np.vstack(position),np.vstack(faces))
+    points=np.vstack(position)
+    triangles=TriangleMesh(world,points,np.vstack(faces))
+    shade=EmbreeScene()
+    buildings=TriangleMesh(shade,points,np.vstack(solid))
     colors=np.vstack(tones)
-    daylight.bake(folder,world,colors,groups,samples)
+    daylight.bake(folder,world,colors,groups,samples,shade)
     v,u=np.mgrid[0:256,0:512]
     angle=(u+.5)*np.pi/256
     h=((v+.5)/256-.5)*np.pi
@@ -37,7 +41,20 @@ def bake_views(folder,samples):
         col=dome.copy().reshape(-1,3)
         mask=hits>=0
         col[mask]=colors[hits[mask]]
-        data[i*256:i*256+256]=np.tile(rgba(col.reshape(256,512,3)),(1,2,1))
+        # The original probes only sampled the middle half. Store a
+        # second, independent street view across the wrapping seam.
+        row=data[i*256:i*256+256]
+        row[:]=np.tile(rgba(col.reshape(256,512,3)),(1,2,1))
+        if i<2:
+            location=((-30.17,5.15,4.14),(-32.31,19.46,2.93))[i]
+            local=world.run(np.broadcast_to(np.float32(location),rays.shape).copy(),rays)
+            image=dome.copy().reshape(-1,3)
+            image[local>=0]=colors[local[local>=0]]
+            view=rgba(image.reshape(256,512,3))
+            # Keep padding at both cut lines to avoid colour leaks from
+            # adjacent mips at the rear-facing longitude.
+            row[:,:248]=view[:,:248]
+            row[:,776:]=view[:,264:]
     # 9–11 cm contact samples are independent of the density of the floor mesh.
     # Only trace exposed portions. The four slices never share a world height.
     if samples:

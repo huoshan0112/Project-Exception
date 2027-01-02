@@ -43,6 +43,9 @@ def record(key):
         item = files["gltf"]["1k"]["gltf"]
         selected[key+".gltf"] = item
         selected.update(item["include"])
+        # glTF ships the fern's diffuse as JPEG, without the cut-out mask.
+        if key=="fern_02":
+            selected["textures/fern_02_alpha_1k.png"]=files["Alpha"]["1k"]["png"]
     else:
         for kind in ("Diffuse", "nor_gl", "Rough"):
             selected[key+"_"+kind+".jpg"] = files[kind]["1k"]["jpg"]

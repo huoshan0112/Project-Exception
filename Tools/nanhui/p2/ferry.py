@@ -43,13 +43,23 @@ def supports():
             face(limestone,p,True);face(limestone,q[::-1],True)
             for j in range(4):face(limestone,[p[j-1],q[j-1],q[j],p[j]],True)
         pad(stone,x-.48,x+.48,16.83,17.79,0,.22,.04,True)
-    for y in (-1.4,3.58,9.75):
+    # The quay post lands next to the model gallery. Its cap carries
+    # the inner beam and opens the diagonal view beneath the bridge.
+    for x,y in ((5.5,-1.4),(5.5,3.58),(6.972,8.432)):
         for d in (-1,1):
-            p=[(5.235,y-.203,3.36),(5.235,y+.203,3.36),(5.235,y+d*.933+.223,6.36),(5.235,y+d*.933-.223,6.36)]
-            q=[(5.765,t,z) for _,t,z in p]
+            p=[(x-.265,y-.203,3.36),(x-.265,y+.203,3.36),
+               (x-.265,y+d*.933+.223,6.36),(x-.265,y+d*.933-.223,6.36)]
+            q=[(x+.265,t,z) for _,t,z in p]
             face(limestone,p[::-1]);face(limestone,q)
             for j in range(4):face(limestone,[p[j],q[j],q[j-1],p[j-1]])
-        clip(5.19,5.73,y-.28,y+.28,3.36,6.34)
+        clip(x-.31,x+.23,y-.28,y+.28,3.36,6.34)
+        pad(stone,x-.295,x+.292,y-.243,y+.243,3.359,3.506,.018)
+        pad(orange,x-.291,x+.288,y-.244,y+.244,3.496,3.538,.016)
+    for y in (7.519,9.363):
+        box(limestone,5.033,7.627,y-.242,y+.242,6.163,6.37)
+        box(stone,5.071,7.544,y-.204,y+.204,6.127,6.165)
+    for x in (5.258,5.436,7.245,7.423):
+        box(finish("80634b",3,.444,1.53),x,x+.095,-3.444,7.256,6.279,6.365)
     for y in (-1.74,3.28,7.9):
         box(shine,6.34,6.57,y-.117,y+.117,6.326,6.361)
     box(orange,5.014,5.061,-3.52,8.45,6.395,6.452)

@@ -235,10 +235,9 @@ def courtyard(data):
                                (-31.86,9.72,"Cup",1.19,.02),(-31.617,10.111,"Cup",1.14,1.6),
                                (-31.412,9.786,"Aloe",1.08,.183)]:
         inject(data,name,(x,y,z+.726),scale,ang)
-    for x in (-32.26,-31.54):
-        tube(blue,(x,9.135,z),(x,9.135,z+.353),.143,10,.111)
-        tube(old,(x,9.135,z+.343),(x,9.135,z+.408),.166,14)
-    clip(-32.448,-31.356,8.97,9.289,z,z+.403)
+    for x,angle in ((-32.26,.308),(-31.54,-.184)):
+        inject(data,'Stool',(x,9.135,z),.646,angle)
+    clip(-32.471,-31.331,8.946,9.326,z,z+.408)
     front.plant(5.421,.864,z,.294)
     front.plant(5.916,.846,z,.138)
     for x in (-33.326,-26.673):
@@ -257,7 +256,7 @@ def courtyard(data):
         pot(x,7.331,z,.136)
     creeper(f,.031,.339,6.31,6,215)
     zone('Lodging')
-    creeper(Front(0,8.5),2.856,1.485,4.929,4,193)
+    creeper(Front(0,8.5),2.541,1.463,4.935,3,193)
 
 
 def banks(data):
@@ -282,35 +281,18 @@ def banks(data):
     f.air(8.658,5.928)
     f.awning(.399,3.874,5.684,.631,blue)
     eaves(f,-.182,10.218,8.486,.784)
-    f=Front(-18.02,2.633,pi)
-    f.B(brick,.013,6.707,.012,.11,2.412,5.793)
-    for j,x in enumerate((1.238,3.406,5.537)):
-        f.window(x,1.372,3.675,1.801,2,old if j==0 else blue,wash)
-        f.window(x,1.464,6.609,2.18,3,blue,sand)
-    balcony(f,.208,4.138,6.038)
-    f.B(wash,-.182,6.943,.052,.362,9.811,10.307)
-    f.air(5.617,6.08)
-    f.stack(6.439,2.238,7.614)
-    # A narrow pitched return at the end of the view from the tunnel.
-    f=Front(-35.257,1.24,pi)
-    f.B(sand,.082,7.231,.003,.183,4.81,5.28)
-    for x in (1.182,3.581,5.994):
-        f.window(x,1.669,5.971,1.865,3,old,sand)
-        f.window(x,1.531,9.341,1.724,2,blue,wash)
-    f.awning(.023,6.73,8.292,1.071,red)
-    f.stack(.241,4.212,7.641)
-    f.B(wash,-.122,7.275,.002,.319,11.716,12.173)
+    # Three arcaded window hoods to the original masonry house.
+    from printworks import casement
+    for x in (1.339,3.731,8.561):
+        for k in range(2):
+            casement(f,x+(-.837 if not k else .837),.347 if not k else -.347,
+                     3.989,1.516,.196,.898 if not k else -.898,old)
+    for x in (1.43,7.841):
+        f.B(old,x-.438,x+.348,.194,.624,3.727,3.951)
+        for j in range(3):
+            f.plant(x-.269+j*.236,.414,3.954,.129)
+    creeper(f,7.641,.621,4.032,4,498)
     f=Front(-39.72,1.805,pi/2)
-    for x in (1.531,4.483,7.439):
-        f.window(x,1.82,3.301,1.929,3,old,wash)
-        f.window(x,1.754,6.346,2.274,3,rail,wash)
-    balcony(f,.63,5.129,5.813)
-    f.B(jade_tile,0,9.284,.021,.143,1.234,2.918)
-    f.B(wash,0,9.284,.026,.199,2.81,3.015)
-    f.awning(.116,8.737,5.598,.76,rail)
-    f.stack(6.079,1.191,7.973)
-    f.light(5.818,.068,3.534)
-    f.B(wash,-.118,9.299,.034,.379,9.056,9.513)
     # River facade. Morning light grazes the shuttered return to the quay.
     zone("BankExit")
     f=Front(-17.12,23.801,pi)
@@ -356,7 +338,7 @@ def banks(data):
     f=Front(-26.217,16.764,pi)
     door(f,.457,1.466,1.112)
     f.B(old,0,4.851,.012,.127,3.921,4.021)
-    f.window(3.452,1.851,1.872,1.502,3,blue,wash)
+    # A real recess holds the clock and a curtain in the lower home.
     f.window(2.638,3.455,4.256,1.667,5,blue,sand)
     f.awning(.015,4.784,3.793,.976,blue)
     balcony(f,.421,4.091,3.871)
@@ -499,7 +481,7 @@ def bank_tree():
         tube(bark,add(p,(.279*cos(a),.509*sin(a),.028)),q,.112,6,.037)
 
 
-def parapet():
+def parapet(data):
     zone('BankLane')
     # Continuous wrought handrail and a stone coping on the river curve.
     def rim(s,z):
@@ -555,6 +537,14 @@ def parapet():
               34.7,35.03,36.76,37.33,39.31,40.,41.39,43.52,44.,45.18,45.96):
         foliage(*at(s,-width(s)-.483,.515 if s<14 else (.079 if s>39 else .284)),
                 .617+.299*cos(s*2.57))
+    zone("Fern-Hill")
+    for j,(s,side) in enumerate(((8.47,1),(9.673,1),(10.191,1),(11.757,1),
+                                   (12.364,1),(13.563,1),(15.879,-1),(19.003,-1),
+                                   (27.402,1),(28.281,1),(34.441,-1),(39.742,-1),
+                                   (42.291,-1),(42.938,-1),(44.213,-1),(45.611,-1))):
+        z=(.414 if side>0 else .515) if s<14 else (.168 if side>0 else (.079 if s>39 else .284))
+        inject(data,"Fern"+"cdab"[j%4],at(s,side*(width(s)+.421),z-.009),1.124+.22*cos(j*2.16),s*3.92)
+    zone("BankLane")
     # Finger palms and red dracaena occur in clumps in shade.
     for s,side in ((12.14,-1),(12.57,-1),(20.21,1),(25.952,1),
                    (28.462,-1),(32.21,-1),(39.715,-1),(45.25,-1)):
@@ -664,5 +654,5 @@ def dress(data):
     courtyard(data)
     banks(data)
     passage()
-    parapet()
+    parapet(data)
     screens()

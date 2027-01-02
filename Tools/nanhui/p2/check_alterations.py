@@ -17,7 +17,7 @@ def require(ok, reason):
 def fabrics(folder):
     with (folder/"coatings.bin").open("rb") as f:
         n, size = np.fromfile(f, "<i4", 2)
-        require((n, size) == (16, 1024), "P2 scan atlas format")
+        require((n, size) == (22, 1024), "P2 scan atlas format")
         f.seek(4*1024*1024, 1)
         values = np.fromfile(f, "u1", 4*4*1024*1024).reshape(4, -1, 4)[:,:,3]
         require(np.all(values.std(axis=1) > 5), "Missing fabric pattern")

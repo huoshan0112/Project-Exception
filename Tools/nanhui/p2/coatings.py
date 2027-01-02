@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 import argparse,struct
 
-scans="rough_plaster_03 red_brick_03 concrete_pavement_02 wood_table_worn green_metal_rust painted_concrete_02 worn_asphalt cobblestone_pavement chinese_hackberry_bark wooden_crate_01 caged_hanging_light tea_set_01 hamburger_buns vintage_electric_kettle alarm_clock_01 potted_plant_04".split()
+scans="rough_plaster_03 red_brick_03 concrete_pavement_02 wood_table_worn green_metal_rust painted_concrete_02 worn_asphalt cobblestone_pavement chinese_hackberry_bark wooden_crate_01 caged_hanging_light tea_set_01 hamburger_buns vintage_electric_kettle alarm_clock_01 potted_plant_04 granite_tile_04 granite_tile_03 potted_plant_01 potted_plant_02 fixtures fern_02".split()
 
 def print_alpha():
     # New single-channel material mask in the previously unused alpha plane.
@@ -87,7 +87,28 @@ def cotton(k):
 
 def pack(root,out):
     def read(key,channel):
-        if key in scans[9:]:
+        if key=="fixtures":
+            ext=dict(Diffuse="diff",Rough="arm",nor_gl="nor_gl")[channel]
+            result=np.empty((1024,1024,3),dtype=np.uint8)
+            for i,name in enumerate(("power_box_01","chinese_stool","metal_toolbox","ceiling_fan")):
+                path=f"{name}/textures/{name}_{ext}_1k.jpg"
+                with Image.open(root/"02_AssetLibrary/PolyHaven"/path) as file:
+                    data=np.asarray(file.convert("RGB").resize((500,500),Image.Resampling.LANCZOS))[::-1]
+                    y=(i//2)*512;x=(i%2)*512
+                    result[y:y+512,x:x+512]=np.pad(data,((6,6),(6,6),(0,0)),mode="edge")
+            return result
+        if key in scans[18:20]:
+            # Left half fired clay, right half foliage. UVs are remapped once
+            # by Blender. Filter in source space to keep the backing seamless.
+            ext=dict(Diffuse="diff",Rough="rough",nor_gl="nor_gl")[channel]
+            halves=[]
+            for part in ("pot","leaves"):
+                path=f"{key}/textures/{key}_{part}_{ext}_1k.jpg"
+                with Image.open(root/"02_AssetLibrary/PolyHaven"/path) as img:
+                    rgb=img.convert('RGB').resize((512,1024),Image.Resampling.LANCZOS)
+                    halves.append(np.asarray(rgb)[::-1])
+            return np.concatenate(halves,axis=1)
+        if key in scans[9:16] or key=="fern_02":
             ext=dict(Diffuse="diff",Rough="arm",nor_gl="nor_gl")[channel]
             path=key+"/textures/"+key+"_"+ext+"_1k.jpg"
         else:
@@ -103,6 +124,10 @@ def pack(root,out):
                 raw=np.empty((1024,1024,4),dtype=np.uint8)
                 raw[:,:,:3]=read(name,"nor_gl" if relief else "Diffuse")
                 raw[:,:,3]=read(name,"Rough")[:,:,1] if relief else 255
+                if name=="fern_02" and not relief:
+                    path=root/"02_AssetLibrary/PolyHaven/fern_02/textures/fern_02_alpha_1k.png"
+                    with Image.open(path) as mask:
+                        raw[:,:,3]=np.asarray(mask.convert("L"))[::-1]
                 if name==scans[0] and not relief:
                     raw[:,:,3]=print_alpha()
                 if not relief and name in scans[1:5]:

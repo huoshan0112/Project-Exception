@@ -193,13 +193,17 @@ for j in range(6):
 # One weight-bearing bough crosses the first flight instead of a third tree.
 # Cull it from the smaller, separately placed river tree when exporting below.
 crown_mark={name:len(old.parts[name][1]) for name in ("Fig_Bark","Fig_Leaf")}
-outward=xyz(5.48,-3.99,5.86)
-p=xyz(2.34,-1.016,4.783)
-q=xyz(3.67,-2.566,5.216)
-branch([C.lerp(D,.12),p,q,outward],[.245,.18,.114,.028],12)
-for i in range(8):
-    stem=p.lerp(q,i/4) if i<4 else q.lerp(outward,(i-4)/3)
-    a=-.9+(-1 if i%2 else 1)*rng.uniform(.63,1.21)
+outward=xyz(8.251,-1.118,5.612)
+p=xyz(3.01,-.694,4.664)
+q=xyz(5.695,-1.099,5.096)
+branch([C.lerp(D,.12),p,q,outward],[.254,.212,.139,.033],12)
+spur=xyz(8.232,-3.157,5.991)
+branch([q,xyz(6.783,-2.573,5.236),spur],[.132,.072,.018],9)
+# Carry two boughs toward the break in the colonnade. Offset their shoots
+# so the sun filters through small gaps over the paving, leaving the bench lit.
+for i in range(18):
+    stem=p.lerp(q,i/4) if i<4 else q.lerp(outward,(i-4)/7) if i<12 else q.lerp(spur,(i-11)/6)
+    a=(-.263 if i<12 else -.672)+(-1 if i%2 else 1)*rng.uniform(.799,1.41)
     mid=stem+turn(a)*.832+up*rng.uniform(-.28,.51)
     tip=mid+turn(a+.41)*.716+up*rng.uniform(-.31,.53)
     branch([stem,mid,tip],[.061,.038,.009],6)
@@ -207,7 +211,10 @@ for i in range(8):
         b=j*2.4+a
         r=tip+turn(b)*rng.uniform(.29,.77)+up*rng.uniform(-.48,.47)
         branch([tip,r],[.013,.006],4)
-        spray(r,b,8,low=True,compact=(j%2==0))
+        if i<7:
+            spray(r,b,8,low=True,compact=(j%2==0))
+        else:
+            high_spray(r,b,10,True,j%3==0)
         if j%3==1:pendant(r,b+.77)
 # Thicken the load-bearing side. New buttresses enter the bed at the
 # retaining wall and taper into the soil without entering the steps.
@@ -245,6 +252,41 @@ for j in range(4):
                 length=root_rng.uniform(.57,1.483)
                 branch([p,p+v*.024-up*(.67*length),p+v*.056-up*length],
                        [.012,.006,.003],4)
+
+# An arching limb, thick under compression at the fork and split over
+# the landing. Smaller roots travel along its underside before hanging.
+rng_arch=random.Random(824)
+spine=[B+xyz(.176,-.12,-.311),C+xyz(.045,-.229,-.372),
+       xyz(.714,-.905,3.623),xyz(1.793,-1.466,4.264),
+       xyz(3.076,-1.812,4.749),xyz(4.272,-2.211,5.571)]
+branch(spine,[.337,.461,.393,.288,.182,.024],18)
+for j in range(14):
+    t=j/14
+    a=-2.373+t*2.794
+    toe=xyz(.316+1.276*t,-1.114-.531*sin(t*3.14),.014)
+    foot=xyz(.014+.701*cos(a),-.118+.623*sin(a),.446)
+    path=[toe,toe*.766+up*.187,foot,
+          B+turn(a)*.554,C+turn(a+.228)*.534-up*.511,
+          spine[2]+xyz(.323*cos(a),.36*sin(a),-.244),
+          spine[3]+xyz(.196*cos(a),.248*sin(a),-.122),
+          spine[4]+xyz(.081*cos(a),.152*sin(a),-.086)]
+    branch(path,[.024,.083,.137,.109,.124,.072,.042,.023],9)
+for j in range(6):
+    u=j/6
+    p=spine[3].lerp(spine[4],u)+xyz(0,-.158,-.041)
+    branch([p,p+xyz(.07,.015,-.213),p+xyz(.036,.06,-rng_arch.uniform(.47,1.027))],
+           [.022,.019,.005],5)
+for j in range(10):
+    a=-1.82+.384*j
+    start=spine[4].lerp(spine[5],j*.097)
+    joint=start+.76*turn(a)+xyz(0,-.087,.368)
+    tip=joint+1.062*turn(a-.157)+up*rng_arch.uniform(-.49,.48)
+    branch([start,joint,tip],[.074,.053,.008],7)
+    for k in range(4):
+        close=tip.lerp(joint,k*.224)+turn(a+2.41*k)*.48
+        branch([tip.lerp(joint,k*.224),close],[.024,.005],4)
+        pendant(close,a+2.41*k)
+        pendant(close,a+2.41*k+.865)
 
 pieces={}
 for tag in ["Fig_Bark","Fig_Leaf"]:
@@ -311,7 +353,7 @@ for key,obj in pieces.items():
 # Import only the named P2 props. Preserve UV seams. Bake scale into positions
 # and use inverse transpose on normals before measuring tabletop footprints.
 library=root/"02_AssetLibrary/PolyHaven"
-def props(source,slot,selection):
+def props(source,slot,selection,botanical=False):
     bpy.ops.object.select_all(action='DESELECT')
     bpy.ops.import_scene.gltf(filepath=str(library/source/(source+".gltf")))
     imported=sorted([o for o in bpy.context.selected_objects if o.type=='MESH'],key=lambda o:o.name)
@@ -331,12 +373,18 @@ def props(source,slot,selection):
             rot=mat.to_3x3().inverted_safe().transposed()
             # Omit display glass on the clock and kettle. Its solid parts share their atlas.
             for t in mesh.loop_triangles:
-                if t.material_index>0:continue
+                if t.material_index>0 and not botanical:continue
+                if botanical:
+                    matname=mesh.materials[t.material_index].name
+                    leaf="_leaves" in matname
                 faces.append((len(verts),len(verts)+1,len(verts)+2))
                 for li in t.loops:
                     v=mat@mesh.vertices[mesh.loops[li].vertex_index].co
                     n=(rot@mesh.corner_normals[li].vector).normalized()
                     uv=mesh.uv_layers.active.data[li].uv
+                    if botanical:
+                        # Keep both islands clear of the opposite mip edge.
+                        uv=(.5*float(leaf)+.0039+.4922*uv.x,uv.y)
                     verts.append((*v,*n,*uv,slot,1,255,255,255))
             o.modifiers.clear()
         a=np.asarray(verts,'f')
@@ -353,6 +401,22 @@ props("vintage_electric_kettle",13,[("Kettle","",3960)])
 props("alarm_clock_01",14,[("Alarm","",3104)])
 props("potted_plant_04",15,[("Aloe","",2010)])
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+props("potted_plant_01",18,[("Cane","",4410)],True)
+props("potted_plant_02",19,[("Bush","",4040)],True)
+# A single quadrant per fixture. Preserve source UV orientation; the 6 px
+# borders are edge-extended before mip generation. Compact identical loops.
+for i,(key,source,budget) in enumerate((
+        ('Fuse','power_box_01',1820),('Stool','chinese_stool',2360),
+        ('Tools','metal_toolbox',2670),('Fan','ceiling_fan',1890))):
+    props(source,20,[(key,"",budget)])
+    a=arrays[key]
+    if a[:,6:8].min()<-.02 or a[:,6:8].max()>1.02:
+        raise ValueError((key,'UV exceeds atlas',a[:,6:8].min(0),a[:,6:8].max(0)))
+    a[:,6:8]=(np.clip(a[:,6:8],0,1)*500+6+np.array([i%2,i//2])*512)/1024
+    arrays[key],inverse=np.unique(a,axis=0,return_inverse=True)
+    arrays[key+'Indices']=inverse.ravel()[arrays[key+'Indices']].astype('i')
+for i in 'abcd':
+    props("fern_02",21,[("Fern"+i,"fern_02_"+i,1910)])
 import bank_sash
 bank_sash.make(arrays)
 np.savez(out/"workshop.npz",**arrays)

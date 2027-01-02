@@ -49,6 +49,18 @@ def ridge():
         tube("584535",(x,y,2.),(x+.23,y,h),.42,5)
         for j in range(2):
             crown(rng,x+2*j,y-1.79*j,h-1.37*j,rng.uniform(2.93,5.14),rng.choice(tones))
+    # A ragged fringe projects outside the broad masses. Leave light
+    # showing between crowns at the ferry opening rather than a hedge.
+    fine=random.Random(5930)
+    for j in range(59):
+        x=-157+j*5.6+fine.uniform(-1.9,1.9)
+        if 17<x<45:continue
+        y=fine.uniform(152.1,155)
+        h=fine.uniform(4.67,8.37)
+        tube("484136",(x,y,2.31),(x+.34,y+.46,h),.191,5)
+        for i in range(3):
+            crown(fine,x+fine.uniform(-1.281,1.319),y+fine.uniform(-.66,.74),
+                  h+fine.uniform(-1.362,1.381),fine.uniform(1.421,2.371),fine.choice(tones))
     # Different depths of commercial, residential and civic skyline. Leave
     # a notch above the ferry bow, and a low interval between office clusters.
     zone("FarOffices")

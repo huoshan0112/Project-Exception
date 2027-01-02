@@ -26,7 +26,7 @@ def fields(folder):
     require(np.all(abs(waves.mean(axis=0)-127.5) < 2), "Biased wave normals")
     require(np.all(waves.std(axis=0) > 20), "Missing wave band")
     with (folder/"coatings.bin").open("rb") as f:
-        require(tuple(np.fromfile(f, "<i4", 2)) == (16,1024), "Material count")
+        require(tuple(np.fromfile(f, "<i4", 2)) == (22,1024), "Material count")
         masks = np.fromfile(f, "u1", 1024*1024*4).reshape(1024,1024,4)[:,:,3]
     tiles = masks[:1008].reshape(3,336,4,256).transpose(0,2,1,3).reshape(12,-1)
     require(np.all(tiles.std(axis=1)>45), "Empty edition")

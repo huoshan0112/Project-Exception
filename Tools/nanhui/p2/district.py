@@ -10,7 +10,17 @@ def floor(x,X,y,Y,h,mat=paving,lo=-.6,top=None):
         # Omit the hidden lid, with a separate top for running joints and contact shadows.
         clip(x,X,y,Y,lo,h)
         poly=[(x,y,h),(X,y,h),(X,Y,h),(x,Y,h)]
-        face(top or finish(mat[0],22,mat[2],mat[3]),poly)
+        if top and top[1]==16:
+            # Hand-set borders meet the field without a decal or a second lid.
+            # Each narrow strip has its own finish, the collision is continuous.
+            side=(.713 if y==3 else .878)
+            for l,r,tint in ((x,x+side-.109,'938880'),(x+side-.109,x+side-.076,'645c51'),
+                             (x+side-.076,x+side,'b9ab91'),(x+side,X-side,None),
+                             (X-side,X-side+.076,'b9ab91'),(X-side+.076,X-side+.109,'645c51'),
+                             (X-side+.109,X,'928981')):
+                m=top if tint is None else finish(tint,16,.827,top[3])
+                face(m,[(l,y,h),(r,y,h),(r,Y,h),(l,Y,h)])
+        else:face(top or finish(mat[0],22,mat[2],mat[3]),poly)
         base=[(u,v,lo) for u,v,_ in poly]
         face(mat,base[::-1])
         for j in range(4):
@@ -37,7 +47,7 @@ def return_bend(path,r,metal=zinc):
 def stair(x,X,y,n,z,drop=.168,run=.30):
     Y=y+run*n
     main=y==0 and z==H
-    metal=finish("bca67c",-2) if main else zinc
+    metal=finish("d8b079",-2) if main else zinc
     ramp(x,X,y,Y,z,z-drop*n)
     # The ramp above is collision only. A closed, inset masonry core stops
     # sky being visible through the exposed flanks above the quay.
@@ -60,7 +70,7 @@ def stair(x,X,y,n,z,drop=.168,run=.30):
         cuts=[x]+[x+(X-x)*(j+.38*(i%2))/5 for j in range(1,5)]+[X]
         for j,(l,r) in enumerate(zip(cuts,cuts[1:])):
             tone=("777875","81807a","787974","7c7b75","777974")[(3*j+i)%5]
-            m=finish(tone,2,.85,1.15)
+            m=finish(tone,17,.96,1.69)
             edge(m,l+.003,r-.003,a+.002,a+run-.003,top-drop-.008,top,.006)
             edge(finish("a9a599",2,.73,1.31),l+.004,r-.004,a+run-.002,a+run+.013,top-.038,top-.004,.004)
     for u in (x+.127,X-.127):
@@ -92,11 +102,19 @@ def rail(a,b,h,solid=True):
 
 def section():
     zone("Approach")
-    floor(-18,23,-25,0,H)
+    # Separate the tree shadow and narrow shop threshold from the large
+    # square. Equal heights across all joints, no stacked ground surfaces.
+    if geometry.clay:floor(-18,23,-25,0,H)
+    else:
+        floor(-18,23,-25,-6.04,H)
+        floor(-18,-6.35,-6.04,0,H)
+        floor(4.97,23,-6.04,0,H)
+        zone("Fork")
+        floor(-6.35,4.97,-6.04,0,H,top=finish("aaa097",16,.92,2.347))
     # One-storey split: the right bypass stays at street level.
     zone("Fork")
     stair(-2.86,2.88,0,10,H)
-    floor(-2.86,7.8,3,8,M)
+    floor(-2.86,7.8,3,8,M,top=finish('9f9384',16,.96,2.347))
     box(stone,5.116,5.19,3.042,10.821,M-.019,3.032,True)
     floor(-2.86,-1.85,8,11,M)
     floor(1.081,7.8,8,11,M)
@@ -298,6 +316,10 @@ if __name__=="__main__":
         quayside.arcade_side()
         import bank_house
         bank_house.dress(data)
+        import printworks
+        printworks.dress(data)
+        import west_bank
+        west_bank.dress(data)
     from indirect import bake_views
     import river_field
     river_field.bake(a.out)

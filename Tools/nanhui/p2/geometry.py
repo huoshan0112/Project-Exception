@@ -156,17 +156,37 @@ def bake(samples):
         out[key]=np.uint8(np.clip(value/np.maximum(.01,weight),.26,1)*255)
     return out
 
+def draw_chunks(key,points,indices):
+    # Independent low-cost frustum rejection for groups which used to span
+    # several streets. Never split a triangle, duplicate a face, or move a
+    # vertex. Transparent sorting and player collision batches stay intact.
+    name,kind=key
+    cuts={
+        "Leaves-West":(0,[-35,-26]),"Leaves-Landing":(0,[-8.1]),
+        "Leaves-Quay":(0,[-4,10.5]),"Leaves-Cafe":(1,[-20]),
+        "QuayWest":(1,[12.93]),"Breakfast":(1,[-11.9]),
+        "Return":(0,[-3.6,6]),"BankWest":(0,[-33.8,-25.5]),
+        "Uphill":(1,[8.3]),"HillCourt":(0,[-27.5]),
+        "Fern-Hill":(0,[-29]),"BankExit":(0,[-23.8])}
+    if kind!=0 or name not in cuts or len(indices)<9000:
+        return [("",indices)]
+    axis,limits=cuts[name]
+    centers=points[:,axis][indices].mean(axis=1)
+    regions=np.searchsorted(limits,centers)
+    return [("-"+str(j),indices[regions==j]) for j in np.unique(regions)]
+
+
 def save(folder,samples):
     occ=bake(samples)
     count=0
     with (folder/"landing.bin").open("wb") as f:
-        f.write(struct.pack("<ii",1805,len(groups)))
+        f.write(struct.pack("<ii",1805,0))
+        written=0;before=after=0
         for key,(p,n,attrs,idx) in groups.items():
             name,kind=key
-            f.write(struct.pack("<i",len(name))+name.encode("ascii"))
-            f.write(struct.pack("<3i",kind,len(p),len(idx)))
-            count+=len(idx)//3
-            if kind==3:f.write(np.array(p,"<f").tobytes())
+            faces=np.asarray(idx,"<i").reshape(-1,3)[:,::-1]
+            if kind==3:
+                a=np.array(p,"<f")
             else:
                 a=np.empty((len(p),11),dtype="<f")
                 at=np.asarray(attrs,"f")
@@ -176,7 +196,34 @@ def save(folder,samples):
                 col[:,43]=occ.get(key,230)
                 if clay and kind==0:
                     col[:,40:43]=[196,195,185];a[:,8]=-1
-                f.write(a.tobytes())
-                f.write(daylight.light_uv[key].tobytes())
-            f.write(np.asarray(idx,"<i").reshape(-1,3)[:,::-1].tobytes())
-    print("Landing",len(groups),"batches",count,"triangles",samples,"sky samples")
+            before+=len(a)
+            for suffix,tri in draw_chunks(key,a,faces):
+                title=(name+suffix).encode("ascii")
+                if kind==3:
+                    blob=a.tobytes()
+                    indices=tri
+                    verts=len(a)
+                else:
+                    # Weld exact matches only, including paint, occlusion and
+                    # lighting UV. Byte comparisons also handle packed NaNs.
+                    used,local=np.unique(tri.ravel(),return_inverse=True)
+                    records=np.empty((len(used),48),np.uint8)
+                    records[:,:44]=a.view('u1').reshape(-1,44)[used]
+                    records[:,44:]=daylight.light_uv[key].view('u1').reshape(-1,4)[used]
+                    _,first,remap=np.unique(records.view('V48').ravel(),return_index=True,return_inverse=True)
+                    order=np.argsort(first)
+                    r=records[first[order]]
+                    indices=np.argsort(order)[remap.ravel()[local.ravel()]].astype('<i')
+                    if not np.array_equal(r[indices],records[local.ravel()]):
+                        raise ValueError('Packed vertex mismatch '+name)
+                    blob=r[:,:44].tobytes()+r[:,44:].tobytes()
+                    verts=len(r)
+                f.write(struct.pack("<i",len(title))+title)
+                f.write(struct.pack("<3i",kind,verts,tri.size))
+                f.write(blob)
+                f.write(indices.tobytes())
+                count+=len(tri);written+=1;after+=verts
+        if count!=sum(len(t)//3 for p,n,attr,t in groups.values()):
+            raise ValueError('Dropped geometry in split')
+        f.seek(4);f.write(struct.pack("<i",written))
+    print("Landing",written,"batches",count,"triangles",samples,"sky samples",before,"to",after,"vertices")

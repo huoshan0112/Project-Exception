@@ -26,7 +26,7 @@ public sealed class JiangwanLanding : MonoBehaviour
     }
     static float Num(string s){return float.Parse(s,CI);}
     static Vector3 Point(string[] s,int i){return new Vector3(Num(s[i]),Num(s[i+2]),Num(s[i+1]));}
-    Material[] surfaces=new Material[4];
+    Material[] surfaces=new Material[5];
     int triangles, batches;
     void LoadSurface(){
         var shader=Resources.Load<Shader>("Landing");
@@ -34,7 +34,7 @@ public sealed class JiangwanLanding : MonoBehaviour
         using(var r=new BinaryReader(stream)){
             int n=r.ReadInt32(),size=r.ReadInt32();
             if(size!=1024)throw new InvalidDataException();
-            if(n!=16)throw new InvalidDataException("Landing scan set revision");
+            if(n!=22)throw new InvalidDataException("Landing scan set revision");
             var rgb=new Texture2DArray(size,size,n,TextureFormat.RGBA32,true,false);
             var norm=new Texture2DArray(size,size,n,TextureFormat.RGBA32,true,true);
             foreach(var set in new[]{rgb,norm}){
@@ -60,6 +60,9 @@ public sealed class JiangwanLanding : MonoBehaviour
     void LoadLeaves(){
         surfaces[3]=new Material(surfaces[0]);
         surfaces[3].SetInt("_Cull",(int)CullMode.Off);
+        surfaces[4]=new Material(surfaces[3]);
+        surfaces[4].EnableKeyword("FERN_CUT");
+        surfaces[4].renderQueue=2450;
     }
     void LoadRiver(){
         // The reflection field and two wave bands are data, not colour textures.
@@ -112,10 +115,11 @@ public sealed class JiangwanLanding : MonoBehaviour
                 mesh.UploadMeshData(true);
                 obj.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var mr=obj.AddComponent<MeshRenderer>();
-                bool leaf=kind==0 && title.StartsWith("Leaves-",StringComparison.Ordinal);
-                mr.sharedMaterial=surfaces[leaf?3:kind];
+                bool leaf=kind==0 && (title.StartsWith("Leaves-",StringComparison.Ordinal) || title.StartsWith("Botanic-",StringComparison.Ordinal));
+                bool fern=kind==0 && title.StartsWith("Fern-",StringComparison.Ordinal);
+                mr.sharedMaterial=surfaces[fern?4:(leaf?3:kind)];
                 mr.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
-                mr.shadowCastingMode=kind==0 && !title.StartsWith("Far")?ShadowCastingMode.On:ShadowCastingMode.Off;
+                mr.shadowCastingMode=ShadowCastingMode.Off;
                 mr.lightProbeUsage=LightProbeUsage.Off;
                 mr.reflectionProbeUsage=ReflectionProbeUsage.Off;
                 triangles+=ni/3;batches++;
@@ -133,7 +137,9 @@ public sealed class JiangwanLanding : MonoBehaviour
         Application.targetFrameRate=Flag("-uncapped")?-1:60;
         var pipeline=Instantiate(Resources.Load<UniversalRenderPipelineAsset>("IceShopPipeline"));
         pipeline.supportsCameraOpaqueTexture=false;
-        pipeline.shadowDistance=39;
+        // All geometry in this slice is fixed. Visibility was cast against the
+        // actual opaque mesh at export. No cascades are rebuilt on each turn.
+        pipeline.shadowDistance=0;
         pipeline.msaaSampleCount=1;
         // Keep the same pixel budget on larger displays. The 720p preset resolves at 900p.
         pipeline.renderScale=Flag("-native")?1f:Mathf.Clamp(900f/Screen.height,.67f,1.25f);
@@ -148,12 +154,12 @@ public sealed class JiangwanLanding : MonoBehaviour
         extra.taaSettings.jitterScale=.48f;
         extra.taaSettings.varianceClampScale=1.45f;
         extra.taaSettings.mipBias=0;
-        extra.taaSettings.contrastAdaptiveSharpening=.071f;
+        extra.taaSettings.contrastAdaptiveSharpening=.15f;
         var sun=new GameObject("July morning").AddComponent<Light>();
         sun.type=LightType.Directional;
-        sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.565f,-1f,.568f));
-        sun.intensity=3.45f;sun.color=new Color(1,.904f,.745f);
-        sun.shadows=LightShadows.Soft;sun.shadowBias=.19f;sun.shadowNormalBias=.45f;
+        sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.673f,-1f,.382f));
+        sun.intensity=3.84f;sun.color=new Color(1,.886f,.704f);
+        sun.shadows=LightShadows.None;
         RenderSettings.sun=sun;
         var sky=new Material(Resources.Load<Shader>("LandingSky"));
         var atlas=new Texture2D(1024,1024,TextureFormat.RGBAHalf,true,true);
@@ -168,13 +174,13 @@ public sealed class JiangwanLanding : MonoBehaviour
         var fx=volume.profile;
         fx.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
         var grade=fx.Add<ColorAdjustments>();
-        grade.postExposure.Override(.48f);grade.saturation.Override(-9);grade.contrast.Override(6);
+        grade.postExposure.Override(.637f);grade.saturation.Override(-11);grade.contrast.Override(2);
         var lens=fx.Add<Vignette>();
         lens.intensity.Override(.16f);lens.smoothness.Override(.56f);
         var glow=fx.Add<Bloom>();
-        glow.intensity.Override(.17f);glow.threshold.Override(1.23f);
+        glow.intensity.Override(.282f);glow.threshold.Override(1.12f);
         LoadSurface();LoadLeaves();LoadRiver();LoadDistrict();
-        var day=new Texture2D(2048,2048,TextureFormat.RGBA32,false,true);
+        var day=new Texture2D(3072,3072,TextureFormat.RGBA32,false,true);
         day.LoadRawTextureData(File.ReadAllBytes(Path.Combine(dir,"daylight.bin")));
         day.Apply(false,true);
         day.wrapMode=TextureWrapMode.Clamp;

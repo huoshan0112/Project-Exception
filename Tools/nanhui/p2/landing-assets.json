@@ -1,0 +1,156 @@
+{
+  "granite_tile_04": {
+    "slot": "05B stepped granite paving and quay stoops",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "source": "https://polyhaven.com/a/granite_tile_04",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "granite_tile_04_Diffuse.jpg": {
+        "size": 918404,
+        "md5": "595d91a7ea4a3c4f9ba63186b070a2a4",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_04/granite_tile_04_diff_1k.jpg"
+      },
+      "granite_tile_04_Rough.jpg": {
+        "size": 822862,
+        "md5": "fab7e07c5bff35aa99c2b7d203a8dd6f",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_04/granite_tile_04_rough_1k.jpg"
+      },
+      "granite_tile_04_nor_gl.jpg": {
+        "size": 677810,
+        "md5": "93cbb06b6a7a9fad7771589964b3c282",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_04/granite_tile_04_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "granite_tile_03": {
+    "slot": "05B roughcast gate piers and concrete nosings",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "source": "https://polyhaven.com/a/granite_tile_03",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "granite_tile_03_Diffuse.jpg": {
+        "size": 1056664,
+        "md5": "00d37a8ed649c60d5d9f3f6d740e3bfb",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_diff_1k.jpg"
+      },
+      "granite_tile_03_Rough.jpg": {
+        "size": 375664,
+        "md5": "7c5fc2113bea1833f2432138f620332e",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_rough_1k.jpg"
+      },
+      "granite_tile_03_nor_gl.jpg": {
+        "size": 778769,
+        "md5": "446391b39eec599447a4ab8b9ca35eaf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "potted_plant_01": {
+    "slot": "05B bookbinder door and west stair",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "source": "https://polyhaven.com/a/potted_plant_01",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "potted_plant_01.bin": {
+        "size": 5345188,
+        "md5": "18377bd8d99b20a8d5fc5cf03cbf94b2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_01/potted_plant_01.bin"
+      },
+      "potted_plant_01.gltf": {
+        "size": 7969,
+        "md5": "199e9e3d68f5447142db4066d60ae3f0",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_01/potted_plant_01_1k.gltf"
+      },
+      "textures/potted_plant_01_leaves_diff_1k.jpg": {
+        "size": 124730,
+        "md5": "8cbaaa24c18c61be4201c473773dbffc",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_01/potted_plant_01_leaves_diff_1k.jpg"
+      },
+      "textures/potted_plant_01_leaves_nor_gl_1k.jpg": {
+        "size": 177105,
+        "md5": "0a7ea996bb2a4e9e19a5299a5b654406",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_01/potted_plant_01_leaves_nor_gl_1k.jpg"
+      },
+      "textures/potted_plant_01_leaves_rough_1k.jpg": {
+        "size": 91706,
+        "md5": "6251bfd59ced0360c16d9c286adbb131",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_01/potted_plant_01_leaves_rough_1k.jpg"
+      },
+      "textures/potted_plant_01_pot_diff_1k.jpg": {
+        "size": 204900,
+        "md5": "67114dcd68232a6da88c627e144e65c4",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_01/potted_plant_01_pot_diff_1k.jpg"
+      },
+      "textures/potted_plant_01_pot_nor_gl_1k.jpg": {
+        "size": 200349,
+        "md5": "7388c8cba421175fd70969df077988a1",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_01/potted_plant_01_pot_nor_gl_1k.jpg"
+      },
+      "textures/potted_plant_01_pot_rough_1k.jpg": {
+        "size": 173192,
+        "md5": "8f2e400f94843a9239229bfe99d16688",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_01/potted_plant_01_pot_rough_1k.jpg"
+      }
+    }
+  },
+  "potted_plant_02": {
+    "slot": "05B sunroom and open porch",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "source": "https://polyhaven.com/a/potted_plant_02",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "potted_plant_02.bin": {
+        "size": 1852244,
+        "md5": "cdbd4619b2596c9c469ad34676085fa8",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_02/potted_plant_02.bin"
+      },
+      "potted_plant_02.gltf": {
+        "size": 6653,
+        "md5": "9999d7e6c51018a85551840e1bdae656",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_02/potted_plant_02_1k.gltf"
+      },
+      "textures/potted_plant_02_leaves_diff_1k.jpg": {
+        "size": 167700,
+        "md5": "e8a026bd7bfa6497729d855c59da03ce",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_02/potted_plant_02_leaves_diff_1k.jpg"
+      },
+      "textures/potted_plant_02_leaves_nor_gl_1k.jpg": {
+        "size": 127232,
+        "md5": "2420d5c0ab87426f5318a5e91d1ea3bb",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_02/potted_plant_02_leaves_nor_gl_1k.jpg"
+      },
+      "textures/potted_plant_02_leaves_rough_1k.jpg": {
+        "size": 102396,
+        "md5": "ba934a78cc6496d934c014eb8a33af37",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_02/potted_plant_02_leaves_rough_1k.jpg"
+      },
+      "textures/potted_plant_02_pot_diff_1k.jpg": {
+        "size": 155244,
+        "md5": "97e149c93eb0d962e491d4c82d3ce477",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_02/potted_plant_02_pot_diff_1k.jpg"
+      },
+      "textures/potted_plant_02_pot_nor_gl_1k.jpg": {
+        "size": 108343,
+        "md5": "fbb44ccc1c6564b2837b79a11ed45d58",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_02/potted_plant_02_pot_nor_gl_1k.jpg"
+      },
+      "textures/potted_plant_02_pot_rough_1k.jpg": {
+        "size": 114886,
+        "md5": "68ed80fa32791fb0e81df61a75de40b4",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/potted_plant_02/potted_plant_02_pot_rough_1k.jpg"
+      }
+    }
+  }
+}

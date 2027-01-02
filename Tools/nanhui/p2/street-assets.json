@@ -1,0 +1,199 @@
+{
+  "power_box_01": {
+    "slot": "05B distribution cabinet at printworks passage",
+    "authors": [
+      "Rico Cilliers",
+      "Yann Kervran"
+    ],
+    "source": "https://polyhaven.com/a/power_box_01",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "power_box_01.bin": {
+        "size": 782096,
+        "md5": "e76df413e15ce8a76eb50971266d2450",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/power_box_01/power_box_01.bin"
+      },
+      "power_box_01.gltf": {
+        "size": 4417,
+        "md5": "9fbd7f7049a13eb25213f5038c1ef42c",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/power_box_01/power_box_01_1k.gltf"
+      },
+      "textures/power_box_01_arm_1k.jpg": {
+        "size": 801803,
+        "md5": "2173121335747b6b20b747363d530006",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_arm_1k.jpg"
+      },
+      "textures/power_box_01_diff_1k.jpg": {
+        "size": 490782,
+        "md5": "c5d43a1a9cf48a616852a05401ad8f20",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_diff_1k.jpg"
+      },
+      "textures/power_box_01_nor_gl_1k.jpg": {
+        "size": 646545,
+        "md5": "92c88449b0ce7dad3cd1d7e055870af5",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "chinese_stool": {
+    "slot": "Carved wooden stool in the hillside courtyard",
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "source": "https://polyhaven.com/a/chinese_stool",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "chinese_stool.bin": {
+        "size": 40172,
+        "md5": "a2951579ea0f4421b754331fb748d6f2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/chinese_stool/chinese_stool.bin"
+      },
+      "chinese_stool.gltf": {
+        "size": 2883,
+        "md5": "260547e2e492af393aedd6a6a460c3a1",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/chinese_stool/chinese_stool_1k.gltf"
+      },
+      "textures/chinese_stool_arm_1k.jpg": {
+        "size": 578268,
+        "md5": "d73e325e36b12467d98283648bf98c10",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/chinese_stool/chinese_stool_arm_1k.jpg"
+      },
+      "textures/chinese_stool_diff_1k.jpg": {
+        "size": 542758,
+        "md5": "10519c09d42b36c461540f3e727df211",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/chinese_stool/chinese_stool_diff_1k.jpg"
+      },
+      "textures/chinese_stool_nor_gl_1k.jpg": {
+        "size": 629035,
+        "md5": "8b15a90085107867de316844cf03b3d7",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/chinese_stool/chinese_stool_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "metal_toolbox": {
+    "slot": "Boat repair hatch, hand tools",
+    "authors": [
+      "Mateusz Sadek"
+    ],
+    "source": "https://polyhaven.com/a/metal_toolbox",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "metal_toolbox.bin": {
+        "size": 468892,
+        "md5": "0a7b37a276056e8c1c714dd4af0351f9",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/metal_toolbox/metal_toolbox.bin"
+      },
+      "metal_toolbox.gltf": {
+        "size": 10717,
+        "md5": "bffa3fc13c4599e731df432257f11e3a",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_toolbox/metal_toolbox_1k.gltf"
+      },
+      "textures/metal_toolbox_arm_1k.jpg": {
+        "size": 1033149,
+        "md5": "56cabca578fbafd172ab31b8f0a67a49",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_arm_1k.jpg"
+      },
+      "textures/metal_toolbox_diff_1k.jpg": {
+        "size": 661804,
+        "md5": "63f1832b685c2e55594b6bb82739dacb",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_diff_1k.jpg"
+      },
+      "textures/metal_toolbox_nor_gl_1k.jpg": {
+        "size": 572273,
+        "md5": "3e06f4331bd197819713b359af2b3eec",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_nor_gl_1k.jpg"
+      }
+    }
+  },
+  "ceiling_fan": {
+    "slot": "Tropical ceiling fan below the arcade",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "source": "https://polyhaven.com/a/ceiling_fan",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "ceiling_fan.bin": {
+        "size": 455032,
+        "md5": "f073b4dd387c8a6f9374307fc4b6f1df",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/ceiling_fan/ceiling_fan.bin"
+      },
+      "ceiling_fan.gltf": {
+        "size": 4777,
+        "md5": "c5ec36847eb915c1cc924a70edd88854",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceiling_fan/ceiling_fan_1k.gltf"
+      },
+      "textures/ceiling_fan_arm_1k.jpg": {
+        "size": 566114,
+        "md5": "d1356bc14a05ecc25ae96d093e43c546",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceiling_fan/ceiling_fan_arm_1k.jpg"
+      },
+      "textures/ceiling_fan_diff_1k.jpg": {
+        "size": 392243,
+        "md5": "75f1c808dcd3ba2d7c22b00c724105b0",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceiling_fan/ceiling_fan_diff_1k.jpg"
+      },
+      "textures/ceiling_fan_emissive_1k.jpg": {
+        "size": 36867,
+        "md5": "778d0adc5af793919e26c21da0d18032",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceiling_fan/ceiling_fan_emissive_1k.jpg"
+      },
+      "textures/ceiling_fan_nor_gl_1k.jpg": {
+        "size": 390818,
+        "md5": "c81e02695e4c8528b192b458f2db23c2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceiling_fan/ceiling_fan_nor_gl_1k.jpg"
+      },
+      "textures/ceiling_fan_spec_1k.jpg": {
+        "size": 26647,
+        "md5": "7ba7036733c1e57ed3e9c3f01ac056ca",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceiling_fan/ceiling_fan_spec_1k.jpg"
+      }
+    }
+  },
+  "fern_02": {
+    "slot": "Shady planting under the banyan and along the winding lane",
+    "authors": [
+      "Rico Cilliers",
+      "Rob Tuytel"
+    ],
+    "source": "https://polyhaven.com/a/fern_02",
+    "license": "CC0-1.0",
+    "proof": "https://polyhaven.com/license",
+    "files": {
+      "fern_02.bin": {
+        "size": 176176,
+        "md5": "c061e9255f7d36ae9ce0e92ef3e100b2",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin"
+      },
+      "fern_02.gltf": {
+        "size": 6899,
+        "md5": "cf276874d37bfb73c299504a6b355b77",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf"
+      },
+      "textures/fern_02_alpha_1k.png": {
+        "size": 114589,
+        "md5": "1421e5e36946c23a7ddcc907de89025c",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png"
+      },
+      "textures/fern_02_arm_1k.jpg": {
+        "size": 280359,
+        "md5": "1bbb2b22951f450720d28e17d93a2987",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg"
+      },
+      "textures/fern_02_diff_1k.jpg": {
+        "size": 315705,
+        "md5": "82c18a6cfd5ae91c37c0e078f591181c",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg"
+      },
+      "textures/fern_02_nor_gl_1k.jpg": {
+        "size": 367222,
+        "md5": "43aed63dff79554f6064627515afd9d7",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg"
+      }
+    }
+  }
+}

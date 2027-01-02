@@ -108,3 +108,13 @@ JW-P2H-slope,江湾里高程和支路,绕宅长坡与水院,未至之日团队,T
 JW-P2H-sash,宅院及临江窗洞,弧形扇窗与嵌套窗框,未至之日团队,Tools/nanhui/p2/bank_sash.py,2027-01-02,项目自制,项目Blender脚本,项目团队,曲线轮廓倒角及法线转存,是,是,注明实机,简化窗框,开发自查,制作中
 JW-P2H-court,坡道两侧及宅院,雨棚铁艺屋瓦与偏冠小树,未至之日团队,Tools/nanhui/p2/bank_house.py,2027-01-02,项目自制与CC0,P0既有授权和本轮自制模型,项目团队,复用扫描材质与茶具组合,是,是,注明实机,灰模,开发自查,制作中
 JW-P2H-views,空间与采光复核,院门和临江弯道实机,未至之日团队,docs/audit/jiangwan-p2h.md,2027-01-02,项目自制与CC0,P2H独立程序,项目团队,结构样和交付包对照,是,是,注明实机,灰模,开发自查,实机记录
+JW-P2I-granite_tile_04,阶顶与下层花岗岩铺地,granite_tile_04,Amal Kumar,https://polyhaven.com/a/granite_tile_04,2027-01-02,CC0-1.0,Tools/nanhui/p2/landing-assets.json,开放使用,按米铺设法线粗糙度与颜色,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-granite_tile_03,门墩和阶沿石,granite_tile_03,Charlotte Baglioni,https://polyhaven.com/a/granite_tile_03,2027-01-02,CC0-1.0,Tools/nanhui/p2/landing-assets.json,开放使用,按米铺设法线粗糙度与颜色,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-potted_plant_01,装订铺门口与西坡,potted_plant_01,Rico Cilliers,https://polyhaven.com/a/potted_plant_01,2027-01-02,CC0-1.0,Tools/nanhui/p2/landing-assets.json,开放使用,减面与花盆叶片分区,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-potted_plant_02,挑窗与敞廊,potted_plant_02,Rico Cilliers,https://polyhaven.com/a/potted_plant_02,2027-01-02,CC0-1.0,Tools/nanhui/p2/landing-assets.json,开放使用,减面与花盆叶片分区,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-power_box_01,穿楼口电箱,power_box_01,Rico Cilliers / Yann Kervran,https://polyhaven.com/a/power_box_01,2027-01-02,CC0-1.0,Tools/nanhui/p2/street-assets.json,开放使用,Blender减面并共用贴图,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-chinese_stool,院内雕花凳,chinese_stool,Kirill Sannikov,https://polyhaven.com/a/chinese_stool,2027-01-02,CC0-1.0,Tools/nanhui/p2/street-assets.json,开放使用,Blender减面并共用贴图,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-metal_toolbox,修船工作台,metal_toolbox,Mateusz Sadek,https://polyhaven.com/a/metal_toolbox,2027-01-02,CC0-1.0,Tools/nanhui/p2/street-assets.json,开放使用,Blender减面并共用贴图,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-ceiling_fan,右侧外廊吊扇,ceiling_fan,Ulan Cabanilla,https://polyhaven.com/a/ceiling_fan,2027-01-02,CC0-1.0,Tools/nanhui/p2/street-assets.json,开放使用,Blender减面并共用贴图,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-fern_02,树下和坡边蕨叶,fern_02,Rico Cilliers / Rob Tuytel,https://polyhaven.com/a/fern_02,2027-01-02,CC0-1.0,Tools/nanhui/p2/street-assets.json,开放使用,分株减面与透明遮罩,是,是,保留作者与来源,自制简化件,开发自查,实机样段
+JW-P2I-views,榕树埕与坡道对照,实机原帧,未至之日团队,docs/audit/jiangwan-p2i.md,2027-01-02,项目自制与CC0,本轮程序及上列资源,项目团队,同机位对照,是,是,注明实机,灰模,开发自查,实机记录
