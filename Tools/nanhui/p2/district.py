@@ -5,12 +5,12 @@ from geometry import *
 
 H,M,U=3.36,1.68,6.72
 
-def floor(x,X,y,Y,h,mat=paving,lo=-.6):
-    if not geometry.clay and mat in (paving,stone,limestone):
+def floor(x,X,y,Y,h,mat=paving,lo=-.6,top=None):
+    if not geometry.clay and (top is not None or mat in (paving,stone,limestone)):
         # Omit the hidden lid, with a separate top for running joints and contact shadows.
         clip(x,X,y,Y,lo,h)
         poly=[(x,y,h),(X,y,h),(X,Y,h),(x,Y,h)]
-        face(finish(mat[0],22,mat[2],mat[3]),poly)
+        face(top or finish(mat[0],22,mat[2],mat[3]),poly)
         base=[(u,v,lo) for u,v,_ in poly]
         face(mat,base[::-1])
         for j in range(4):
@@ -180,10 +180,14 @@ def section():
     rail((2.84,0),(2.84,3),H)
     rail((2.84,2.93),(5.1,2.93),H)
     rail((10.55,10.78),(22.85,10.78),H)
-    box(limestone,5.045,9.45,-3.55,11.06,6.36,U,True)
-    box(limestone,12.03,22.81,-3.55,11.06,6.36,U,True)
-    box(limestone,9.45,12.03,2.96,11.06,6.36,U,True)
-    box(limestone,9.45,12.03,-3.55,-3.04,6.36,U,True)
+    # Keep the pale soffit at street level. Split only the top finish at
+    # the approach so sunlit floors retain joints and the stair stays open.
+    deck=finish("918477",22,.75,2.391)
+    walkway=finish("89918b",22,.62,2.373)
+    floor(5.045,9.45,-3.55,11.06,U,limestone,6.36,deck)
+    floor(12.03,22.81,-3.55,11.06,U,limestone,6.36,deck)
+    floor(9.45,12.03,2.96,11.06,U,limestone,6.36,deck)
+    floor(9.45,12.03,-3.55,-3.04,U,limestone,6.36,deck)
     if geometry.clay:box(plaster,7.63,9.1,-2.571,9.404,H,6.36,True)
     if geometry.clay:box(limestone,10.52,21.72,11.13,17.21,3.015,H,True)
     box(limestone,10.52,21.72,10.82,11.13,3.015,H)
@@ -194,12 +198,12 @@ def section():
         box(limestone,5.21,5.65,y,y+.5,H,6.37,True)
     # Bridge reach over the court. Store landing is on the west, separated from the flats.
     zone("Concourse")
-    floor(-9.84,5.045,8.52,10.77,U,steel,6.405)
+    floor(-9.84,5.045,8.52,10.77,U,steel,6.405,walkway)
     box(glass,-9.63,7.714,10.77,10.8,U,U+2.72,True)
     # Standing bay. Recess the jambs so the bench is visible through the lower pane.
-    for l,r in ((-9.63,-1.89),(1.39,7.714)):
+    for l,r in ((-9.63,-1.89),(1.39,5.146)):
         box(glass,l,r,8.5,8.53,U,U+2.72,True)
-    floor(-1.9,1.39,7.81,8.52,U,steel,6.405)
+    floor(-1.9,1.39,7.81,8.52,U,steel,6.405,walkway)
     for x in (-1.91,1.366):
         box(steel,x,x+.03,7.81,8.534,U,U+2.72,True)
     box(glass,-1.9,1.39,7.81,7.838,U,U+2.72,True)
@@ -235,7 +239,8 @@ def section():
     rail((12.07,-3.06),(12.07,2.94),U)
     rail((5.14,-3.43),(22.8,-3.43),U)
     rail((7.74,10.91),(22.85,10.91),U)
-    rail((5.14,-3.4),(5.14,8.42),U)
+    rail((5.14,-3.4),(5.14,5.421),U)
+    waterside.bridge_turn(geometry.clay)
 
     rail((22.763,-3.46),(22.763,10.9),U)
     # Ice cafe frontage and station

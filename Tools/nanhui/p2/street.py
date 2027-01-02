@@ -450,9 +450,9 @@ def turnhouse():
     zone("Bridge")
     for y in (8.5,10.77):
         for x in np.linspace(-9.66,7.694,22):
-            if y>9 or x< -1.9 or x>1.39:
+            if y>9 or x< -1.9 or 1.39<x<5.14:
                 box(steel,x-.036,x+.036,y-.073,y+.051,6.676,9.45)
-        for a,b in ([(-9.62,-1.89),(1.39,7.69)] if y<9 else [(-9.62,7.69)]):
+        for a,b in ([(-9.62,-1.89),(1.39,5.146)] if y<9 else [(-9.62,7.69)]):
             for h in (6.69,7.15,8.96,9.365):
                 box(steel,a,b,y-.076,y+.067,h,h+.078)
             tube(brass,(a,y+(.123 if y<9 else -.119),7.69),(b,y+(.123 if y<9 else -.119),7.69),.035)
@@ -461,7 +461,7 @@ def turnhouse():
     for x in (-8.6,-5.8,-3.15,-.23,2.67,4.37,5.96,7.207):
         box(shine,x,x+.082,9.27,10.02,9.321,9.395)
     # Bronze floor apron and rebated opening lights read from the landing below.
-    for l,r in [(-9.571,-6.401),(3.344,7.693)]:
+    for l,r in [(-9.571,-6.401),(3.344,5.137)]:
         box(stone,l,r,8.287,8.525,6.389,6.691)
         box(brass,l,r,8.241,8.313,6.382,6.433)
         box(steel,l,r,8.323,8.492,8.56,8.607)

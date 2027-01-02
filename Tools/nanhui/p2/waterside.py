@@ -277,3 +277,140 @@ def canopy():
         x=14.63+1.923*i
         tube(blue,(x,18.486,3.97),(x,18.486,9.227),.061,10)
         for h in (4.814,7.272,8.823):tube(brass,(x,18.486,h),(x,18.486,h+.111),.079,10)
+
+
+def bridge_turn(clay):
+    # Turn the last glazed bay onto the existing roof. Keep the through
+    # line at y=9.55, with an independent opening facing the stair landing.
+    # Each run has a continuous corner, no coincident caps on the returns.
+    zone("Concourse")
+    points=[(5.14,8.5),(5.14,7.49),(5.14,6.48),(5.14,5.47)]
+    points.extend((6.04-.90*cos(i*pi/8),5.47-.90*sin(i*pi/8)) for i in range(1,5))
+    points.extend([(6.73,4.57),(7.42,4.57),(8.11,4.57),(8.11,5.216)])
+    # Solid spandrel and smoke vents share their mitres with the glazing.
+    thickness=[]
+    for a,b in zip(points,points[1:]):
+        dx=b[0]-a[0]
+        dy=b[1]-a[1]
+        thickness.append((dy/hypot(dx,dy),-dx/hypot(dx,dy)))
+    def inset(w):
+        line=[]
+        for i,(x,y) in enumerate(points):
+            v=thickness[max(0,i-1)]
+            u=thickness[min(i,len(points)-2)]
+            c=w/(1+u[0]*v[0]+u[1]*v[1])
+            line.append((x+c*(u[0]+v[0]),y+c*(u[1]+v[1])))
+        return line
+    def band(m,lo,hi,offset,width):
+        a,b=inset(offset+width),inset(offset-width)
+        for i in range(1,len(points)):
+            poly=[a[i-1],a[i],b[i],b[i-1]]
+            if m==glass:
+                # One sheet, visible from either side. Leave every pane
+                # edge inside a post and avoid stacking semi-transparent caps.
+                p,q=points[i-1],points[i]
+                plane=[(*p,lo),(*q,lo),(*q,hi),(*p,hi)]
+                face(m,plane)
+                face(m,plane[::-1])
+            else:
+                bottom=[(*v,lo) for v in poly]
+                top=[(*v,hi) for v in poly]
+                face(m,bottom[::-1])
+                face(m,top)
+                ends=[0,2]
+                if i==1:ends.append(3)
+                if i==len(points)-1:ends.append(1)
+                for k in ends:
+                    j=(k+1)%4
+                    face(m,[bottom[k],bottom[j],top[j],top[k]])
+    for a,b in zip(points,points[1:]):
+        beam(None,a,b,.17,U,9.44,True)
+    box(None,5.175,5.889,5.476,8.26,U,7.826,True)
+    box(None,6.066,7.913,4.614,5.219,U,7.331,True)
+    box(blue,7.652,8.16,8.374,8.542,U,9.431,True)
+    if clay:
+        band(steel,U,7.22,0,.072)
+        band(glass,7.22,9.44,0,.012)
+        return
+    band(blue,6.709,7.183,0,.071)
+    band(patina,7.183,7.219,0,.082)
+    band(glass,7.219,9.375,0,.013)
+    for z,h in ((7.221,.058),(8.762,.072),(9.374,.067)):
+        band(steel,z,z+h,0,.053)
+    for x,y in points:
+        box(blue,x-.041,x+.041,y-.041,y+.041,U,9.46)
+    # A projecting light shelf follows the rounded glazing, echoing the
+    # larger curve of the ferry canopy. The brass lip faces the old street.
+    roof=inset(.217)
+    roof[0]=(roof[0][0],8.418)
+    # Mullion lines split the panes. Do not triangulate collinear roof edges.
+    roof=[roof[0],*roof[3:8],roof[10],(8.327,8.418)]
+    prism(blue,roof,9.434,9.561)
+    band(patina,9.459,9.506,.219,.009)
+    # Do not leave a transverse mullion through the walking line.
+    box(blue,5.105,8.163,8.375,8.51,9.207,9.442)
+    box(blue,8.044,8.155,5.128,8.492,9.121,9.441)
+    box(wood,7.677,8.12,8.321,8.382,7.33,8.978)
+    box(pale,7.699,8.089,8.308,8.322,7.395,8.916)
+    # Narrow teak battens and two shaded light boxes. The void between
+    # ceiling and transom lets the player see daylight around the corner.
+    for j in range(16):
+        y=4.797+.226*j
+        start=5.233+max(0,5.44-y)**2
+        box(wood,start,8.032,y,y+.123,9.384,9.435)
+    for y in (5.67,7.482):
+        box(steel,5.684,7.696,y-.083,y+.083,9.263,9.396)
+        box(finish("ffdf9e",-5,1.72),5.739,7.641,y-.071,y+.071,9.248,9.265)
+    # Wait for the ferry facing the old town. The bench does not extend
+    # into the corner planter or across the opening onto the roof.
+    for x in (6.206,7.656):
+        for y in (4.779,5.132):
+            box(blue,x-.036,x+.036,y-.032,y+.032,U,7.133)
+        box(steel,x-.042,x+.042,4.698,5.208,7.071,7.139)
+        beam(steel,(x,4.727),(x+.062,4.727),.044,7.095,7.618)
+    for j in range(5):
+        y=4.741+.093*j
+        edge(wood,6.091,7.851,y,y+.084,7.131,7.184,.012)
+    for j in range(3):
+        h=7.293+.112*j
+        box(teak,6.107,7.86,4.723,4.786,h,h+.093)
+    # A dark sill doubles as the planter trough. Preserve the long view
+    # to the banyan over the shorter leaves nearest the bridge.
+    box(blue,5.213,5.786,5.672,8.203,U,7.193)
+    box(teak,5.192,5.809,5.643,8.224,7.186,7.273)
+    box("43372a",5.246,5.747,5.705,8.181,7.272,7.281)
+    for y,scale in ((5.913,.641),(6.473,.819),(7.083,.423),(7.79,.347)):
+        foliage(5.486,y,7.279,scale)
+    tube(brass,(5.291,5.587,7.966),(5.291,8.296,7.966),.032,10)
+    for y in (5.635,7.474,8.19):
+        tube(brass,(5.163,y,7.966),(5.303,y,7.966),.024)
+    # The enamel pier name is readable from the external stairs. Strokes
+    # are flat painted faces with overlapping joins from the same glyph set.
+    signpost=Front(7.894,8.288)
+    for j,ch in enumerate("江湾渡口"):
+        for stroke in glyph[ch].split():
+            line=[(7.767+int(x)*.028,8.299,8.528-j*.289-int(z)*.027)
+                  for x,z in zip(stroke[::2],stroke[1::2])]
+            for a,b in zip(line,line[1:]):
+                if a==b:continue
+                dx,_,dz=norm(sub(b,a))
+                u=mul((dz,0,-dx),.0104)
+                v=mul((dx,0,dz),.006)
+                p,q=sub(a,v),add(b,v)
+                face(blue,[add(p,u),add(q,u),sub(q,u),sub(p,u)])
+    # A brass roundel with two waves and a little ferry silhouette.
+    tube(patina,(7.894,8.302,8.738),(7.894,8.291,8.738),.132,24)
+    tube(blue,(7.894,8.292,8.738),(7.894,8.282,8.738),.116,24)
+    for z,w,h in ((8.679,.067,.012),(8.715,.079,.021),(8.751,.047,.033),(8.794,.014,.011)):
+        signpost.B(cream,-w,w,.005,.014,z,z+h)
+    # Inset bands frame the landing at the stair head. The walking surface
+    # remains one level. Terminate both edges before the stair void.
+    for a,b in [((5.319,-3.226),(5.319,4.191)),((5.369,4.226),(8.394,4.226)),
+                ((8.417,4.249),(8.417,5.176)),((8.42,5.216),(9.474,3.092)),
+                ((9.51,3.071),(12.034,3.071)),((12.061,3.089),(12.271,3.431)),
+                ((12.292,3.461),(12.292,10.599)),((12.272,10.646),(7.878,10.646))]:
+        beam(granite,a,b,.123,U-.012,U+.005)
+    for y in (4.112,8.289):
+        box(blue,5.299,8.31,y,y+.04,U-.012,U+.004)
+    for x in (5.161,7.653):
+        box(patina,x-.028,x+.031,8.56,10.709,U-.011,U+.004)
