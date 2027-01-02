@@ -61,6 +61,30 @@ def print_alpha():
         sheet.paste(page,(256*(k%4),1024-336*(1+k//4)))
     return np.asarray(sheet)[::-1]
 
+def cotton(k):
+    # Periodic dye fields in the free alpha planes. These are generated at
+    # packing time so thread detail decays through the normal mip chain.
+    y,x=np.mgrid[:1024,:1024].astype('f')/1024
+    rng=np.random.default_rng(1976+k)
+    x=x+.002*np.sin(4*np.pi*y)
+    y=y+.0019*np.cos(6*np.pi*x)
+    def edge(t):return abs((t+.5)%1-.5)
+    if k==1: # Gingham
+        dye=.21+.36*(edge(x*4)<.25)+.36*(edge(y*4)<.25)
+    elif k==2: # Double pinstripes with a wider selvage
+        a=edge(x*5)
+        dye=.95-.48*(a<.07)-.35*(abs(a-.157)<.019)-.23*(edge(y)<.037)
+    elif k==3: # Small plum blossoms, offset every other row
+        u=(x*4+.5*(np.floor(4*y)%2))%1-.5
+        v=(4*y)%1-.5
+        r=np.hypot(u,v)
+        petal=r<(.156+.042*np.cos(5*np.arctan2(v,u)))
+        dye=.955-.79*petal+.72*(r<.047)-.13*(edge((u+v)*2)<.052)
+    else: # Twill
+        dye=.944-.094*(edge((x-y)*107)<.202)
+    fibre=.034*np.sin(2*np.pi*x*237)+.028*np.sin(2*np.pi*y*268)
+    return np.uint8(255*np.clip(dye+fibre+rng.standard_normal(x.shape)*.032,0,1))
+
 def pack(root,out):
     def read(key,channel):
         if key in scans[9:]:
@@ -81,6 +105,8 @@ def pack(root,out):
                 raw[:,:,3]=read(name,"Rough")[:,:,1] if relief else 255
                 if name==scans[0] and not relief:
                     raw[:,:,3]=print_alpha()
+                if not relief and name in scans[1:5]:
+                    raw[:,:,3]=cotton(scans.index(name))
                 f.write(raw.tobytes())
 if __name__=="__main__":
     p=argparse.ArgumentParser()

@@ -169,7 +169,13 @@ def shop_shell(data):
     front=Front(0,8.5)
     front.awning(1.512,1.766,4.223,.647,"5e6e57")
     front.B(teak,1.107,1.544,.114,.343,2.017,4.109)
-    sign(front,"江湾装订",1.14,.354,3.882,.367,True)
+    for side in (1.118,1.511):
+        front.B("b48958",side,side+.017,.34,.356,2.099,4.017)
+    for h in (2.09,4.014):
+        front.B("b48958",1.117,1.53,.34,.356,h,h+.021)
+        for x in (1.164,1.484):
+            front.pipe(brass,x,.341,h+.055 if h<3 else h-.041,x,.368,h+.055 if h<3 else h-.041,.015)
+    sign(front,"江湾装订",1.14,.367,3.882,.367,True)
     front.light(1.322,.388,4.079)
     inject(data,"Aloe",(1.282,7.831,M+.008),2.04,1.41)
     front.B(stone,1.58,3.24,.016,.38,M-.022,M+.055)
@@ -178,6 +184,55 @@ def shop_shell(data):
     for j in range(2):
         y=8.175+j*.095
         box(finish("827e70",4,.52,.48),1.773,3.071,y,y+.046,M+.049,M+.058)
+
+def work_window(f,x,X):
+    # Above the passage an inward view to the writing desk, a cracked-open
+    # steel casement and an angled shutter break the repeated flush panes.
+    from living import vines
+    b=f.B
+    b(glass,x,X,-.168,-.155,6.032,6.21)
+    for u in (x,x+.49,X-.506,X):
+        b(steel,u-.022,u+.025,-.146,-.045,4.961,6.219)
+    for l,r in ((x+.027,x+.466),(X-.476,X-.022)):
+        b(glass,l,r,-.166,-.153,5.013,5.985)
+    b(steel,x+.489,X-.51,-.151,-.052,5.115,5.163)
+    b(glass,x+.505,X-.53,-.168,-.155,5.011,5.11)
+    for a,d,rot in ((x+.508,-.087,-.941),(X-.918,.182,.584)):
+        leaf=Front(*f.xy(a,d),rot)
+        w=.458
+        for h in (5.166,5.927):
+            leaf.B(steel,0,w,-.026,.023,h,h+.043)
+        for u in (0,w-.035):
+            leaf.B(steel,u,u+.035,-.025,.025,5.205,5.929)
+        leaf.B(glass,.036,w-.037,-.008,.006,5.211,5.926)
+        leaf.pipe(brass,w-.045,.039,5.193,w-.045,.039,5.357,.009)
+    # Walnut drawer unit, old radio with a dial, ledgers and task lamp.
+    b(teak,x+.18,X-.064,-1.414,-.585,5.102,5.318)
+    b(wood,x+.116,X-.023,-1.389,-.549,5.307,5.358)
+    b(wood,-1.801,-1.324,-1.071,-.737,5.355,5.647)
+    b("663719",-1.788,-1.343,-.744,-.729,5.369,5.628)
+    for i in range(6):
+        z=5.402+i*.037
+        b("bb8858",-1.751,-1.506,-.733,-.715,z,z+.019)
+    b("d5bf99",-1.493,-1.362,-.735,-.721,5.52,5.599)
+    for u in (-1.453,-1.397):f.pipe(brass,u,-.752,5.437,u,-.695,5.437,.021)
+    b(steel,-.843,-.511,-.971,-.687,5.352,5.387)
+    f.pipe(brass,-.616,-.771,5.38,-.551,-.904,5.789,.014)
+    f.pipe(brass,-.551,-.904,5.789,-.916,-.714,5.859,.014)
+    tube(jade,(*f.xy(-.916,-.714),5.717),(*f.xy(-.916,-.714),5.857),.145,18,.061)
+    tube(shine,(*f.xy(-.916,-.714),5.689),(*f.xy(-.916,-.714),5.716),.065,14,.127)
+    for i in range(4):
+        z=5.361+.034*i
+        b(("ad8e5e","705746","48726d","9c6636")[i],-1.279+i*.018,-.986,-1.012,-.643,z,z+.028)
+    for u in (-1.852,-.399):
+        f.pipe(steel,u,.012,4.694,u,.339,4.888,.016)
+        b(steel,u-.023,u+.024,.016,.362,4.879,4.929)
+    b(teak,-1.957,-.307,.019,.392,4.918,4.984)
+    for u,r in ((-1.767,.098),(-.621,.116),(-.427,.087)):
+        f.plant(u,.28,4.984,r)
+    b("a64e35",-1.609,-1.142,.121,.351,4.986,5.127)
+    vines(f,-1.552,.344,5.139,.604,4,121)
+
 
 def flats(data):
     zone("Lodging")
@@ -198,8 +253,11 @@ def flats(data):
         f.B(stone,x-.053,X+.063,-.294,.139,4.856,4.969)
         f.B(limestone,x-.049,X+.071,-.14,.057,6.244,6.345)
         for h in (4.969,5.987,6.206):f.B(steel,x,X,-.145,-.053,h,h+.042)
-        f.B(glass,x,X,-.148,-.14,4.988,6.212)
-        for u in np.linspace(x,X,5):f.B(steel,u-.025,u+.024,-.147,-.049,4.969,6.24)
+        if j!=1:
+            f.B(glass,x,X,-.168,-.155,4.988,6.212)
+            for u in np.linspace(x,X,5):f.B(steel,u-.025,u+.024,-.147,-.049,4.969,6.24)
+        else:
+            work_window(f,x,X)
         # Pleated cotton, individually drawn back.
         for side in (0,1):
             count=(6+j*2) if side==0 else 3+j

@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 SIZE=2048
-SUN=np.array([-.236,-.766,1.0],"f")
+SUN=np.array([.565,-.568,1.0],"f")
 SUN/=np.linalg.norm(SUN)
 charts=[]
 light_uv={}
@@ -24,11 +24,13 @@ def register(key,first,quad,n):
     d=1
     if key[0] in ("Fork","Landing","Court-home","Breakfast","Ice","Watch","Lane","Bindery","Arc","Tea","Garden","Lodging"):
         d=1.69
+    if key[0]=="Uphill" and max(w,h)<5.1:d=1.84
     if max(w,h)>14 or p[2]>9:d=.72
     # Resolve contact under the press, near the till and along the first flight.
     # Keep large hidden undersides and distant walls at the previous density.
     if n[2]>.94 and ((key[0]=="Bindery" and 2.35<p[2]<3.38) or
                      (key[0]=="Fork" and min(w,h)<.34 and 0<p[1]<3.01) or
+                     (key[0]=="Uphill" and 4.35<p[2]<4.65 and max(w,h)<1.63) or
                      (key[0]=="Breakfast" and 4.12<p[2]<4.68 and max(w,h)<2)):
         d=4.31
     charts.append((key,first,quad,n,w*d,h*d))
@@ -84,7 +86,9 @@ def illuminate(world,basecol,pos,nrm,count):
         col+=np.where(free[:,None],env,bounce)
     col/=count
     # Small electric light pools, integrated once into diffuse fill.
-    for px,py,pz,power in [*[(-9.94,y,5.94,1.75) for y in (-13.33,-11.87,-10.41,-8.95,-7.49)],
+    for px,py,pz,power in [(-.916,9.214,5.657,1.749),(-11.362,2.14,5.782,5.92),(-13.51,2.153,5.847,4.346),
+                           (-10.46,3.353,5.925,2.27),(-12.786,.733,5.495,1.47),
+                           *[(-9.94,y,5.94,1.75) for y in (-13.33,-11.87,-10.41,-8.95,-7.49)],
                            *[(-5.898,y,6.11,1.12) for y in (-18.14,-14.69,-11.24,-7.79,-4.34)],
                            *[(8.123,y,5.817,4.96) for y in (7.934,4.973,2.06,-.924)],
                            *[(x,12.763,1.96,1.39) for x in (21.16,18.85,15.8)],

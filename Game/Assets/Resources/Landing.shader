@@ -172,6 +172,14 @@ SubShader {
             albedo*=lerp(1,min(col*gain,2.21),strength);
             rough=lerp(.54,tex.a,.8);
         }
+        if(id==-14){
+            // One filtered fetch for a physical repeat of cotton. The material
+            // parameter selects a weave in diffuse alpha, never a relief slice.
+            float dye=SAMPLE_TEXTURE2D_ARRAY_GRAD(_Coat,sampler_Coat,uv,round(strength),du,dv).a;
+            float nap=pow(1-saturate(dot(N,Vdir)),3.);
+            albedo=lerp(float3(.88,.782,.62),albedo,dye)*(.91+.15*dye)+nap*.057;
+            rough=.928;
+        }
         if(id==-13){
             // Twelve original print masks occupy unused alpha of the diffuse
             // array. Use trilinear anisotropic filtering for oblique pages.
@@ -200,8 +208,8 @@ SubShader {
             albedo=lerp(albedo,albedo*float3(.38,.49,.17)+patina*.052,wet);
             rough=lerp(rough,.38,wet);
         }
-        if(id==6)albedo+=float3(.023,.029,.041);
-        if(id==8)albedo*=1.31;
+        if(id==6)albedo+=float3(.042,.048,.059);
+        if(id==8)albedo*=1.45;
         if(id==8){
             float facing=saturate(dot(N,normalize(float3(.46,.2,-.81))));
             albedo*=float3(1.18,1.11,1.038)*(.94+.17*facing);

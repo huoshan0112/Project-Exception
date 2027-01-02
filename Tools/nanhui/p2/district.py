@@ -1,6 +1,6 @@
 """P1-05B public circulation, in metres. World XY ground, Z up."""
 import argparse
-import geometry, street
+import geometry, street, alterations
 from geometry import *
 
 H,M,U=3.36,1.68,6.72
@@ -135,7 +135,9 @@ def section():
     floor(-9.6,-6.35,18.5,20,0)
     # Both handrails already follow the flight, including the exposed side.
     clip(-6.47,-6.34,10.87,18.1,0,5)
-    box(plaster,-18,-9.6,.06,8.17,H,13.04,True)
+    # The top of the uphill sewing room carries the original flats.
+    # Both the clay and detailed build share the doorway and walkable floor.
+    alterations.shell()
     box(finish("b9c0ae",5,.18,3),-17,-9.6,8.17,18.5,0,14.68,True)
     prism(stone,[(-6.35,0),(-6.13,0),(-6.13,10),(-6.35,10)],H,[H+.09,H+.09,4.4,4.4],True)
     # Keep the curb cap at a constant depth along the slope, including its exposed end.
@@ -212,11 +214,22 @@ def section():
     for i in range(20):
         edge(stone,9.45,12.03,-3.04+i*.3,-2.74+i*.3,3.33,H+.168*(i+.55))
     for x in (9.443,12.043):
-        tube(zinc,(x,-3.14,H+.933),(x,3.07,U+.933),.042,12)
-        for j in range(21):
+        # A low continuous terrazzo upstand cuts the stair silhouette against
+        # the sky. Fewer brackets, each anchored into the cap instead of air.
+        rail_y=-3.04
+        for lo,hi,w,m in ((-.119,.674,.077,limestone),(.674,.716,.086,stone),
+                          (.559,.612,.083,finish("aa5d37",4,.31,1.45))):
+            base=[(x-w,rail_y,H+lo),(x+w,rail_y,H+lo),(x+w,2.96,U+lo),(x-w,2.96,U+lo)]
+            top=[(a,b,c+hi-lo) for a,b,c in base]
+            face(m,top)
+            face(m,base[::-1])
+            for i in range(4):face(m,[base[i-1],base[i],top[i],top[i-1]])
+        tube(zinc,(x,-3.14,H+.877),(x,3.07,U+.994),.042,12)
+        for j in range(0,21,4):
             h=H+j*.168
             y=-3.04+j*.30
-            tube(steel,(x,y,h-.051),(x,y,h+.93),.023)
+            tube(steel,(x,y,h+.702),(x,y,h+.932),.034)
+            tube(brass,(x,y,h+.699),(x,y,h+.759),.05,10)
         clip(x-.032,x+.032,-3.039,2.955,H,U+.81)
     rail((9.42,-3.06),(9.42,2.94),U)
     rail((12.07,-3.06),(12.07,2.94),U)
@@ -259,6 +272,7 @@ if __name__=="__main__":
         import ferry
         data=np.load(a.out/"workshop.npz")
         street.finish_street(data)
+        alterations.furnish(data)
         import turning
         turning.shop_shell(data)
         turning.flats(data)

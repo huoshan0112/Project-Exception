@@ -312,8 +312,8 @@ class Front:
 glyph={
 "江":"1122 1425 0826 4181 6169 3999",
 "湾":"1122 1425 0826 5061 3191 5234 5351 7174 8294 358584 4847878929",
-"装":"0112 0312 2024 4191 6063 4383 4555 0595 553728 373936 7997 556979",
-"订":"1122 04242946 4191 717959",
+"装":"0011 0312 2024 4191 6063 4383 4555 0696 4618 373958 5689 9768",
+"订":"1021 03232847 4191 717959",
 "岭":"010818 2028 4047 7034 7093 5464 459576 5879",
 "南":"0191 5055 131939 13939979 3445 7465 3585 3787 5559",
 "冰":"1122 0925 505935 244453 5799 9365 5677",
@@ -471,7 +471,7 @@ def turnhouse():
     f.B("884e42",-.053,2.84,.153,.23,9.39,9.71)
     zone("Lane")
     tailor=Front(-9.6,0,pi/2)
-    tailor.shop(.28,2.92,3.637,3)
+    tailor.awning(.14,3.2,6.497,.77,steel)
     # Ribbed fabrics, the treadle table, handwheel and belt at the alterations window.
     tailor.B(wood,.51,1.93,.288,.852,4.361,4.453)
     for u in (.631,1.816):
@@ -493,30 +493,15 @@ def turnhouse():
         r=.154
         tailor.pipe(ink,1.545,.566+r*cos(a),4.76+r*sin(a),1.545,.566+r*cos(a+pi/10),4.76+r*sin(a+pi/10),.016)
         if i%4==0:tailor.pipe(ink,1.545,.566,4.76,1.545,.566+r*cos(a),4.76+r*sin(a),.011)
-    for j in range(5):
-        u=2.106+.193*j
-        tailor.pipe(["9e6554","89844d","849795","d6bf89","65899c"][j],
-                    u,.549,3.39+.084*u,u,.41,4.785+.168*cos(j),.092)
     tailor.light(.11,.183,5.686)
-    tailor.stack(3.708,3.694,8.166)
-    tailor.shop(4.26,3.03,3.975,2)
+    tailor.stack(4.147,3.694,8.166)
+    tailor.shop(4.34,2.94,3.975,2)
     tailor.B(finish("36594e",-8),-.004,.168,.001,.122,H+.008,H+3.471)
-    tailor.B(finish("36594e",-8),3.313,3.627,.001,.127,H+.264,H+3.465)
-    # Threshold follows the rise. Stone packing closes the gaps under both shopfronts.
-    for a,b,h in ((.187,3.322,3.637),(4.146,7.406,3.975)):
-        tailor.B(stone,a,b,.008,.485,H-.015,h+.02,True)
-    for k in range(4):
-        a=2.128+.207*k
-        for j in range(3):
-            z=4.663+j*.03
-            tailor.B("c8b188",a,a+.103,.533,.601,z,z+.01)
+    tailor.B(stone,4.19,7.406,.008,.485,H-.015,3.995,True)
     # Cleats, cloth shelf and an enamel lamp over the sewing machine.
     tailor.pipe(ink,1.082,.499,6.414,1.082,.499,5.72,.011)
     tube(steel,(-9.101,1.082,5.634),(-9.101,1.082,5.776),.214,18,.038)
     tube(shine,(-9.101,1.082,5.586),(-9.101,1.082,5.635),.076,12,.143)
-    for j in range(4):
-        x=1.177+.164*j
-        tailor.pipe(["afd4d1","8e602b","b64138","49516d"][j],x,.757,4.456,x,.757,4.526,.027)
     for j in range(5):
         a=.184+j*1.408
         tailor.pipe(zinc,a,.083,6.658,a+.034,.492,6.533)
@@ -551,9 +536,8 @@ def turnhouse():
         g.B("c88e83",.02+j*1.12,.15+j*1.12,.002,.13,8.31,14.31)
     from living import corner_house
     corner_house()
-    for x in (-8.96,-7):
-        y=0
-        tube("dcc69b",(x,.066,H+.013),(x,9.96,4.214),.017,5)
+    # A worn line along the exposed edge. Keep the shop side clear.
+    tube("bc9656",(-7,.066,H+.013),(-7,9.96,4.214),.018,7)
 
 def finish_street(data):
     random.seed(771)

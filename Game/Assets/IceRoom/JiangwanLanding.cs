@@ -151,8 +151,8 @@ public sealed class JiangwanLanding : MonoBehaviour
         extra.taaSettings.contrastAdaptiveSharpening=.071f;
         var sun=new GameObject("July morning").AddComponent<Light>();
         sun.type=LightType.Directional;
-        sun.transform.rotation=Quaternion.LookRotation(new Vector3(.236f,-1f,.766f));
-        sun.intensity=3.45f;sun.color=new Color(1,.914f,.764f);
+        sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.565f,-1f,.568f));
+        sun.intensity=3.45f;sun.color=new Color(1,.904f,.745f);
         sun.shadows=LightShadows.Soft;sun.shadowBias=.19f;sun.shadowNormalBias=.45f;
         RenderSettings.sun=sun;
         var sky=new Material(Resources.Load<Shader>("LandingSky"));

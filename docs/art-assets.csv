@@ -1,4 +1,4 @@
-﻿资产ID,用途,名称,作者,来源URL或自制文件,取得日期,许可与版本,授权证据位置,席位与队员范围,改动,允许公开源文件,允许成品发布,署名要求,替代物,复核人,状态
+资产ID,用途,名称,作者,来源URL或自制文件,取得日期,许可与版本,授权证据位置,席位与队员范围,改动,允许公开源文件,允许成品发布,署名要求,替代物,复核人,状态
 ICE-01,建筑与陈设,IceRoom,未至之日团队,Tools/ice_room.py,2026-12-31,项目自制,生成脚本,项目团队,米制建模与UV,是,是,按项目约定,基础体块,Codex,样板
 ICE-02,地面,concrete_pavement_02,Charlotte Baglioni,https://polyhaven.com/a/concrete_pavement_02,2026-12-30,CC0 1.0,https://polyhaven.com/license,不限,复用Diffuse,是,是,无需,灰色材质,Codex,按江湾登记复用
 ICE-03,墙面,rough_plaster_03,Rob Tuytel,https://polyhaven.com/a/rough_plaster_03,2026-12-30,CC0 1.0,https://polyhaven.com/license,不限,复用Diffuse,是,是,无需,灰泥色材质,Codex,按江湾登记复用
@@ -99,3 +99,5 @@ JW-P2D-views,05B榕树投影与台阶,装订台与临江住家五处定点,未�
 JW-P2D1-arcade,骑楼慢转复查,釉面砖柱与灰泥拱券,未至之日团队,docs/ice-review/p2d1-arcade.png,2027-01-01,项目自制与CC0,docs/audit/jiangwan-p2d.md,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
 JW-P2E-views,05B江岸往返,船具铺与报刊亭及浮桥回望,未至之日团队,docs/audit/jiangwan-p2e.md,2027-01-01,项目自制与CC0,同批实机图及P0与P2B台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
 JW-P2E-print,江湾报刊亭,十二种印刷掩码与报亭及摊架,未至之日团队,Tools/nanhui/p2/coatings.py,2027-01-01,项目自制,Tools/nanhui/p2/newsstand.py,项目团队,原有笔画与自绘版面,是,是,不含外部字库,灰模,开发自查,制作中
+JW-P2F-dye,上坡裁缝铺,棉布四种图案与裁衣间,未至之日团队,Tools/nanhui/p2/alterations.py,2027-01-02,项目自制与CC0,Tools/nanhui/p2/coatings.py及P0与P2B台账,项目团队,自制印版与原有茶杯闹钟芦荟,是,是,注明实机,灰模,开发自查,制作中
+JW-P2F-views,05B晨光与进店,榕树埕与裁衣间同机位,未至之日团队,docs/audit/jiangwan-p2f.md,2027-01-02,项目自制与CC0,同批实机图及P0与P2B台账,项目团队,独立程序定点采集,是,是,注明实机,灰模,开发自查,实机记录
