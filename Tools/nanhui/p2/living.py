@@ -26,32 +26,48 @@ def drape(f,u,d,h,w,length,cloth):
     for x in (u+.083*w,u+.867*w):f.B(wood,x,x+.022,d-.062,d+.051,h-.038,h+.078)
 
 def vines(f,u,d,h,extent,count,seed):
-    # Short interleaved stems, with paired glossy leaves. No transparent cards.
+    # Tapering heart-shaped leaves. Each pair arches away from the stem,
+    # then hangs under its own weight. The blade shares a curved midrib.
     rng=random.Random(seed)
     for k in range(count):
         x=u+.118*k
-        n=max(4,round(rng.uniform(.48,1.02)*extent/.133))
+        n=max(4,round(rng.uniform(.49,1.02)*extent/.145))
         pt=(*f.xy(x,d-.071),h)
+        z=h
         for i in range(n):
             a=i*.99+2*k
             x+=.044*sin(a)+rng.uniform(-.025,.025)
             y=d+.103+.057*cos(i*.6+k)
-            z=h-i*.126
             new=(*f.xy(x,y),z)
-            tube("416030",pt,new,.008,4,.005,False)
+            tube("526334",pt,new,.0065,4,.004,False)
             pt=new
-            for side in (-1,1):
-                t=side*rng.uniform(.096,.201)
-                c=(*f.xy(x+.51*t,y+.076),z-.042)
-                tip=(*f.xy(x+t,y+.126),z-rng.uniform(.133,.219))
-                left=(*f.xy(x+.21*t,y+.023),z-.116)
-                right=(*f.xy(x+.741*t,y+.019),z+.01)
-                mat=finish(rng.choice(("3e6421","688034","44692d","284717","5a8637")),-4)
-                for tri,uv in [([pt,left,c],[(.5,0),(0,.5),(.5,.5)]),
-                        ([left,tip,c],[(0,.5),(.5,1),(.5,.5)]),
-                        ([pt,c,right],[(.5,0),(.5,.5),(1,.5)]),
-                        ([c,tip,right],[(.5,.5),(.5,1),(1,.5)])]:
-                    face(mat,tri,uv=uv);face(mat,tri[::-1],uv=uv[::-1])
+            for sign in (-1,1):
+                if i and rng.random()<.11:continue
+                size=rng.uniform(.153,.266)*(1-.27*i/n)
+                reach=rng.uniform(.42,.87)*sign
+                drop=(1.07-abs(reach)*.51)
+                tint=rng.choice(("426526","678334","456a29","305322","618335","817831"))
+                if i==n-1:tint=rng.choice(("8e9e46","859939","a2924b"))
+                m=finish(tint,-4)
+                def pt_at(t,w,sag):
+                    return (*f.xy(x+size*(t*reach+w*drop),
+                            y+size*(.69*t-.36*t*t-sag)),
+                            z-size*(t*t*drop-w*reach))
+                start=pt_at(0,0,0)
+                tip=pt_at(1,0,.122)
+                for side in (-1,1):
+                    root=pt_at(.08,.202*side,.032)
+                    ear=pt_at(.354,.338*side,.057)
+                    edgept=pt_at(.696,.204*side,.078)
+                    mid=pt_at(.466,0,0)
+                    lower=pt_at(.729,0,.016)
+                    s=(1+side)*.5
+                    for row,uv in [
+                        ([start,root,ear,mid],[(.5,0),(s,.08),(s,.354),(.5,.466)]),
+                        ([mid,ear,edgept,lower],[(.5,.466),(s,.354),(s,.696),(.5,.729)]),
+                        ([lower,edgept,tip],[(.5,.729),(s,.696),(.5,1)])]:
+                        face(m,row,uv=uv)
+            z-=rng.uniform(.119,.163)
 
 def blind(f,x,w,h,drop,d):
     n=max(4,round(drop/.053))
@@ -224,8 +240,44 @@ def waterfront_bay():
     rope=finish("bc965e",3,.38,.32)
     clip(-5.86,-2.19,14.416,18.04,-.19,8.37)
     b(tile,0,3.67,-3.624,-1.386,-.19,8.37)
-    for l,r in ((0,.293),(3.351,3.67)):
-        b(tile,l,r,-1.39,.0,-.19,8.37)
+    b(tile,3.351,3.67,-1.386,0,-.19,8.37)
+    # The shopkeeper can reach the lane through the side hatch. Carry the
+    # return up to the flat, with the same recess behind a bamboo blind.
+    b(tile,0,.293,-.232,0,-.19,8.37)
+    for lo,hi in ((-.19,.967),(2.454,4.588),(6.223,8.37)):
+        b(tile,0,.293,-1.386,-.232,lo,hi)
+    lane=Front(-2.19,16.654,pi/2)
+    for lo,hi in ((.967,2.454),(4.588,6.223)):
+        lane.B(limestone,-.11,1.245,-.31,.128,lo-.081,lo+.023)
+        for u in (.023,1.127):
+            lane.B(sash,u-.026,u+.026,-.177,.025,lo+.022,hi)
+        for z in (lo+.023,hi-.35,hi-.052):
+            lane.B(sash,.047,1.103,-.158,.04,z,z+.052)
+        lane.B(glass,.046,1.106,-.081,-.067,hi-.298,hi-.052)
+        lane.B(sash,.551,.596,-.121,-.015,hi-.328,hi-.051)
+    # A folded timber shutter lies flat against the tiling.
+    for x in (-.991,-.503):
+        lane.B(teak,x,x+.447,.021,.083,.977,2.098)
+        for j in range(12):
+            z=1.052+.081*j
+            lane.B(wood,x+.049,x+.4,.082,.123,z,z+.063)
+        for z in (1.138,1.956):
+            lane.B(steel,x-.025,x+.144,.121,.139,z,z+.043)
+    lane.B(wood,-.109,1.26,-.298,.252,.942,1.015)
+    for u in (.113,1.029):
+        lane.pipe(steel,u,.021,.669,u,.208,.952,.024)
+    lane.pipe(brass,.612,-.136,2.099,.612,-.136,1.792,.01)
+    lane.B("833826",.323,.908,-.152,-.123,1.629,1.873)
+    sign(lane,"渡口",.395,-.109,1.852,.214)
+    lane.plant(.194,.066,1.017,.132)
+    blind(lane,.081,.793,5.87,.823,-.046)
+    for h in (4.67,5.051):
+        lane.pipe(rust,-.048,.113,h,1.199,.113,h,.025)
+    for j in range(8):
+        u=.073+j*.144
+        lane.pipe(rust,u,.112,4.67,u,.112,5.047,.013)
+    vines(lane,.857,.03,4.766,.846,2,860)
+    lane.plant(.956,.009,4.612,.136)
     for z,Z in ((-.19,.57),(2.71,3.68),(6.479,8.37)):
         b(tile,.293,3.351,-1.386,0,z,Z)
     b(limestone,-.051,3.742,-.02,.091,.031,.194)
@@ -329,6 +381,113 @@ def waterfront_bay():
         f.pipe(rust,u,.031,3.028,u,.812,3.498,.048)
     f.stack(3.581,.231,7.525)
 
+def corner_house():
+    # An inherited four-storey stair corner with a rounded cantilever, later
+    # glazed on just one level. Lowest underside is above both stair rails.
+    f=Front(-9.6,18.5,pi)
+    b=f.B
+    zone("QuayWest")
+    render=finish("d4a37a",0,.37,1.69)
+    ochre=finish("ae6953",5,.32,1.77)
+    grey=finish("6c837e",4,.27,1.623)
+    b(stone,-.054,7.292,.002,.088,.071,.264)
+    b(ochre,.263,2.679,.001,.146,.09,2.578)
+    b(ink,.456,2.464,.139,.155,.134,2.437)
+    b(teak,.517,2.405,.158,.177,.138,2.365)
+    # Folding iron grille over a glazed lobby door.
+    for u in (.546,1.428,2.311):
+        b(wood,u,u+.063,.161,.205,.162,2.346)
+    for u in (.613,1.507):
+        b("423f36",u,u+.787,.175,.191,.748,2.308)
+        b(glass,u,u+.787,.192,.201,.759,2.308)
+        for j in range(5):
+            x=u+j*.154
+            f.pipe(grey,x,.23,.24,x,.23,2.314,.013)
+            for z in (.267,1.278):
+                f.pipe(grey,x,.215,z,x+.154,.215,z+.473,.012)
+                f.pipe(grey,x+.154,.215,z+.473,x,.215,z+.95,.012)
+    f.light(2.855,.067,1.773)
+    for j in range(3):
+        for k in range(3):
+            u=3.269+j*.324
+            z=.913+.242*k
+            b((grey,ochre,paint)[(2*k+j)%3],u,u+.308,.01,.156,z,z+.221)
+            b(ink,u+.04,u+.262,.153,.162,z+.131,z+.173)
+            b(cream,u+.091,u+.21,.158,.166,z+.038,z+.087)
+    f.stack(7.171,.082,14.024)
+    # Run the slab out over the eastern return and round it back to the river.
+    path=[(-.534,-.669),(-.534,.31)]
+    path.extend([(.206-.74*cos(i*pi/16),.31+.74*sin(i*pi/16)) for i in range(1,9)])
+    path.extend([(1.309,1.05),(2.456,1.05),(3.605,1.05),(4.59,1.05),(4.59,.013)])
+    outline=[f.xy(u,d) for u,d in path[:-1]]+[f.xy(4.59,-.669)]
+    # Offset both sides of the rail at the angle bisector. Independent
+    # squared ends left daylight gaps where the curve meets its tangents.
+    def ribbon(coat,width,lo,hi):
+        points=[f.xy(u,d) for u,d in path]
+        normals=[]
+        for (x,y),(X,Y) in zip(points,points[1:]):
+            d=hypot(X-x,Y-y)
+            normals.append(((Y-y)/d,(x-X)/d))
+        rails=[]
+        for j,(x,y) in enumerate(points):
+            a,b=normals[max(0,j-1)]
+            c,d=normals[min(j,len(normals)-1)]
+            t=width*.5/(1+a*c+b*d)
+            rails.append([(x+s*t*(a+c),y+s*t*(b+d),h)
+                          for s,h in ((1,lo),(1,hi),(-1,hi),(-1,lo))])
+        # Looking along the path, the right face points outwards.
+        face(coat,rails[0])
+        face(coat,rails[-1][::-1])
+        for p,q in zip(rails,rails[1:]):
+            for i in range(4):
+                face(coat,[p[i-1],q[i-1],q[i],p[i]])
+    for k in range(5):
+        z=2.822+2.921*k
+        prism(limestone,outline,z-.196,z)
+        b(limestone,4.591,7.41,.003,.222,z-.196,z)
+        ribbon(ochre,.036,z-.164,z-.081)
+        if k==4:break
+        f.window(5.961,1.769,z+.711,1.671,2,grey,limestone)
+        if k==1:condenser(f,6.073,z+.127)
+        b(wood,.182,3.684,.008,.084,z,z+2.47)
+        for j in range(4):
+            u=.261+.841*j
+            b("3a4844",u,u+.761,.082,.096,z+.106,z+2.393)
+            b(glass,u,u+.761,.099,.114,z+.153,z+2.393)
+            if j>1:
+                b(cream,u-.021,u+.781,.097,.119,z+.163,z+.742)
+        if k==2:
+            blind(f,.165,1.008,z+2.466,1.446,.224)
+        for u,d in (path[0],path[1],path[9],path[12],path[-2]):
+            b(render,u-.06,u+.06,d-.062,d+.062,z,z+2.729)
+        ribbon(render,.121,z,z+(.939 if k==1 else .321))
+        ribbon(limestone,.157,z+.936,z+1.012)
+        ribbon(ochre,.135,z+.258,z+.292)
+        if k==1:
+            ribbon(glass,.021,z+1.012,z+2.732)
+            ribbon(grey,.057,z+2.276,z+2.322)
+        for (u,d),(v,e) in zip(path,path[1:]):
+            if k==1:
+                b(grey,u-.028,u+.028,d-.024,d+.024,z+.883,z+2.753)
+            else:
+                n=max(1,round(hypot(v-u,e-d)/.183))
+                for j in range(n):
+                    a=u+(v-u)*j/n
+                    q=d+(e-d)*j/n
+                    b(grey,a-.016,a+.016,q-.018,q+.018,z+.311,z+.961)
+        if k in (0,2):
+            f.pipe(grey,.18,.79,z+2.316,3.417,.79,z+2.316,.023)
+            for u in (.184,3.41):
+                f.pipe(ink,u,.79,z+2.316,u,.79,z+2.754,.014)
+            for j,m in enumerate((("d29c71","779691","e4d5b2"),("abb6c6","e5bc83"))[k//2]):
+                drape(f,.449+.738*j,.786,z+2.317,.467+.061*j,.936+.21*cos(k+j),m)
+        if k==0:
+            f.plant(3.89,.513,z+.003,.285)
+            b(ochre,.386,1.297,.929,1.172,z+1.013,z+1.208)
+            vines(f,.454,1.155,z+1.211,1.438,7,358)
+        if k==3:blind(f,2.337,1.976,z+2.608,1.743,.911)
+    f.B(ochre,.102,7.41,.004,.192,14.635,14.95)
+
 def paper_rack():
     # The old kiosk had a blank back visible at eye height from the stair return.
     zone("QuayPaper")
@@ -337,18 +496,13 @@ def paper_rack():
     f.B("162f32",.107,2.228,.081,.099,.326,2.499)
     for u in (.118,2.134):
         f.B(wood,u,u+.076,.075,.202,.316,2.533)
-    tones=("a0ada8","455e67","933f2a","c79449","738490","4b807b")
+    from newsstand import cover
     for i in range(4):
         z=.372+.52*i
         f.B(wood,.151,2.201,.098,.264,z,z+.05)
         for j in range(6):
             x=.234+.311*j
-            m=tones[(j+i*3)%6]
             f.B("d6c5a5",x,x+.274,.101,.17,z+.053,z+.456)
-            f.B(m,x+.004,x+.27,.167,.174,z+.317,z+.441)
-            f.B("e4d6ba",x+.032,x+.19,.173,.178,z+.356,z+.391)
-            f.B(tones[(2*i+j+3)%6],x+.017,x+.156,.168,.176,z+.138,z+.288)
-            for k in range(5):
-                f.B("707473",x+.177,x+.246,.169,.177,z+.19+k*.02,z+.196+k*.02)
+            cover(f,x,x+.274,.173,z+.054,z+.454,(j+5*i)%12)
         f.pipe(brass,.127,.205,z+.142,2.201,.205,z+.142,.011)
     f.B(paint,.006,2.333,.065,.414,2.531,2.599)

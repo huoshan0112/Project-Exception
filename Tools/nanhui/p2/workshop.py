@@ -17,7 +17,46 @@ def spray(start,azimuth,count,low=False,compact=False):
     # The two high rows can share the existing distant canopy. Below the eaves,
     # keep a curved shoulder on each side instead of the four-triangle diamond.
     close=(start.z<5.82 and start.y<.16) or (start.x>2.6 and start.y<-.42)
+    tag="Fig_Leaf"
+    vertices,faces=old.parts[tag]
+    first,first_face=len(vertices),len(faces)
     high_spray(start,azimuth,count,low,compact and not close)
+    if not close:return
+    # Retain the generated shoot and its alternate leaf attachments. Refit
+    # its lower, visible leaves with a drooping midrib and rounded shoulders.
+    src=vertices[first:]
+    paint=old.fig_tint[tag][first:]
+    if len(src)!=8*count:raise ValueError("Unexpected fig branch topology")
+    del vertices[first:],faces[first_face:],old.fig_tint[tag][first:],old.fig_uv[tag][first:]
+    for j in range(count):
+        base=j*8
+        bud=Vector(src[base])
+        side=(Vector(src[base+3])-Vector(src[base+1]))*.475
+        tip=Vector(src[base+7])
+        axis=(tip-bud)*.894
+        length=axis.length
+        normal=axis.cross(side).normalized()
+        if normal.z<0:normal.negate()
+        tint=paint[base+2]
+        def point(t,k):
+            width=sin(t**.923*pi)**.688
+            bend=.115*sin(t*pi)-.124*t*t
+            v=bud+axis*t+side*(k*width)+Vector((0,0,bend*length))
+            v+=normal*(length*width*(-.059*abs(k)+.061*k*sin(4*t+j)))
+            vertices.append(tuple(v))
+            old.fig_uv[tag].append((.5+.5*k*width,t))
+            old.fig_tint[tag].append(tuple(c*(.926+.221*t) for c in tint[:3])+(1,))
+        p=len(vertices)
+        point(0,0)
+        for i,t in enumerate((.19,.455,.716,.89)):
+            for k in (-1,0,1):point(t,k)
+            q=p+1+3*i
+            if i==0:faces.extend(((p,q,q+1),(p,q+1,q+2)))
+            else:
+                for a in (q,q+1):
+                    faces.extend(((a-3,a,a+1),(a-3,a+1,a-2)))
+        point(1,0)
+        faces.extend(((q,q+3,q+1),(q+1,q+3,q+2)))
 
 
 def branch(points,radii,sides):

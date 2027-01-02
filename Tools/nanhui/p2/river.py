@@ -3,93 +3,101 @@ from geometry import *
 from street import Front,apartment,pot,inject
 
 def opposite_bank():
-    zone("FarHills")
+    from horizon import ridge,crown
+    ridge()
     rng=random.Random(73)
-    # Faceted distant ridgeline on the opposite bank, separate from the towers.
-    for y,m in [(259,"547575"),(332,"687e83")]:
-        outline=[]
-        for i in range(125):
-            x=-475+i*8
-            h=18+17*sin(i*.207)+5*sin(i*.5)+rng.random()*4+(y-240)*.33
-            if i:
-                p=outline[-1]
-                face(m,[(x-8,y,-1),(x,y,-1),(x,y,h),p])
-            outline.append((x,y,h))
-    box("526664",-335,335,153,248,-1.6,2.4)
-    for i in range(90):
-        x=-268+i*6
-        h=rng.uniform(3.1,7.4)
-        pad(rng.choice(["426457","2a5041","53725a"]),x,x+7.57,153.1,158,2,h,1.41)
-    zone("FarOffices")
-    for i in range(54):
-        x=-325+12.4*i+rng.uniform(-2,2)
-        y=rng.uniform(169,211)
-        h=rng.uniform(7,26)+17*(1+sin(i*.642))**2*.54
-        w=rng.uniform(6,11)
-        tone=rng.choice(["9da8ab","859d9e","78949f","82939b","677d89","8e9996"])
-        box(tone,x,x+w,y,y+8,2,h)
-        if i%4:box("96a3a7",x+1,x+w-1,y+1,y+5,h,h+1.82)
-        step=1.75 if i%3 else 2.23
-        for z in np.arange(4,h-.36,step):
-            box("536b7d",x+.23,x+w-.23,y-.071,y+.057,z,z+.833)
-        for q in range(0,5 if i%2 else 2):
-            u=x+.33+q*(w-.8)/(4 if i%2 else 1)
-            box("b0b8ae",u,u+.26,y-.144,y,3,h)
-        if i%5==1:tube("718190",(x+w*.5,y+1,h),(x+w*.5,y+1,h+6),.087,5)
     for x in [-263,237]:
         box("66818b",x,x+24,-66,238,-2,8)
         # A narrow tree belt, hillside and window bands keep the side view of the
         # river continuous. Only the bank-facing surface needs those distant bands.
         facing=x+24 if x<0 else x
         s=1 if x<0 else -1
+        box("394f43",min(facing,facing+s*8.7),max(facing,facing+s*8.7),-62,243,-1.23,6.33)
         for j in range(26):
             y=11*j-58
             h=rng.uniform(17,44)+6*sin(j*.54)
-            box(("809297","abb39f","8298a6","92958f")[j%4],x,x+24,y,y+9,8,h)
+            box(finish(("7a8a84","867f73","728895","566973")[j%4],-12),x,x+24,y,y+9,8,h)
             if j%3==1:box("909c9d",x+2,x+17,y+2,y+7,h,h+1.9)
-            for z in np.arange(10,h-1,2.55):
-                p=[(facing+s*.032,v,w) for v,w in [(y+.16,z),(y+8.75,z),(y+8.75,z+.92),(y+.16,z+.92)]]
-                face("556e7b",p if s==1 else p[::-1])
             for k in range(3):
                 a=facing+s*rng.uniform(4,7)
-                pad(("3b5d4e","5a7257","486450")[k],a-4.1,a+4.1,y+k*3.87,y+k*3.87+6,.017,rng.uniform(6.8,11.4),1.27)
+                tube("40503a",(a,y+k*3.87,-1.16),(a,y+k*3.87,8.92),.64,6)
+                crown(rng,a,y+k*3.87,rng.uniform(6.9,11.7),4.63,("41573a","384f29","365136")[k])
             a=x-13*s
             f=[(a,v,h) for v,h in ((y,-1),(y+11,-1),(y+11,29+19*sin((j+1)*.49)),(y,29+19*sin(j*.49)))]
             face("577673",f if s==1 else f[::-1])
-    # Raised roadway follows rather than blocks the waterline.
-    box("858b89",-175,176,136,142,6.9,7.65)
-    for x in range(-174,175,18):box("808784",x,x+1.47,138,139.34,-1.18,7.01)
 
-def ferry(cx,y,s):
+def ferry(cx,y,s,roof=True):
     zone("Launch")
+    def P(a,b,c):return cx+a*s,y+b*s,-1.02+c*s
     def B(m,x,X,d,D,z,Z):
         box(m,cx+x*s,cx+X*s,y+d*s,y+D*s,-1.02+z*s,-1.02+Z*s)
-    blue="1a475e"
-    for h,Z,w,l,m in ((-.25,.56,2.39,9.28,blue),(.56,.74,2.47,9.36,"283639"),
-                         (.74,1.17,2.403,9.19,cream),(1.17,1.25,2.46,9.32,orange),
-                         (1.25,2.26,2.06,7.72,"234355"),(2.26,2.53,2.39,8.16,cream),
-                         (2.53,3.69,1.73,5.1,steel),(3.69,3.88,2,5.42,cream)):
-        hull=[(-l,-.76*w),(-l+.7,-w),(l-2,-w),(l,-.48*w),(l+.23,0),
-              (l,.48*w),(l-2,w),(-l+.7,w),(-l,.76*w)]
-        prism(m,[(cx+x*s,y+v*s) for x,v in hull],-1.02+s*h,-1.02+s*Z)
-    for i in range(-6,8):
-        x=i*1.04
-        B(cream,x,x+.096,-2.096,-1.92,1.24,2.35)
-        if -4<=i<=4:B("bec9c0",x,x+.08,-1.78,-1.57,2.53,3.7)
-    B(cream,.55,.699,-.03,.04,3.82,5.591)
-    B(cream,.03,1.09,-.09,.112,5.2,5.29)
-    B("aa4325",-1,.16,-.52,.6,3.87,4.48)
-    for x in (-6.46,-3,2.35,6.58):
-        tube("223035",(cx+x*s,y-2.5*s,-1.02+.46*s),(cx+x*s,y-2.5*s,-1.02+1.22*s),.132*s)
-    for j in range(23):
-        x=cx+random.uniform(-13,7)*s
-        d=y-2.5*s-random.uniform(.06,.95)*s
-        box("b7d5d7",x,x+random.uniform(.3,2.2),d,d+.068,-1.036,-1.003)
+    def pipe(m,a,b,r=.031):
+        tube(m,P(*a),P(*b),r*s,7,caps=False)
+    def deck(m,x,X,w,z,Z,r):
+        pad(m,cx+x*s,cx+X*s,y-w*s,y+w*s,-1.02+z*s,-1.02+Z*s,r*s)
+    # A flared bow, low rubber rubbing rail and rising sheer. Stations
+    # describe the waterline, not a stack of superimposed deck slabs.
+    blue="254758" if roof else "346358"
+    rubber="252f30"
+    stations=[(-9.06,1.63),(-8.92,2.07),(-8.49,2.31),(-7.5,2.43),(-5,2.45),
+              (3.74,2.45),(5.62,2.39),(6.82,2.21),(7.83,1.87),
+              (8.68,1.38),(9.26,.788),(9.66,.25),(9.71,0)]
+    for h,w,m in ((-.34,.84,blue),(.21,.946,blue),(.68,1,blue),(.72,1.046,rubber),
+                  (.89,1.046,rubber),(.9,1.01,cream),(1.161,1.03,cream),
+                  (1.253,1.039,"b45432"),(1.307,1.039,cream)):
+        def point(x,b):
+            bow=max(0,(x-4)/5.71)**2
+            return P(x+bow*.54*(h-1.),b*w,h+bow*.573+.16*max(0,-(x+7)/2))
+        row=[point(x,-b) for x,b in stations]+[point(x,b) for x,b in stations[-2::-1]]
+        if h>0:
+            for i in range(len(row)):
+                face(m,[last[i-1],last[i],row[i],row[i-1]])
+        last=row
+    # Keep the slightly non-planar top triangulated from inside the hull.
+    for i in range(len(row)):
+        face("aeb3a9",[P(0,0,1.31),row[i-1],row[i]])
+    deck(cream,-7.93,6.74,2.107,1.28,1.759,.391)
+    deck("213f4b",-7.7,6.53,2.021,1.758,2.836,.433)
+    deck(cream,-8.28,7.26,2.328,2.82,3.027,.526)
+    deck(blue,-8.32,7.305,2.357,3.022,3.096,.531)
+    for i in range(12):
+        x=-7.25+i*1.093
+        B(("345360","284953","334f56","213f49")[i%4],x,x+.989,-2.035,-2.017,1.78,2.752)
+        B(cream,x-.075,x+.023,-2.095,-1.98,1.74,2.837)
+    for x in (-7.344,-.681,5.701):
+        B(cream,x,x+.46,-2.104,-1.989,1.318,2.846)
+    for x in (-7.08,-4.08,-1.23,1.89,4.91):
+        pipe(ink,(x,-2.592,.491),(x+.112,-2.516,1.291),.121)
+        pipe("908b77",(x+.112,-2.516,1.291),(x+.25,-2.109,1.937),.024)
+    for i in range(9):
+        x=-7.72+i*1.055
+        pipe(cream,(x,-2.161,3.088),(x,-2.161,3.916),.035)
+    for z in (3.413,3.929):
+        pipe(cream,(-7.814,-2.161,z),(.941,-2.161,z),.039)
+    deck(cream,.51,6.489,1.923,3.073,3.59,.4)
+    deck("233f50",.678,6.51,1.896,3.588,4.532,.544)
+    for x in (1.128,2.047,3.489,4.892,5.933):
+        pipe(cream,(x,-1.926,3.57),(x+.137,-1.926,4.512),.069)
+    deck(cream,.27,6.931,2.069,4.484,4.679,.459)
+    if roof:
+        deck("265665",-7.395,.431,2.113,4.206,4.343,.267)
+        for x in (-7.012,-4.729,-2.468,-.116):
+            pipe(cream,(x,-1.95,3.071),(x,-1.95,4.228),.048)
+    for m,z,Z in ((cream,3.086,4.16),("ba4829",4.16,4.746),(rubber,4.746,4.934)):
+        tube(m,P(-1.95,0,z),P(-1.95,0,Z),s*.536,12)
+    pipe(cream,(3.62,0,4.592),(3.388,0,6.284),.07)
+    pipe(cream,(2.792,0,5.714),(4.137,0,5.714),.047)
+    pipe(ink,(4.761,0,4.63),(4.817,0,5.743),.025)
+    for x in (-6.183,-2.64):
+        for j in range(16):
+            a,b=j*pi/8,(j+1)*pi/8
+            pipe("da5c31" if j%4 else cream,(x+.278*cos(a),-2.211,3.595+.278*sin(a)),
+                 (x+.278*cos(b),-2.211,3.595+.278*sin(b)),.071)
 
 def shore(data):
     opposite_bank()
     ferry(3.5,59,1.16)
-    ferry(-54,105,1)
+    ferry(-54,105,.826,False)
     zone("WharfNorth")
     for x in (-17.56,-12,-6,.6,6.45,12.14,18.37,23.28):
         pad(stone,x-.215,x+.215,25.14,25.724,-.06,1.074,.045,True)
@@ -109,13 +117,9 @@ def shore(data):
         box(steel,x,x+.091,34.27,34.39,-.19,2.51)
         tube("374145",(x,31.39,-1.2),(x,31.39,.086),.144)
     box(limestone,9.73,26.87,31.49,34.55,2.31,2.55)
-    for x in [15.88,18.07]:
-        tube(zinc,(x,25.5,1.02),(x,30.87,.873),.054)
-        tube(zinc,(x,25.5,.12),(x,30.87,-.019),.051)
-        for i in range(9):
-            y=25.53+i*.582
-            tube(zinc,(x,y,.1-i*.016),(x,y+.577,1.02-i*.016),.034)
-            tube(zinc,(x,y,1.02-i*.016),(x,y+.577,.1-i*.016),.027)
+    import jetty
+    jetty.wall()
+    jetty.gangway()
 
     # The left edge of the ferry slips out of the frame behind the porters' rooms.
     import waterside
@@ -123,23 +127,8 @@ def shore(data):
     # Newspaper kiosk and folded sunshade narrow the view from above the stairs.
     # The quay opens past the kiosk, never by toggling visibility.
     zone("QuayPaper")
-    box(steel,.32,3.18,16.63,18.98,0,2.76,True)
-    edge(limestone,.179,3.31,16.29,19.22,2.747,2.932)
-    edge(jade,.121,3.375,16.23,19.258,2.915,3.024)
-    a=Front(.32,18.98,-pi/2)
-    a.window(1.18,1.948,.819,1.72,3,wood,teak)
-    a.awning(.025,2.32,2.61,.452,steel)
-    a.B(wood,.122,2.24,.001,.275,.76,.861)
-    g=Front(.32,16.63)
-    g.shop(.146,2.577,0,1)
-    g.awning(-.025,2.93,2.65,.816,"ad5737")
-    g=Front(3.18,18.98,pi)
-    g.window(1.43,2.482,.87,1.606,3)
-    g.B(wood,.147,2.749,.002,.321,.816,.911)
-    for j in range(4):
-        y=16.91+.536*j
-        for k in range(3):
-            box("e2c59e",.085,.258,y,y+.46,.862+.031*k,.89+.031*k)
+    import newsstand
+    newsstand.open_counter()
     pot(3.87,17.078,.007,.346)
     zone("QuayWest")
     box(plaster,-26,-17.12,14.53,23.8,-.1,11.9,True)
@@ -151,8 +140,6 @@ def shore(data):
     from living import waterfront_bay
     waterfront_bay()
     lane=Front(-2.19,14.42,pi/2)
-    lane.window(2.15,1.91,1.15,1.64,3)
-    lane.window(2.15,1.91,4.61,1.95,3)
     lane.stack(.19,.22,8.03)
     # Independent riverfront fig. Keep roots outside public stair and walking line.
     for key in ("Fig_Bark","Fig_Leaf"):

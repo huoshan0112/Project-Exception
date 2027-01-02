@@ -1,5 +1,7 @@
 Shader "Nanhui/Landing" {
 Properties {
+    _River ("Static river reflections",2D)="black" {}
+    _Swell ("Water slopes",2D)="gray" {}
     _Sky ("Environment",2D)="gray" {}
     _Daylight ("Static indirect and sun",2D)="white" {}
     _Coat ("Colour",2DArray)="" {}
@@ -16,6 +18,7 @@ SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque"}
  Pass {
     Tags { "LightMode"="UniversalForwardOnly" }
+    Cull [_Cull]
     Blend [_Src] [_Dst]
     ZWrite [_Write]
     HLSLPROGRAM
@@ -26,6 +29,8 @@ SubShader {
     #pragma multi_compile_fragment _ _SHADOWS_SOFT
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+    TEXTURE2D(_River); SAMPLER(sampler_River);
+    TEXTURE2D(_Swell); SAMPLER(sampler_Swell);
     TEXTURE2D(_Daylight); SAMPLER(sampler_Daylight);
     TEXTURE2D(_Sky); SAMPLER(sampler_Sky);
     TEXTURE2D_ARRAY(_Coat); SAMPLER(sampler_Coat);
@@ -81,11 +86,62 @@ SubShader {
         float2 tile=float2((p.y>1 && p.y<2.6) || p.y>5?1:0,p.y>2.6?1:0);
         return SAMPLE_TEXTURE2D_LOD(_Sky,sampler_Sky,.5*(tile+saturate((p.xz+float2(22,26))/float2(48,54))),.38).a;
     }
+    // One opaque surface, one offline capture of this particular river bend.
+    // RGB holds premultiplied radiance (square root encoding), A is coverage.
+    float3 layer(float2 tc, float level, float weight, float3 behind){
+        float4 a=SAMPLE_TEXTURE2D_LOD(_River,sampler_River,tc,level);
+        return behind*(1-a.a*weight)+a.rgb*a.rgb*(weight*2.5);
+    }
+    float3 estuary(float3 p,float3 v,float distanceToEye){
+        float t=_Time.y;
+        float2 a=p.xz*float2(.057,.084);
+        float2 b=float2(p.x*.156-p.z*.034,p.z*.249+p.x*.062);
+        float2 c=float2(p.z*.399+p.x*.126,p.x*.418-p.z*.12);
+        float2 flow=SAMPLE_TEXTURE2D(_Swell,sampler_Swell,a+float2(-.012,.003)*t).xy-.5;
+        float2 crossWind=SAMPLE_TEXTURE2D(_Swell,sampler_Swell,b+float2(.018,-.014)*t).zw-.5;
+        float2 chop=SAMPLE_TEXTURE2D(_Swell,sampler_Swell,c+float2(-.023,.028)*t).yx-.5;
+        float2 slope=flow*float2(.141,.205)+crossWind*float2(.118,.16)+chop*float2(.071,.092);
+        float3 n=normalize(float3(slope.x,1,slope.y));
+        float3 r=reflect(-v,n);
+        float h=max(.003,r.y);
+        float3 dome=lerp(float3(.66,.81,.94),float3(.235,.468,.815),smoothstep(0,.72,h));
+        float m=clamp(.67+distanceToEye*.024,.78,2.91);
+        // Project onto the curved distant shore, then the finite ferry and quay planes.
+        float2 d=normalize(r.xz+float2(.00001,0));
+        float2 offset=p.xz-float2(5,33);
+        float along=dot(d,offset);
+        float reach=max(0,sqrt(max(0,along*along-dot(offset,offset)+123*123))-along);
+        float2 hit=offset+d*reach;
+        float2 farUV=float2(.5+atan2(hit.x,hit.y)*.15915494,clamp(h*reach/max(.08,length(r.xz)) / 123.,.011,.588)*.8333333);
+        float3 reflected=layer(farUV,m,1-smoothstep(.46,.61,h),dome);
+        float stepBoat=(56.21-p.z)/max(.02,r.z);
+        float2 ferryUV=float2((p.x+r.x*stepBoat+13.)/34.,h*stepBoat/9.);
+        float boatMask=smoothstep(.001,.06,r.z)*saturate(stepBoat*4)*saturate(20*(.499-abs(ferryUV.x-.5)))*(1-smoothstep(.85,.99,ferryUV.y));
+        reflected=layer(float2(ferryUV.x,.5+.25*clamp(ferryUV.y,.019,.981)),m,boatMask,reflected);
+        float stepWall=(p.z-25.75)/max(.02,-r.z);
+        float2 wallUV=float2((p.x+r.x*stepWall+23.)/53.,h*stepWall/17.);
+        float wallMask=smoothstep(0.,.05,-r.z)*saturate(20*(.5-abs(wallUV.x-.5)))*(1-smoothstep(.84,.99,wallUV.y));
+        reflected=layer(float2(wallUV.x,.75+.25*clamp(wallUV.y,.022,.978)),m,wallMask,reflected);
+        float f=.055+.82*pow(1-saturate(dot(n,v)),4.);
+        float edge=saturate((p.z-25.67)*.48);
+        float2 pierDist=max(abs(p.xz-float2(18.82,32.525))-float2(9.05,2.07),0.);
+        float occlusion=(.41+.59*edge)*(.44+.56*smoothstep(0.,1.82,length(pierDist)));
+        float3 deep=float3(.025,.091,.084)*(1+.34*flow.y+.21*chop.y);
+        float2 hull=max(abs(p.xz-float2(3.55,59.)) - float2(10.38,2.82),0.);
+        float contact=smoothstep(0.,.89,length(hull));
+        float3 color=lerp(deep,reflected*float3(.75,.89,.97),f)*occlusion;
+        color*=.38+.62*contact;
+        Light sun=GetMainLight();
+        float peak=pow(saturate(dot(r,sun.direction)),224.);
+        color+=sun.color*peak*1.36*occlusion*(1-smoothstep(20,70,distanceToEye));
+        return lerp(color,float3(.52,.66,.73),smoothstep(16,220,distanceToEye)*.29);
+    }
     half4 frag(V i):SV_Target{
         float3 p=i.world;
         float3 N=normalize(i.n);
         float3 Vdir=normalize(_WorldSpaceCameraPos-p);
         float dist=length(_WorldSpaceCameraPos-p);
+        if(_Class==2)return half4(estuary(p,Vdir,dist),1);
         float2 uv=i.uv.xy;
         int id=round(i.uv.z);
         bool pavement=id==22;
@@ -116,6 +172,13 @@ SubShader {
             albedo*=lerp(1,min(col*gain,2.21),strength);
             rough=lerp(.54,tex.a,.8);
         }
+        if(id==-13){
+            // Twelve original print masks occupy unused alpha of the diffuse
+            // array. Use trilinear anisotropic filtering for oblique pages.
+            float ink=SAMPLE_TEXTURE2D_ARRAY_GRAD(_Coat,sampler_Coat,uv,0,du,dv).a;
+            albedo=lerp(float3(.81,.73,.554),albedo,ink);
+            rough=.87;
+        }
         if(pavement){
             float2 coord=p.xz*float2(1.24,2.1);
             float2 width=max(fwidth(coord),.001);
@@ -129,8 +192,20 @@ SubShader {
             albedo*=(.866+.26*hash(floor(coord)))*(1-gap*.66)*(.788+.89*pores.g);
             ao=groundAO(p);
         }
+        if((id==2 || id==5 || id==7) && p.y<.12 && p.z>25.68 && p.z<25.99 && abs(N.y)<.88){
+            float2 pos=p.xy*float2(.68,1.45);
+            float3 patina=SAMPLE_TEXTURE2D_ARRAY(_Coat,sampler_Coat,pos,4).rgb;
+            float pore=SAMPLE_TEXTURE2D_ARRAY(_Relief,sampler_Relief,pos*.33,0).g;
+            float wet=1-smoothstep(-.77,-.26,p.y+.54*(pore-.49)+.32*(patina.r-.12));
+            albedo=lerp(albedo,albedo*float3(.38,.49,.17)+patina*.052,wet);
+            rough=lerp(rough,.38,wet);
+        }
         if(id==6)albedo+=float3(.023,.029,.041);
         if(id==8)albedo*=1.31;
+        if(id==8){
+            float facing=saturate(dot(N,normalize(float3(.46,.2,-.81))));
+            albedo*=float3(1.18,1.11,1.038)*(.94+.17*facing);
+        }
         if(id==3){
             // Fine variation follows the long edge of each fitted timber piece.
             // Fade before the thin pore lines become smaller than a pixel.
@@ -189,8 +264,8 @@ SubShader {
             float glaze=pow(saturate(dot(N,H)),31.);
             float3 through=saturate(-ndl)*float3(1.29,1.06,.34);
             float3 faceLight=saturate(ndl)*float3(.91,.84,.56);
-            c=albedo*tint*(indirect*float3(.84,.82,.51)+float3(.096,.096,.045)+
-                 sun.color*(.04+.96*attenuation)*(faceLight+through)*(.46+.54*ao));
+            c=albedo*tint*(indirect*float3(.84,.82,.51)+float3(.159,.167,.051)+
+                 sun.color*(.083+.917*attenuation)*(faceLight+through)*(.53+.73*ao));
             c+=float3(.054,.076,.084)*(.14+.86*ao)*(glaze+.47*pow(1-saturate(dot(N,Vdir)),4))*saturate(.5+.5*N.y);
             c+=sun.color*(.122*glaze*attenuation);
         }
@@ -208,6 +283,23 @@ SubShader {
             float2 slope=SAMPLE_TEXTURE2D_ARRAY_GRAD(_Relief,sampler_Relief,uv,0,du,dv).xy-.5;
             float3 ref=probe(normalize(R+.095*slope.xyx),p);
             c=lerp((c*(.81+.44*hash(floor(v)))+ref*(.085+.33*fresnel)*ao),.32*irradiance,edge*.6);
+        }
+        if(id==-12){
+            // The far bank uses projected storey bays. Filter both frame axes
+            // to their average width when the pier falls below the pixel grid.
+            float2 q=uv*float2(.61,.315);
+            float2 w=max(fwidth(q),.001);
+            float2 joint=abs(frac(q+.5)-.5);
+            float2 fraction=float2(.054,.096);
+            float2 frame=1-smoothstep(fraction-.46*w,fraction+.46*w,joint);
+            frame=lerp(frame,2*fraction,smoothstep(.24,.83,w));
+            float grid=max(frame.x,frame.y);
+            float transmission=.51+.48*hash(floor(q));
+            float3 urbanSky=lerp(float3(.053,.089,.107),float3(.271,.416,.577),saturate(.37+.66*R.y));
+            float shadow=.44+.56*smoothstep(2,19,p.y);
+            float3 facade=albedo*(.63+1.16*saturate(ndl))+.014;
+            float3 glazing=(albedo*.36+urbanSky*.76)*transmission;
+            c=lerp(glazing,facade,grid)*shadow;
         }
         if(id==-10 || id==-11){
             float groove=p.z*(id==-10?17.54:18.05);
@@ -243,19 +335,9 @@ SubShader {
             // Clear display glass keeps the object behind the pane legible head-on.
             alpha=.115+.488*fresnel;
         }
-        if(_Class==2){
-            float2 a=p.xz*.085;
-            float2 wave=SAMPLE_TEXTURE2D_ARRAY(_Relief,sampler_Relief,a+float2(_Time.y*.014,0),2).xy-.5;
-            wave+=SAMPLE_TEXTURE2D_ARRAY(_Relief,sampler_Relief,a.yx*float2(1.9,.54)+_Time.y*.021,2).yx-.5;
-            float ripple=sin(p.z*8+p.x*.8+_Time.y*1.42+sin(p.x*2+p.z*2));
-            float3 n=normalize(float3(wave.x*.46,1,wave.y*.53+ripple*.045));
-            float3 r=reflect(-Vdir,n);
-            c=lerp(float3(.024,.193,.193),sky(r)*float3(.57,.84,.95),saturate(.13+.66*fresnel+wave.x*.22));
-            c+=pow(saturate(dot(r,L)),130)*sun.color*1.6;
-        }
         // Keep a dry, warm morning atmosphere without blanking distant silhouettes.
-        float haze=1-exp(-max(dist-8,0)*.00113);
-        return half4(lerp(c,float3(.88,1,1.17),haze),alpha);
+        float haze=1-exp(-max(dist-8,0)*.00072-.00059*max(0.,dist-178));
+        return half4(lerp(c,float3(.64,.83,1.055),haze),alpha);
     }
     ENDHLSL
  }

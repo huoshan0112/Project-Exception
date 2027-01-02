@@ -1,0 +1,11 @@
+run,view,triplets,samples,excess_gt12,excess_gt32,peak,frame,x,y_from_top
+before,fork,19,17434476,59,0,22,10,864,316
+before,bridge,19,17434502,0,0,9,9,31,180
+before,arcade,19,17434476,783,19,52,6,1206,335
+before,shore,19,17434480,74,2,39,9,862,320
+before,counter,19,17434476,28,2,33,15,558,173
+after,fork,19,17434476,65,1,41,7,786,396
+after,bridge,19,17434502,0,0,9,3,29,698
+after,arcade,19,17434476,840,31,55,6,1206,335
+after,shore,19,17434480,1536,807,79,19,1278,412
+after,counter,19,17434476,27,1,33,15,558,172

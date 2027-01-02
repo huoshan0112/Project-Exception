@@ -15,12 +15,11 @@ def inject(data,key,where,size=1,spin=0,delta=(0,0,0)):
     rot=np.array([[co,si,0],[-si,co,0],[0,0,1]],dtype="f")
     a[:,:3]=((a[:,:3]+delta)*size)@rot+where
     a[:,3:6]=a[:,3:6]@rot
-    p,n,attrs,idx=batch(0)
+    p,n,attrs,idx=leaf_batch(where[1]) if key=="Fig_Leaf" else batch(0)
     offset=len(p)
     p.extend(a[:,:3].tolist());n.extend(a[:,3:6].tolist())
     attrs.extend(a[:,6:].tolist())
     idx.extend((faces+offset).ravel().tolist())
-    if key=="Fig_Leaf":idx.extend((faces[:,::-1]+offset).ravel().tolist())
 
 def fig(data):
     zone("Fig")
@@ -40,7 +39,52 @@ def fig(data):
     for x in [-5.29,-4.77,-4.41,-3.88,-3.5]:
         foliage(x,1.54+random.random()*.44,H+.163,random.uniform(.41,.796))
     pad(stone,-5.95,-2.96,1.12,5.31,H,H+.14,.41,True)
-    pad(finish("554535",8,.84,.75),-5.84,-3.1,1.27,5.15,H+.14,H+.165,.4)
+    pad(finish("66513b",8,.84,.75),-5.84,-3.1,1.27,5.15,H+.14,H+.165,.4)
+    # The basin faces the street on the uphill side. Roots emerging above
+    # the soil taper into the leaf litter behind a worn granite lip.
+    for a,b in ((-5.485,-4.766),(-4.762,-4.077),(-4.073,-3.429)):
+        edge(finish("99917f",2,.73,.86),a,b,1.117,1.283,H+.105,H+.21,.008)
+    rng=random.Random(1613)
+    for k in range(6):
+        p=(-4.928,4.031,H+.654)
+        for j in range(1,10):
+            q=j/9
+            end=(-4.928+(.616+.281*k)*q+.11*sin(9*q+k),
+                 4.031-(2.384-.092*k)*q+.106*sin(14*q+k),
+                 H+.136+.518*(1-q)**4+.066*sin(4*q)**2)
+            tube(bark,p,end,.146-.012*(j-1),7,.146-.012*j,False)
+            p=end
+    for _ in range(105):
+        x=rng.uniform(-5.56,-3.282)
+        y=1.303+rng.uniform(0,1.691)
+        z=H+.167+rng.uniform(.002,.012)
+        a=rng.uniform(0,2*pi)
+        s=(.074*cos(a),.074*sin(a),0)
+        t=(-.031*sin(a),.031*cos(a),0)
+        c=(x,y,z)
+        face(rng.choice(("75461e","815330","9a6c3b","635a2b","534525")),
+             [sub(c,t),add(c,s),add(c,t),sub(c,s)])
+    # Young ornamental taro breaks up the parallel blades near the viewer.
+    for j in range(17):
+        a=j*2.399
+        u=(cos(a),sin(a),0)
+        v=(-sin(a),cos(a),0)
+        base=(-3.715-.486*(j%3),1.742+.051*j,H+.163)
+        height=.344+.371*rng.random()
+        joint=add(add(base,(0,0,height)),mul(u,.207))
+        tube("656234",base,joint,.013,6,.007,False)
+        span=.237+.242*rng.random()
+        blade=finish(rng.choice(("5b7832","497329","42713a","425a25")),-4)
+        for i in range(9):
+            q=i/8
+            mid=add(add(joint,mul(u,span*(q-.106))),(0,0,span*(.676*q-1.183*q*q)))
+            w=span*(.058+.353*sin((.141+q*.856)*pi)**.675)*(1-.19*q)
+            row=[add(add(mid,mul(v,w*d)),(0,0,w*(.287*cos(6*q+j*.1)-.16)*abs(d))) for d in (-1,0,1)]
+            if i:
+                for d in (0,1):
+                    face(blade,[prev[d],row[d],row[d+1],prev[d+1]],
+                        uv=[(d*.5,q-.125),(d*.5,q),(d*.5+.5,q),(d*.5+.5,q-.125)])
+            prev=row
     for x,y in [(-5.41,1.79),(-3.62,1.84),(-5.27,4.61),(-3.52,4.42)]:
         foliage(x,y,H+.16,.78)
     for i in range(11):
@@ -141,7 +185,6 @@ def foliage(x,y,z,r,palette=None):
                     normals=[last[j],ns[j],ns[j+1],last[j+1]]
                     uv=[(.5*j,q-1/steps),(.5*j,q),(.5*(j+1),q),(.5*(j+1),q-1/steps)]
                     face(leaf,poly,uv=uv,normals=normals)
-                    face(leaf,poly[::-1],uv=uv[::-1],normals=[mul(n,-1) for n in normals[::-1]])
             prev,last=row,ns
 
 def pot(x,y,z,r=.25):
@@ -280,6 +323,9 @@ glyph={
 "渡":"1122 1425 0826 5061 3191 313629 4494 53567673 468649 4699",
 "口":"1119 11818818",
 "站":"2031 0141 1227 4237 0847 6065 6393 5559898555",
+"报":"202919 0141 0534 4149 41818373 458569 5599",
+"刊":"0141 2129 0444 6266 909979",
+"亭":"4051 0191 2272732322 06059596 2787 575939",
 "北":"0313 3039 0938 60699997 9365",
 "路":"0103434101 2328 2434 0518 0948 7154 61918365 5495 5659898656"
 }
@@ -393,7 +439,6 @@ def turnhouse():
     back=Front(3.31,14.4,pi)
     apartment(back,9.61,3.37,3,3,False)
     back.shop(.22,1.71,.008,3)
-    back.shop(5.64,3.33,.008)
     side=Front(3.31,8.5,pi/2)
     side.window(3.96,1.96,4.23,1.73)
     side.stack(5.42,.07,11.92)
@@ -504,7 +549,8 @@ def turnhouse():
     g.stack(6.74,2.61,5.36)
     for j in range(9):
         g.B("c88e83",.02+j*1.12,.15+j*1.12,.002,.13,8.31,14.31)
-    apartment(Front(-9.6,18.5,pi),7.4,2.21,4,2)
+    from living import corner_house
+    corner_house()
     for x in (-8.96,-7):
         y=0
         tube("dcc69b",(x,.066,H+.013),(x,9.96,4.214),.017,5)

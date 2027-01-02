@@ -54,7 +54,7 @@ try {
         if ($player.ExitCode) { throw "Build failed, inspect $work/build.log" }
         $dest = "$repo/Game/Builds/Jiangwan/Landing"
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
-        foreach ($item in ($manifest + @('ambient.bin','coatings.bin','daylight.bin','landing.bin'))) {
+        foreach ($item in ($manifest + @('ambient.bin','river.bin','coatings.bin','daylight.bin','landing.bin'))) {
             Copy-Item -LiteralPath "$data/$item" -Destination $dest
         }
         Write-Output "$repo/Game/Builds/Jiangwan/Jiangwan.exe"

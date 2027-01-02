@@ -274,5 +274,7 @@ if __name__=="__main__":
         quayside.port()
         quayside.arcade_side()
     from indirect import bake_views
+    import river_field
+    river_field.bake(a.out)
     bake_views(a.out,a.samples)
     save(a.out,a.samples)

@@ -149,9 +149,10 @@ def counter(data):
         f.B(glass,x+.175,x+.714,.213,.233,.965,1.071)
         f.B(brass,x+.291,x+1.12,.112,.437,.963,.976)
         if index==1:
-            f.B(steel,x+.079,x+1.902,.067,.094,1.247,1.752)
+            # Mount the closed-window board in front of the bronze mullion.
+            f.B(steel,x+.079,x+1.902,.098,.142,1.247,1.752)
             for j in range(4):
-                f.B(limestone,x+.224,x+1.194+.113*j,.089,.101,1.337+j*.091,1.364+j*.091)
+                f.B(limestone,x+.224,x+1.194+.113*j,.139,.155,1.337+j*.091,1.364+j*.091)
         elif index==2:
             for i in range(5):
                 a=x+.453+i*.062

@@ -26,7 +26,7 @@ public sealed class JiangwanLanding : MonoBehaviour
     }
     static float Num(string s){return float.Parse(s,CI);}
     static Vector3 Point(string[] s,int i){return new Vector3(Num(s[i]),Num(s[i+2]),Num(s[i+1]));}
-    Material[] surfaces=new Material[3];
+    Material[] surfaces=new Material[4];
     int triangles, batches;
     void LoadSurface(){
         var shader=Resources.Load<Shader>("Landing");
@@ -56,6 +56,31 @@ public sealed class JiangwanLanding : MonoBehaviour
                 }
             }
         }
+    }
+    void LoadLeaves(){
+        surfaces[3]=new Material(surfaces[0]);
+        surfaces[3].SetInt("_Cull",(int)CullMode.Off);
+    }
+    void LoadRiver(){
+        // The reflection field and two wave bands are data, not colour textures.
+        string path=Path.Combine(dir,"river.bin");
+        const int rows=2048*512*4, waves=256*256*4;
+        if(new FileInfo(path).Length!=rows+waves)throw new InvalidDataException("River atlas length");
+        byte[] src=File.ReadAllBytes(path);
+        var bank=new Texture2D(2048,512,TextureFormat.RGBA32,true,true);
+        bank.SetPixelData(src,0);
+        bank.wrapModeU=TextureWrapMode.Repeat;
+        bank.wrapModeV=TextureWrapMode.Clamp;
+        bank.filterMode=FilterMode.Trilinear;
+        bank.Apply(true,true);
+        var wave=new Texture2D(256,256,TextureFormat.RGBA32,true,true);
+        wave.SetPixelData(src,0,rows);
+        wave.wrapMode=TextureWrapMode.Repeat;
+        wave.filterMode=FilterMode.Trilinear;
+        wave.anisoLevel=2;
+        wave.Apply(true,true);
+        surfaces[2].SetTexture("_River",bank);
+        surfaces[2].SetTexture("_Swell",wave);
     }
     void LoadDistrict(){
         using(var r=new BinaryReader(File.OpenRead(Path.Combine(dir,"landing.bin")))){
@@ -87,7 +112,8 @@ public sealed class JiangwanLanding : MonoBehaviour
                 mesh.UploadMeshData(true);
                 obj.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var mr=obj.AddComponent<MeshRenderer>();
-                mr.sharedMaterial=surfaces[kind];
+                bool leaf=kind==0 && title.StartsWith("Leaves-",StringComparison.Ordinal);
+                mr.sharedMaterial=surfaces[leaf?3:kind];
                 mr.motionVectorGenerationMode=MotionVectorGenerationMode.Camera;
                 mr.shadowCastingMode=kind==0 && !title.StartsWith("Far")?ShadowCastingMode.On:ShadowCastingMode.Off;
                 mr.lightProbeUsage=LightProbeUsage.Off;
@@ -147,7 +173,7 @@ public sealed class JiangwanLanding : MonoBehaviour
         lens.intensity.Override(.16f);lens.smoothness.Override(.56f);
         var glow=fx.Add<Bloom>();
         glow.intensity.Override(.17f);glow.threshold.Override(1.23f);
-        LoadSurface();LoadDistrict();
+        LoadSurface();LoadLeaves();LoadRiver();LoadDistrict();
         var day=new Texture2D(2048,2048,TextureFormat.RGBA32,false,true);
         day.LoadRawTextureData(File.ReadAllBytes(Path.Combine(dir,"daylight.bin")));
         day.Apply(false,true);
