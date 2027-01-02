@@ -209,6 +209,43 @@ for i in range(8):
         branch([tip,r],[.013,.006],4)
         spray(r,b,8,low=True,compact=(j%2==0))
         if j%3==1:pendant(r,b+.77)
+# Thicken the load-bearing side. New buttresses enter the bed at the
+# retaining wall and taper into the soil without entering the steps.
+root_rng=random.Random(488)
+for j,(x,y,z) in enumerate(((.23,-2.29,.046),(1.061,-2.317,.057),
+                            (1.74,-1.88,.069),(1.637,-.885,.047),
+                            (1.92,-.663,.022),(-.372,-1.722,.034))):
+    toe=xyz(x,y,z)
+    side=turn(-.8+j*.21)
+    shoulder=C.lerp(B,.63+.06*(j%3))+side*.293
+    heel=toe*.49+up*(.348+.063*(j%2))
+    branch([shoulder,shoulder.lerp(heel,.46)-up*.276,heel,
+            toe*.77+up*.205,toe, toe+xyz(.048,-.085,-.08)],
+           [.174,.236,.167,.115,.047,.011],11)
+    for sign in (-1,1):
+        tip=toe*.866+xyz(.133*sign,.155,.079)
+        branch([heel,heel.lerp(tip,.52)+xyz(.11*sign,.04,-.031),tip,tip-up*.145],
+               [.078,.068,.029,.008],7)
+# A second low spray over the lane, with pockets of sky between leaf fans.
+for j in range(4):
+    a=-1.349+j*.51
+    start=C.lerp(D,.11+j*.127)
+    knee=start+turn(a)*1.166+up*.43
+    end=knee+turn(a-.187)*(1.05+.193*(j%2))-up*.215
+    branch([start,knee,end],[.158,.09,.029],9)
+    for k in range(5):
+        v=turn(a+k*2.399)
+        tip=end+v*root_rng.uniform(.25,.794)-up*root_rng.uniform(.09,.54)
+        branch([end,tip],[.028,.007],5)
+        pendant(tip,k*2.399)
+        if k%2:pendant(tip,k*2.399+.93)
+        if j in (1,2) and k in (0,2):
+            for q in range(4):
+                p=knee.lerp(end,q*.166)
+                length=root_rng.uniform(.57,1.483)
+                branch([p,p+v*.024-up*(.67*length),p+v*.056-up*length],
+                       [.012,.006,.003],4)
+
 pieces={}
 for tag in ["Fig_Bark","Fig_Leaf"]:
     v,polys=old.parts[tag]
@@ -246,7 +283,7 @@ for key,obj in pieces.items():
         u,w=mesh.uv_layers.active.data[loop.index].uv
         if key=="Fig_Bark":
             u,w=u*1.4,w*.39
-            rgb=(167,154,131);layer=8
+            rgb=(144,128,106);layer=8
         elif key=="Fig_Leaf":
             rgb=tuple(min(255,int(238*(c**.52))) for c in old.fig_tint[key][vi][:3]);layer=-4
         else:
@@ -315,6 +352,9 @@ props("hamburger_buns",12,[("RollA","buns_01",540),("RollB","buns_02",540)])
 props("vintage_electric_kettle",13,[("Kettle","",3960)])
 props("alarm_clock_01",14,[("Alarm","",3104)])
 props("potted_plant_04",15,[("Aloe","",2010)])
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import bank_sash
+bank_sash.make(arrays)
 np.savez(out/"workshop.npz",**arrays)
 sky=bpy.data.images.load(str(root/"00_Reference/kloofendal_38d_partly_cloudy_puresky.hdr"))
 pixels=np.empty(len(sky.pixels),np.float32)

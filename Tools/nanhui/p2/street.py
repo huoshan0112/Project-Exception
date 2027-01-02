@@ -15,7 +15,7 @@ def inject(data,key,where,size=1,spin=0,delta=(0,0,0)):
     rot=np.array([[co,si,0],[-si,co,0],[0,0,1]],dtype="f")
     a[:,:3]=((a[:,:3]+delta)*size)@rot+where
     a[:,3:6]=a[:,3:6]@rot
-    p,n,attrs,idx=leaf_batch(where[1]) if key=="Fig_Leaf" else batch(0)
+    p,n,attrs,idx=leaf_batch(where[1],where[0]) if key=="Fig_Leaf" else batch(0)
     offset=len(p)
     p.extend(a[:,:3].tolist());n.extend(a[:,3:6].tolist())
     attrs.extend(a[:,6:].tolist())
@@ -528,7 +528,7 @@ def turnhouse():
     g=Front(-9.6,8.17,pi/2)
     apartment(g,10.31,8.24,2,3,False)
     g.window(5.14,1.8,4.59,1.95)
-    g.window(1.68,2.36,4.846,1.617,3,teak,stone)
+    # The former kitchen window is now a walk-through at the crest.
     g.light(.28,.135,6.15)
     g.window(8.39,1.94,2.36,1.93)
     g.stack(6.74,2.61,5.36)

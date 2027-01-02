@@ -138,7 +138,9 @@ def section():
     # The top of the uphill sewing room carries the original flats.
     # Both the clay and detailed build share the doorway and walkable floor.
     alterations.shell()
-    box(finish("b9c0ae",5,.18,3),-17,-9.6,8.17,18.5,0,14.68,True)
+    import hillside
+    hillside.reach()
+    zone("UpperLane")
     prism(stone,[(-6.35,0),(-6.13,0),(-6.13,10),(-6.35,10)],H,[H+.09,H+.09,4.4,4.4],True)
     # Keep the curb cap at a constant depth along the slope, including its exposed end.
     a=[(-6.372,-.019,H+.116),(-6.102,-.019,H+.116),(-6.102,10.024,4.456),(-6.372,10.024,4.456)]
@@ -160,7 +162,9 @@ def section():
                 ((9.8,30.55),(9.8,34.5)),((27.82,30.55),(27.82,34.5)),((9.8,34.5),(27.82,34.5))]:
         rail(a,b,-.163)
     if geometry.clay:box(stone,9.73,27.92,30.43,34.62,-.36,-.163)
-    clip(-18,-17.86,-25,25.7,-1,10)
+    # Preserve the original west boundary except at the two passages.
+    for a,b in ((-25,8.548),(11.126,19.426),(22.963,25.7)):
+        clip(-18,-17.86,a,b,-1,10)
     clip(22.86,23,-25,20,-1,11)
     clip(23.8,24,20,25.7,-1,10)
     clip(-18,23,-25,-24.85,0,10)
@@ -292,6 +296,8 @@ if __name__=="__main__":
         import quayside
         quayside.port()
         quayside.arcade_side()
+        import bank_house
+        bank_house.dress(data)
     from indirect import bake_views
     import river_field
     river_field.bake(a.out)

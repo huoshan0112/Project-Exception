@@ -63,6 +63,8 @@ def check(base, single=False):
     require(routes==["PASS "+s[0] for s in names("routes")],routes)
     frames=player(base/"release","frames")
     require([s.split()[0] for s in frames]==[s[0] for s in names("frames")],"Missing camera")
+    frame_names=[s[0].casefold() for s in names("frames")]
+    require(len(frame_names)==len(set(frame_names)),"Duplicate camera name would overwrite a PNG")
     for s in names("frames"):
         file=base/"release"/(s[0]+".png")
         with file.open("rb") as f:

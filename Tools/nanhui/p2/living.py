@@ -199,20 +199,6 @@ def home():
     west.pipe("909688",7.96,.132,4.024,7.96,.132,6.534,.061)
     west.pipe(ink,7.96,.132,4.025,7.96,.132,4.462,.075)
     for z in (4.538,6.145):west.B(steel,7.866,8.057,0,.207,z,z+.042)
-    # Recessed kitchen vent grille and sash returns of the dwelling under the bridge.
-    house=Front(-9.6,8.17,pi/2)
-    house.B(teak,.392,2.951,.183,.369,6.087,6.229)
-    for u in (.43,2.837):
-        house.B(teak,u,u+.061,.168,.321,4.558,6.134)
-        for v in range(7):
-            house.B(brass,u,u+.068,.317,.332,4.642+.218*v,4.671+.218*v)
-    house.B(wood,.417,2.915,.176,.473,4.486,4.607)
-    house.B(None,.421,2.911,.015,.44,4.141,4.559,True)
-    house.plant(.891,.278,4.609,.129)
-    house.plant(1.237,.303,4.609,.105)
-    house.B(steel,3.002,3.716,.024,.187,4.384,5.702)
-    for i in range(14):
-        house.B(paint,3.067,3.651,.171,.248,4.506+i*.079,4.551+i*.079)
     # A treadle and a flat belt connect hand wheel to the sewing table below.
     for u in (.651,1.798):
         west.pipe(ink,u,.377,4.341,u,.766,3.618+.084*u,.018)

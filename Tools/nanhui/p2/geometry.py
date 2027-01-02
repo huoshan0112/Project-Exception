@@ -47,10 +47,13 @@ def norm(v):
     return mul(v,1/d)
 def batch(kind):
     return groups[("Collision" if kind==3 else sector,kind)]
-def leaf_batch(y):
+def leaf_batch(y,x):
     # Preserve culling between the cafe, landing and river, but only store
     # each blade once. The player uses one shared two-sided leaf material.
     area="Cafe" if y<-.1 else ("Quay" if y>13.5 else "Landing")
+    # The old river group used to span almost 80 metres when the bank
+    # opened. Cull the entire west lane independently of the hero tree.
+    if x < -18:area="West"
     return groups[("Leaves-"+area,0)]
 
 def face(m,pts,solid=False,uv=None,normals=None):
@@ -61,7 +64,7 @@ def face(m,pts,solid=False,uv=None,normals=None):
             c,slot,gain,period=m
             if slot==-6:k=1
             if slot==-7:k=2
-        p,n,attrs,idx=leaf_batch(pts[0][1]) if k==0 and slot==-4 else batch(k)
+        p,n,attrs,idx=leaf_batch(pts[0][1],pts[0][0]) if k==0 and slot==-4 else batch(k)
         start=len(p)
         p.extend(pts)
         for j in range(1,len(pts)-1):idx.extend((start,start+j,start+j+1))

@@ -14,7 +14,7 @@ light_uv={}
 def register(key,first,quad,n):
     if len(quad)!=4 or key[0].startswith("Far"):return
     p,a,b,c=quad
-    if max(abs(a[k]+c[k]-b[k]-p[k]) for k in range(3))>.003:return
+    if key[0]!="BankLane" and max(abs(a[k]+c[k]-b[k]-p[k]) for k in range(3))>.003:return
     w=math.dist(a,p)
     h=math.dist(c,p)
     if min(w,h)<.066 or w*h<.053 or max(w,h)>64:return
@@ -86,7 +86,9 @@ def illuminate(world,basecol,pos,nrm,count):
         col+=np.where(free[:,None],env,bounce)
     col/=count
     # Small electric light pools, integrated once into diffuse fill.
-    for px,py,pz,power in [(-.916,9.214,5.657,1.749),(-11.362,2.14,5.782,5.92),(-13.51,2.153,5.847,4.346),
+    for px,py,pz,power in [(-11.26,9.88,6.302,2.26),(-15.24,9.88,6.302,2.42),
+                           (-23.931,21.127,2.69,3.58),(-19.269,21.127,2.69,3.41),
+                           (-29.95,11.37,5.21,2.66),(-.916,9.214,5.657,1.749),(-11.362,2.14,5.782,5.92),(-13.51,2.153,5.847,4.346),
                            (-10.46,3.353,5.925,2.27),(-12.786,.733,5.495,1.47),
                            *[(-9.94,y,5.94,1.75) for y in (-13.33,-11.87,-10.41,-8.95,-7.49)],
                            *[(-5.898,y,6.11,1.12) for y in (-18.14,-14.69,-11.24,-7.79,-4.34)],
@@ -130,9 +132,15 @@ def bake(folder,world,colors,groups,samples):
         for j,(key,first,quad,n,w,h,x,y,flip) in enumerate(atlas):
             source=np.float32(quad)
             order=[0,3,2,1] if flip else [0,1,2,3]
-            origin,a,_,b=source[order]
+            origin,a,opposite,b=source[order]
             v,u=np.mgrid[:h,:w].astype('f')
-            points.append(origin+(a-origin)*(u.ravel()[:,None]+.5)/w+(b-origin)*(v.ravel()[:,None]+.5)/h)
+            t=(u.ravel()[:,None]+.5)/w
+            r=(v.ravel()[:,None]+.5)/h
+            samples_xyz=origin+(a-origin)*t+(b-origin)*r
+            # Match the diagonal shared by triangles 012 and 023 on bends.
+            if key[0]=="BankLane":
+                samples_xyz+=np.minimum(t,r)*(opposite+origin-a-b)
+            points.append(samples_xyz)
             normal.append(np.broadcast_to(np.float32(n),(w*h,3)))
             uv=np.float32([(x,y),(x+w,y),(x+w,y+h),(x,y+h)])
             light_uv[key][first:first+4]=np.rint(uv[order]*65535/SIZE)

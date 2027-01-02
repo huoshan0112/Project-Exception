@@ -6,6 +6,15 @@ def opposite_bank():
     from horizon import ridge,crown
     ridge()
     rng=random.Random(73)
+    # The lane opens a view upstream, past the ends of the old tree belt.
+    # Wrap a second low headland around the back of that bend.
+    for i in range(50):
+        y=-221+i*5
+        x=-227+7*sin(i*.235)
+        h=14+3*sin(i*.396)+2.3*cos(i*.764)
+        box("445c4d",x-26,x,y,y+5.13,-1.56,h)
+        crown(rng,x-1,y+2,h,6.23,("395031","415d33","384c2a")[i%3])
+    rng=random.Random(73)
     for x in [-263,237]:
         box("66818b",x,x+24,-66,238,-2,8)
         # A narrow tree belt, hillside and window bands keep the side view of the
@@ -131,11 +140,10 @@ def shore(data):
     newsstand.open_counter()
     pot(3.87,17.078,.007,.346)
     zone("QuayWest")
-    box(plaster,-26,-17.12,14.53,23.8,-.1,11.9,True)
+    # The lower portal and rooms above it share the hillside shell.
     g=Front(-17.12,14.53,pi/2)
     apartment(g,9.22,3.01,3,3)
-    for j in range(2):
-        g.shop(4.32*j+.34,3.87,.016,j*2)
+    g.shop(.34,3.87,.016,0)
     # An occupied corner screens the end of the lower alley without closing its return.
     from living import waterfront_bay
     waterfront_bay()
