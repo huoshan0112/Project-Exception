@@ -2,6 +2,8 @@
 
 2027-01-02，CITY-24。延续 [05B](../ice-review/jiangwan-p1/jiangwan-05b-interlock.png) 和 [P2E1](jiangwan-p2e.md)。**仍在 P2。** 在原有楼下做一处能进能出的日常空间。下列画面来自独立程序的玩家相机，1280 × 720。对照图由上一版 P2E1 在同一位置采集。
 
+后续 [P2F1 实机复查](jiangwan-p2f1.md) 修正了桌沿穿布，记录了沿江段长帧与三次定点复测。下文保留 P2F 当时的画面与无效计时。
+
 ## 从榕树埕上坡
 
 ![P2E1 原出生点](../ice-review/p2e-arrival.png)

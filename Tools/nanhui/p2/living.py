@@ -46,27 +46,38 @@ def vines(f,u,d,h,extent,count,seed):
                 size=rng.uniform(.153,.266)*(1-.27*i/n)
                 reach=rng.uniform(.42,.87)*sign
                 drop=(1.07-abs(reach)*.51)
-                tint=rng.choice(("426526","678334","456a29","305322","618335","817831"))
-                if i==n-1:tint=rng.choice(("8e9e46","859939","a2924b"))
+                tint=rng.choice(("32542c","557838","3d682a","28482a","50702f","756932"))
+                if i==n-1:tint=rng.choice(("82973d","6f8231","93844a"))
                 m=finish(tint,-4)
-                def pt_at(t,w,sag):
-                    return (*f.xy(x+size*(t*reach+w*drop),
-                            y+size*(.69*t-.36*t*t-sag)),
-                            z-size*(t*t*drop-w*reach))
-                start=pt_at(0,0,0)
-                tip=pt_at(1,0,.122)
-                for side in (-1,1):
-                    root=pt_at(.08,.202*side,.032)
-                    ear=pt_at(.354,.338*side,.057)
-                    edgept=pt_at(.696,.204*side,.078)
-                    mid=pt_at(.466,0,0)
-                    lower=pt_at(.729,0,.016)
-                    s=(1+side)*.5
-                    for row,uv in [
-                        ([start,root,ear,mid],[(.5,0),(s,.08),(s,.354),(.5,.466)]),
-                        ([mid,ear,edgept,lower],[(.5,.466),(s,.354),(s,.696),(.5,.729)]),
-                        ([lower,edgept,tip],[(.5,.729),(s,.696),(.5,1)])]:
-                        face(m,row,uv=uv)
+                # Broad lobes taper to a narrow drip tip. The local tilt
+                # changes along the runner, so neighbouring leaves catch
+                # different parts of the sun. Smooth across the shared rib.
+                roll=.39*sin(3.2*i+k*4.28+sign*1.9)
+                curl=.17+.094*cos(1.37*i+2.71*k)
+                def blade(t,v):
+                    width=.34*sin(pi*max(.001,min(.999,t))**.68)**.89
+                    w=v*width
+                    ear=.147*abs(v)*sin(pi*(1-t)**4)
+                    q=t-ear
+                    sag=curl*t**2+.060*v*v+roll*w
+                    return (*f.xy(x+size*(q*reach+w*drop),
+                                  y+size*(.72*t-.32*t*t-sag)),
+                            z-size*(q*q*drop-w*reach))
+                def normal(t,v):
+                    along=sub(blade(min(1,t+.018),v),blade(max(0,t-.018),v))
+                    across=sub(blade(t,v+.03),blade(t,v-.03))
+                    return norm(cross(along,across))
+                rows=(0,.11,.26,.46,.72,.89,1.)
+                for j,t in enumerate(rows):
+                    row=[blade(t,v) for v in (-1,0,1)]
+                    ns=[normal(t,v) for v in (-1,0,1)]
+                    if j:
+                        for a in (0,1):
+                            poly=[last[a],row[a],row[a+1],last[a+1]]
+                            normals=[prev[a],ns[a],ns[a+1],prev[a+1]]
+                            uv=[(a*.5,rows[j-1]),(a*.5,t),((a+1)*.5,t),((a+1)*.5,rows[j-1])]
+                            face(m,poly,uv=uv,normals=normals)
+                    last,prev=row,ns
             z-=rng.uniform(.119,.163)
 
 def blind(f,x,w,h,drop,d):

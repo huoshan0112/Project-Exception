@@ -473,20 +473,20 @@ def turnhouse():
     tailor=Front(-9.6,0,pi/2)
     tailor.awning(.14,3.2,6.497,.77,steel)
     # Ribbed fabrics, the treadle table, handwheel and belt at the alterations window.
-    tailor.B(wood,.51,1.93,.288,.852,4.361,4.453)
+    edge(wood,-9.312,-8.748,.51,1.93,4.361,4.453,.011)
     for u in (.631,1.816):
         for d in (.378,.784):
             tailor.pipe(ink,u,d,3.36+.084*u,u,d,4.369,.032)
         tailor.pipe(ink,u,.379,3.551+.084*u,u,.774,3.551+.084*u)
     tailor.B(None,.574,1.876,.26,.834,3.47,4.6,True)
-    tailor.B(ink,.816,1.584,.421,.733,4.454,4.487)
+    pad(ink,-9.179,-8.867,.816,1.584,4.454,4.487,.021)
     tailor.pipe(ink,1.399,.566,4.451,1.399,.566,4.839,.097)
     tailor.pipe(brass,1.399,.566,4.506,1.399,.566,4.531,.102)
     tailor.pipe(brass,1.243,.566,4.79,1.278,.566,4.79,.085)
     tailor.pipe(zinc,1.399,.566,4.788,1.584,.566,4.788,.024)
     tailor.pipe(ink,.936,.566,4.79,1.408,.566,4.79,.081)
     tailor.pipe(ink,.936,.566,4.66,.936,.566,4.837,.067)
-    tailor.pipe(zinc,.936,.566,4.48,.936,.566,4.66,.009)
+    tailor.pipe(zinc,.936,.566,4.541,.936,.566,4.66,.009)
     tailor.pipe(brass,1.31,.565,4.868,1.31,.565,4.956,.029)
     for i in range(20):
         a=i*pi/10

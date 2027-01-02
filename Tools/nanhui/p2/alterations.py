@@ -79,25 +79,45 @@ def spool(u,d,z,m,size=1):
 
 
 def cylinder(u,d,z,h,i,lean=0):
-    # A bolt of fabric has a cream selvage and an open cardboard core.
+    # The end grain of the roll is wound around an open, recessed paper
+    # core. Keep the wrap seam on the street side of the front row.
     m=cloth(i)
-    radius=.084+.011*sin(i*3)
-    for k in range(21):
-        t=2*pi*k/20
-        x=radius*cos(t)
-        y=radius*sin(t)
-        a=point(u+x,d+y,z)
-        b=point(u+x+lean,d+y-.074,z+h)
-        n=(sin(t),cos(t),(.074*sin(t)-lean*cos(t))/h)
+    near=d>0
+    radius=(.073 if near else .081)+.004*sin(i*3)
+    count=18 if near else 12
+    start=pi*.5+.59*cos(i*2.7)
+    selvage=finish(("cabba0","d8bb85","ba9983","939094")[i%4])
+    top=z+h
+    # An unbroken strip makes the last layer thicker towards its selvage.
+    for k in range(count+1):
+        t=k/count
+        a=start+2*pi*t
+        c,s=cos(a),sin(a)
+        r=radius+.004*t
+        lip=top+.003*sin(3*a+i)
+        def p(rad,height):
+            q=(height-z)/h
+            return point(u+lean*q+rad*c,d-.074*q+rad*s,height)
+        section=[p(r,z),p(r,lip-.009),p(r-.004,lip),p(.022,top+.002),
+                 p(.022,top+.021),p(.016,top+.021),p(.016,top-.045)]
+        n=norm((s,c,(.074*s-lean*c)/h))
         if k:
-            s=2*pi*radius/m[3]/20
-            face(m,[a0,b0,b,a],uv=[((k-1)*s,0),((k-1)*s,h/m[3]),(k*s,h/m[3]),(k*s,0)],
-                 normals=[n0,n0,n,n])
-        a0,b0,n0=a,b,n
-    p=point(u+lean,d-.074,z+h)
-    tube("c9b493",add(p,(0,0,-.012)),p,radius,18)
-    tube("b58251",p,add(p,(0,0,.019)),.021,12)
-    tube("4d382a",add(p,(0,0,.018)),add(p,(0,0,.021)),.015,12)
+            for j,mat in enumerate((m,selvage,selvage,"ad754e","e0c39a","61402c")):
+                quad=[last[j],last[j+1],section[j+1],section[j]]
+                if j==0:
+                    x=2*pi*radius/m[3]/count
+                    uv=[((k-1)*x,0),((k-1)*x,h/m[3]),(k*x,h/m[3]),(k*x,0)]
+                    face(mat,quad,uv=uv,normals=[n0,n0,n,n])
+                else:
+                    face(mat,quad)
+        else:
+            first=section
+            inner=[]
+        last,n0=section,n
+        if k<count:inner.append(section[-1])
+    face("37271e",inner[::-1])
+    for j in (0,1):
+        face(selvage,[last[j],last[j+1],first[j+1],first[j]])
 
 
 def form(u,d):
@@ -194,23 +214,66 @@ def shears():
         tube(brass,point(plane,d,h+.026),point(plane+side*.022,d,h+.026),.03,10)
 
 
-def tailor_table():
-    # A pinned length being hemmed, under the presser foot. Avoid putting
-    # the fabric across the handwheel or over the operator's foot pedal.
-    m=cloth(5)
-    for j in range(11):
-        t=j/10
+def hem_rows():
+    # Use a single length coordinate along the fabric. It must stay above
+    # the 4.453 m worktop, then in front of its 0.852 m edge at every fold.
+    for j in range(19):
+        t=j/18
         u=.627+.447*t
-        a=.019*sin(t*9)
-        edge=[point(u,d,h+.0027*cos(t*11)+a*max(0,4.451-h)) for d,h in
-              ((.571,4.492),(.738,4.492),(.796,4.464),(.841,4.461),(.859,4.444),
-               (.879+a,4.319),(.872+a,4.121+.016*cos(12*t)))]
-        if j:
-            for i in range(1,len(edge)):
-                q=[last[i-1],last[i],edge[i],edge[i-1]]
-                face(m,q);face(m,q[::-1])
-        last=edge
-    room.B(zinc,.891,.998,.55,.623,4.492,4.501)
+        wave=.66*sin(17*t)+.34*cos(27*t)
+        curl=.45*cos(12*t)-.55*sin(6*t)
+        profile=((.544,4.493),(.731,4.493),(.772,4.478),
+                 (.816,4.461),(.844,4.461),(.856,4.457),
+                 (.863,4.445),(.866,4.419),(.871,4.37),
+                 (.876,4.268),(.88,4.156),(.888,4.125),(.893,4.11))
+        row=[]
+        for k,(d,h) in enumerate(profile):
+            q=max(0,4.451-h)/.341
+            pleat=q**.72*(.034*wave+.023)
+            row.append(point(u+.011*q*curl,d+pleat,h+.0017*wave+.023*q*q*curl))
+        yield row
+
+
+def hem():
+    m=cloth(5)
+    for k,row in enumerate(hem_rows()):
+        if not k:
+            length=[0]
+            for a,b in zip(row,row[1:]):
+                length.append(length[-1]+sqrt(sum(v*v for v in sub(b,a))))
+        else:
+            for j in range(1,len(row)):
+                quad=[last[j-1],last[j],row[j],row[j-1]]
+                uv=[(.447*a/18/m[3],length[b]/m[3])
+                    for a,b in ((k-1,j-1),(k-1,j),(k,j),(k,j-1))]
+                dye="d4c6aa" if j==len(row)-1 else m
+                face(dye,quad,uv=uv)
+                face(dye,quad[::-1],uv=uv[::-1])
+        last=row
+
+
+def tailor_table():
+    hem()
+    # Raised presser foot straddles the narrow needle. A dial and a
+    # tensioner break up the silhouette of the enamel faceplate.
+    for u in (.911,.951):
+        room.B(zinc,u,u+.013,.549,.618,4.496,4.503)
+    room.B(zinc,.911,.964,.544,.556,4.499,4.527)
+    room.pipe(zinc,.941,.549,4.516,.941,.549,4.683,.008)
+    room.pipe(zinc,.936,.566,4.49,.936,.566,4.553,.0025)
+    for rad,d,e,mat in ((.042,.619,.639,zinc),(.024,.637,.646,brass),(.013,.645,.662,ink)):
+        tube(mat,point(.945,d,4.744),point(.945,e,4.744),rad,14)
+    for y in (.427,.723):
+        room.pipe(brass,.844,y,4.488,1.563,y,4.488,.003)
+    for a in (.84,1.561):
+        room.pipe(brass,a,.428,4.488,a,.72,4.488,.003)
+    turned(ink,1.399,.566,[(4.484,.132),(4.491,.139),(4.502,.131),(4.533,.108),(4.583,.097)],18)
+    turned(brass,1.399,.566,[(4.491,.14),(4.498,.136)],18)
+    # Inset drawer with a single cup pull clear of the handwheel belt.
+    room.B(lacquer,1.096,1.493,.485,.817,4.204,4.367)
+    room.B(board,1.118,1.472,.816,.843,4.223,4.345)
+    for u in (1.243,1.343):room.pipe(brass,u,.839,4.286,u,.88,4.286,.01)
+    room.pipe(brass,1.24,.877,4.284,1.347,.877,4.284,.012)
     for i,color in enumerate(("8b3343","ba8b52","b9c1a9")):
         spool(1.176+i*.126,.773,4.454,color,.913+i*.11)
     room.pipe("deb679",1.301,.583,4.957,.933,.62,4.845,.0026)
@@ -257,7 +320,7 @@ def furnish(data):
     for h in (3.638,4.13):
         b(board,2.044,2.617,.589,.632,h,h+.052)
     for j in range(3):
-        cylinder(2.143+.179*j,.442,3.626,1.171+.122*sin(5.6*j),j+1,.038*cos(3*j))
+        cylinder(2.143+.179*j,.442,3.626,1.171+.122*sin(5.6*j),j+1,.008*cos(3*j))
         cylinder(2.144+.181*j,.224,3.626,1.359+.119*cos(8*j),j+4)
     # Staggered cabinets behind the sales opening. Keep a separate lit edge
     # and close the dead strip below the outside sill.
@@ -274,7 +337,7 @@ def furnish(data):
     for u in (.292,1.89,3.998):
         b(teak,u,u+.066,-4.891,-4.469,4.58,6.359)
     for i in range(8):
-        cylinder(2.12+i*.239,-4.606,4.589,1.068-.161*cos(i*2.649),i,.053*cos(i))
+        cylinder(2.12+i*.239,-4.606,4.589,1.068-.161*cos(i*2.649),i,.024*cos(i))
     for j in range(6):
         b(wood,.363,1.89,-4.86,-4.502,4.642+j*.209,4.673+j*.209)
         for i in range(3):

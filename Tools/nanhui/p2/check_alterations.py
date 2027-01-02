@@ -35,6 +35,29 @@ def check_sun():
     print("sun matched", SUN.round(4))
 
 
+def cloth_edges(scene,points,indices):
+    # Cast down/in along the bevel from the player side. The needle and
+    # handwheel are clear of the probed strip. Wood is scan slot 3.
+    origins=np.float32([(-9.6+.852+.06,u,4.453+.06+offset)
+                        for u in np.linspace(.643,1.058,15)
+                        for offset in np.linspace(-.023,.023,13)])
+    inward=np.tile(np.float32([-1,0,-1])/np.sqrt(np.float32(2)),(len(origins),1))
+    hits=scene.run(origins,inward,query="INTERSECT")
+    slots=points[indices[hits,0],3]
+    exposed=np.count_nonzero((hits<0)|(slots!=-14))
+    # The open paper cores should read as an actual depression, even
+    # before shading. Compare the bore with the rolled cloth beside it.
+    origins=[]
+    for j in range(3):
+        u=2.143+.179*j+.008*np.cos(3*j)
+        for dx in (0,.041):origins.append((-9.6+.442-.074+dx,u,5.1))
+    depth=scene.run(np.float32(origins),np.float32([[0,0,-1]]*6),query="DISTANCE")
+    recess=depth[::2]-depth[1::2]
+    print("table visible through fold",exposed,"/",len(hits),"core depths mm",np.round(recess*1000))
+    require(exposed==0, "Cloth intersects sewing tabletop")
+    require(np.all((recess>.025)&(recess<.065)), "Check the front rack cores")
+
+
 def passages(folder):
     points, indices, names = read_mesh(folder/"landing.bin")
     scene = EmbreeScene()
@@ -63,6 +86,7 @@ def passages(folder):
     hits=scene.run(np.float32(tests),np.float32([[0,0,-1]]*2),query="DISTANCE")
     require(.48 < hits[0] < .55 and .24 < hits[1] < .28, "Missing work island or dress stand")
     print("clear rays",len(origins),"worktop / form",hits.round(3))
+    cloth_edges(scene,points,indices)
 
 
 if __name__=="__main__":
